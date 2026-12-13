@@ -1,6 +1,7 @@
 (()=>{
 const server='https://rkxjovarsezfugsoonkg.supabase.co'
 const key='sb_publishable_EyguyxTxEjng1u0T1gAkSQ_0FeSqaC5'
+const redirect='?redirect_to='+encodeURIComponent('https://aokaza954.github.io/MonShinyDex/')
 let session='',profile={},archive=[],players=[],busy=false
 const cleanName=value=>String(value).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
 const gameIds={'orargentcristal':1,'pkm lffr':3,'pkm emeraude':2,'pkm pdpl':4,'pkm hgss':5,'pkm nb':6,'pkm n2b2':7,'usul':11}
@@ -98,6 +99,8 @@ async function request(path,data){
  const result=await response.json()
  if(response.status===401){session='';profile={};home()}
  if(result.code==='PGRST202')throw Error('La base Rivalités est en attente de configuration.')
+ if(result.error_code==='email_not_confirmed')throw Error('Adresse à confirmer. Clique sur « Renvoyer le mail de confirmation ».')
+ if(response.status===429)throw Error('Trop de demandes. Patiente avant de réessayer.')
  if(!response.ok)throw Error(result.message||result.msg||'Connexion impossible')
  return result
 }
@@ -113,7 +116,7 @@ async function refresh(op='list',argument='',scores=[]){
 function home(){
  let body='<p class="mut">Invitations en attente de configuration Supabase.</p>'
  if(server&&key){
-  if(!session)body='<form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button></form>'
+  if(!session)body='<form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button> <button type="button" id="resend">Renvoyer le mail de confirmation</button></form>'
   else if(!profile.code)body='<form id="profile"><label>Pseudo<input name="nickname" required maxlength="28"></label><button>Créer mon profil</button></form>'
   else body='<p>'+esc(profile.name)+' · Code ami <strong>'+esc(profile.code)+'</strong></p><form class="row" id="invite"><input name="code" required placeholder="Code ami"><button class="pri">Inviter</button><button type="button" id="reload">Actualiser</button></form>'+profile.duels.map(d=>
    '<div class="entry row" data-duel="'+esc(d.id)+'"><b>'+esc(d.name)+'</b>'+(d.accepted?'<button value="compare">Comparer</button><button value="share">Choisir mes scores</button>':d.incoming?'<button value="accept">Accepter</button>':'Invitation envoyée')+'<button value="remove">'+(d.accepted?'Terminer':d.incoming?'Refuser':'Annuler')+'</button></div>').join('')
@@ -122,12 +125,18 @@ function home(){
  panel('Rivalités','<section id="rivals">'+body+'<h3>Historique Excel</h3><label>Ouvrir Shasse All Stars sur cet appareil<input type="file" id="book" accept=".xlsx"></label><div id="review"></div><div id="comparison"></div></section>')
  $('#book').onchange=e=>run(async()=>{await readWorkbook(e.target.files[0]);showArchive()})
  if(archive.length&&players.length===2)showArchive()
+ if($('#resend'))$('#resend').onclick=()=>run(async()=>{
+  const email=$('#login').elements.email
+  if(!email.reportValidity())return
+  await request('/auth/v1/resend'+redirect,{type:'signup',email:email.value.trim()})
+  alert('Demande envoyée. Si ton inscription est en attente, ouvre le dernier mail reçu.')
+ })
  if($('#login'))$('#login').onsubmit=e=>{
   e.preventDefault()
   const signup=e.submitter?.value==='signup'
   const credentials=Object.fromEntries(new FormData(e.target))
   run(async()=>{
-   const result=await request('/auth/v1/'+(signup?'signup':'token?grant_type=password'),credentials)
+   const result=await request('/auth/v1/'+(signup?'signup'+redirect:'token?grant_type=password'),credentials)
    if(!result.access_token)return alert('Vérifie ton e-mail, puis connecte-toi.')
    session=result.access_token
    await refresh()
@@ -210,4 +219,14 @@ document.addEventListener('click',e=>{
   if(session)run(()=>refresh())
  }
 })
+const callback=new URLSearchParams(location.hash.slice(1))
+if(callback.has('access_token')||callback.has('error_code')){
+ history.replaceState(null,'',location.pathname+location.search)
+ home()
+ const notice=document.createElement('p')
+ notice.textContent=callback.has('error_code')
+  ? 'Lien invalide ou expiré. Essaie de te connecter ou demande un nouveau mail.'
+  : 'Retour de confirmation. Connecte-toi pour accéder à Rivalités.'
+ $('#rivals').prepend(notice)
+}
 })()
