@@ -11,3 +11,98 @@ dialog input,dialog select{max-width:100%;min-width:0}
 .tile.on small{color:#352c10}
 .tile{overflow-wrap:anywhere;min-width:0}
 @media(max-width:600px){nav{flex-wrap:nowrap;overflow:auto;white-space:nowrap}header,main{padding:10px}.grid{grid-template-columns:repeat(auto-fill,minmax(90px,1fr))}}
+
+:root{color-scheme:dark;--bg:#111923;--card:#192633;--line:#304353;--txt:#eaf1f7;--mut:#afc1d3;--gold:#ffd27b;--cyan:#62e7f4;--rail:224px}
+body{padding-left:var(--rail);font:14px/1.5 system-ui,sans-serif}
+header{position:fixed;inset:0 auto 0 0;width:var(--rail);background:#121e2a;padding:28px 16px;border:0;border-right:1px solid var(--line);overflow:auto}
+h1{letter-spacing:-.7px;margin:0 6px 36px;font-size:21px}
+h1 span,.count{color:var(--cyan)}
+h1 em{font:normal 27px system-ui;color:var(--gold);vertical-align:middle}
+nav{display:grid;gap:5px}
+button,input,select,textarea{min-height:42px;border-radius:10px;padding:9px 13px;font-size:14px}
+button{font-weight:550;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--cyan);background:#23394a}
+button.pri,button.on{background:var(--cyan);border-color:var(--cyan);color:#082129}
+button.pri:hover{background:#a2f6ff}
+:focus-visible{outline:3px solid var(--cyan)}
+nav button{display:flex;align-items:center;gap:12px;background:none;border-color:transparent;text-align:left;color:var(--mut);min-height:46px}
+nav svg{width:19px;height:19px}
+nav [aria-current],nav [aria-pressed=true]{color:var(--cyan);background:#1b3948}
+nav b,nav i{margin-left:auto;background:#274054;border-radius:14px;padding:1px 8px;font-size:12px}
+nav i{width:28px;height:16px;padding:3px}
+nav i:after{content:'';display:block;width:10px;height:10px;border-radius:50%;background:var(--mut)}
+nav [aria-pressed=true] i:after{margin-left:auto;background:var(--cyan)}
+nav button:nth-child(6),nav button:nth-child(9){margin-top:16px}
+#more{display:none}
+main,.top{max-width:1536px;margin:auto;padding:22px clamp(18px,3vw,54px)}
+.top{padding-bottom:0}
+.page,.progressInfo{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.page{margin-bottom:20px}
+.page h2{margin:0;font-size:30px;letter-spacing:-1px}
+#prog{position:relative;display:flex;align-items:center;justify-content:space-between;padding:20px 26px;background:radial-gradient(ellipse at 86% 100%,#26566a,transparent 58%),linear-gradient(110deg,#1b3143,#162938);border:1px solid #28556b;border-radius:18px;overflow:hidden}
+.progressInfo{width:min(58%,630px);gap:8px;color:var(--mut);font-variant-numeric:tabular-nums}
+.progressInfo strong{font-size:17px;color:var(--txt)}
+.progressInfo b{color:var(--cyan);font-size:19px}
+.bar{width:100%;margin:2px 0;background:#0d1b26;height:8px}
+.bar i{background:var(--cyan)}
+.team{display:flex;align-items:center;justify-content:center;width:37%;font-size:40px;color:var(--gold);background:repeating-radial-gradient(circle at center,transparent 0 32px,#62e7f415 33px 34px)}
+.team img{width:32%;max-width:100px;image-rendering:pixelated;filter:drop-shadow(0 6px 4px #0005)}
+main>.row{gap:10px}
+main>.row>*{min-width:0;max-width:100%}
+#q{flex:2 1 235px}
+#lookup{width:100%}
+#resetFilters{color:var(--cyan);background:none;border-color:transparent}
+#results{margin:20px 0 10px;color:var(--mut);font-weight:600}
+#grid{gap:12px;grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}
+#grid .tile{border-radius:15px;position:relative;padding:14px 4px 12px;gap:4px;background:radial-gradient(circle at 50% 40%,#223749,var(--card) 70%);content-visibility:auto;contain-intrinsic-size:auto 155px}
+#grid .tile:hover{background:#213748;border-color:var(--cyan)}
+#grid .got{background:radial-gradient(circle at 50% 40%,#51402a,#222c33 72%);border-color:#b59252}
+#grid small,.spark{position:absolute;top:9px;left:11px;font:12px monospace}
+.spark{left:auto;right:11px;color:var(--gold);font-size:18px}
+#grid img,#grid .ph{width:94px;height:94px}
+#grid .miss img{filter:saturate(.6);opacity:.85}
+.types{display:flex;gap:4px;min-height:20px}
+.types i{font:500 11px/20px system-ui;background:#afc1d31a;color:#c3d4e5;padding:0 7px;border-radius:6px}
+.types [data-type=Plante],.types [data-type=Insecte]{color:#a1e5ab;background:#254437}
+.types [data-type=Feu],.types [data-type=Combat]{color:#ffb58f;background:#49332c}
+.types [data-type=Eau],.types [data-type=Glace]{color:#9edbff;background:#213e56}
+.types [data-type=Poison],.types [data-type=Psy],.types [data-type=Spectre]{color:#deb6ff;background:#3c3051}
+.card,dialog,table{border-radius:18px;background:var(--card);padding:20px}
+.card h3{margin:4px 0;font-size:19px}
+.card button:not(.pri),dialog input,dialog select,dialog textarea{background:var(--bg)}
+dialog::backdrop{background:#06101ac9}
+dialog .heading{position:sticky;top:-20px;background:var(--card);z-index:1;padding:12px 0}
+dialog form .f{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+table{border-collapse:separate;border-spacing:0}
+td{padding:12px}
+td:last-child{color:var(--cyan);font-weight:bold}
+@media(max-width:980px){
+ body{padding:62px 0 0}
+ header{inset:0 0 auto;width:auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 16px;max-height:100dvh;border-bottom:1px solid var(--line)}
+ h1{margin:0}
+ #more{display:block}
+ nav{display:none;width:100%;white-space:normal;grid-template-columns:repeat(2,minmax(0,1fr));padding-top:12px}
+ .expanded nav{display:grid}
+ nav button{gap:6px;padding:6px;font-size:13px;margin:0!important}
+ nav svg{width:16px}
+}
+@media(max-width:650px){
+ main,.top{padding:14px 12px}
+ .top{padding-bottom:0}
+ .page h2{font-size:25px}
+ .page .row{width:100%}
+ .page button,main>.row>*{flex:1;padding:8px;font-size:13px}
+ #prog{padding:14px}
+ .progressInfo{width:100%;font-size:12px}
+ .team{display:none}
+ #q{flex-basis:100%}
+ main>.row select,main>.row button{flex-basis:45%}
+ #grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #grid .tile{font-size:12px;padding:18px 1px 8px;contain-intrinsic-size:auto 121px}
+ #grid img,#grid .ph{width:72px;height:72px}
+ .types{flex-wrap:wrap;justify-content:center;gap:2px}
+ .types i{font-size:10px;padding:0 3px}
+ dialog{padding:14px}
+ .cards{grid-template-columns:1fr}
+ input,select,textarea{font-size:16px}
+}
