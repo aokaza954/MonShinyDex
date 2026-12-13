@@ -60,7 +60,7 @@ main>.row>*{min-width:0;max-width:100%}
 #grid small,.spark{position:absolute;top:9px;left:11px;font:12px monospace}
 .spark{left:auto;right:11px;color:var(--gold);font-size:18px}
 #grid img,#grid .ph{width:94px;height:94px}
-#grid .miss img{filter:saturate(.6);opacity:.85}
+#grid .miss img{filter:grayscale(.85) brightness(.46);opacity:.85}
 .types{display:flex;gap:4px;min-height:20px}
 .types i{font:500 11px/20px system-ui;background:#afc1d31a;color:#c3d4e5;padding:0 7px;border-radius:6px}
 .types [data-type=Plante],.types [data-type=Insecte]{color:#a1e5ab;background:#254437}
