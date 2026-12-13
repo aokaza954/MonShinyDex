@@ -19,6 +19,12 @@ create unique index if not exists unique_duel on dex_private.duels
   (least(sender,recipient),greatest(sender,recipient));
 alter table dex_private.players enable row level security;
 alter table dex_private.duels enable row level security;
+create table if not exists dex_private.invitation_links (
+  owner_id uuid primary key references dex_private.players on delete cascade,
+  ticket uuid unique not null default gen_random_uuid(),
+  expires_at timestamptz not null default now()+interval '7 days'
+);
+alter table dex_private.invitation_links enable row level security;
 create or replace function public.dex_rivals(op text, argument text default '', scores jsonb default '[]')
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
@@ -33,7 +39,20 @@ begin
   end if;
   select * into profile from dex_private.players where player=me;
   if not found then return '{}'::jsonb; end if;
-  if op='invite' then
+  if op='new_link' then
+    insert into dex_private.invitation_links(owner_id) values(me)
+      on conflict(owner_id) do update set ticket=default, expires_at=default;
+    return (select jsonb_build_object('ticket',ticket) from dex_private.invitation_links where owner_id=me);
+  elsif op='redeem' then
+    delete from dex_private.invitation_links
+      where ticket=argument::uuid and expires_at>now() and owner_id<>me
+      returning owner_id into other_id;
+    if other_id is null then raise exception 'Lien expiré, déjà utilisé ou créé par toi.'; end if;
+    insert into dex_private.duels(sender,recipient,accepted) values(other_id,me,true)
+      on conflict do nothing;
+    update dex_private.duels set accepted=true
+      where (sender=me and recipient=other_id) or (sender=other_id and recipient=me);
+  elsif op='invite' then
     select player into other_id from dex_private.players where code=upper(trim(argument));
     if other_id is null or other_id=me then raise exception 'Code ami incorrect'; end if;
     insert into dex_private.duels(sender,recipient) values(me,other_id) on conflict do nothing;
