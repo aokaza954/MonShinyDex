@@ -113,6 +113,59 @@ async function refresh(op='list',argument='',scores=[]){
  profile=await request('/rest/v1/rpc/dex_rivals',{op,argument,scores})
  if($('#rivals'))home()
 }
+const inviteKey='monshinydex.invitation'
+const page=new URL(location.href)
+const incoming=page.searchParams.get('invite')
+const validLink=value=>/^(?:[a-f0-9]{12}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(value)
+let pending=''
+try{
+ const saved=JSON.parse(localStorage.getItem(inviteKey))
+ if(saved?.until>Date.now()&&validLink(saved.value))pending=saved.value
+}catch{}
+function remember(value){
+ pending=value
+ try{
+  if(value)localStorage.setItem(inviteKey,JSON.stringify({value,until:Date.now()+604800000}))
+  else localStorage.removeItem(inviteKey)
+ }catch{}
+}
+if(incoming!==null){
+ remember(validLink(incoming)?incoming:'')
+ page.searchParams.delete('invite')
+ history.replaceState(null,'',page.pathname+page.search+page.hash)
+}
+async function copyInvite(){
+ const result=await request('/rest/v1/rpc/dex_rivals',{op:'new_link'})
+ const url=new URL('https://aokaza954.github.io/MonShinyDex/')
+ url.searchParams.set('invite',result.ticket||profile.code)
+ const message=result.ticket?'Lien à usage unique valable 7 jours. Créer un nouveau lien remplace le précédent.':'Ton ami pourra t’envoyer une demande. Clique sur Actualiser puis Accepter.'
+ try{
+  await navigator.clipboard.writeText(url.href)
+  $('#copyStatus').textContent='Lien copié. '+message
+ }catch{
+  prompt('Copie ce lien. '+message,url.href)
+ }
+}
+function inviteUI(){
+ if($('#invite')){
+  $('#invite').insertAdjacentHTML('beforebegin','<button class="pri" id="copyLink">Copier mon lien d’invitation</button><p class="mut" id="copyStatus" role="status"></p>')
+  $('#copyLink').onclick=()=>run(copyInvite)
+ }
+ if(!pending)return
+ const ticket=pending.includes('-')
+ const self=pending.toUpperCase()===profile.code
+ const action=ticket?'Accepter la rivalité':'Envoyer la demande'
+ const info=self?'Ce lien est le tien.':profile.code?'Invitation à une rivalité':'Connecte-toi ou crée un compte pour rejoindre la rivalité.'
+ $('#rivals').insertAdjacentHTML('afterbegin','<section class="entry"><p>'+info+'</p><div class="row">'+(profile.code&&!self?'<button class="pri" id="join">'+action+'</button>':'')+'<button id="ignore">Ignorer</button></div></section>')
+ $('#ignore').onclick=()=>{remember('');home()}
+ if($('#join'))$('#join').onclick=()=>run(async()=>{
+  const result=await request('/rest/v1/rpc/dex_rivals',{op:ticket?'redeem':'invite',argument:pending})
+  profile=result
+  remember('')
+  home()
+  $('#copyStatus').textContent=ticket?'Rivalité acceptée. Choisis les scores à partager.':'Consulte la liste des invitations ci-dessous.'
+ })
+}
 function home(){
  let body='<p class="mut">Invitations en attente de configuration Supabase.</p>'
  if(server&&key){
@@ -123,6 +176,7 @@ function home(){
   if(session)body+='<p><button id="leave">Déconnexion</button></p>'
  }
  panel('Rivalités','<section id="rivals">'+body+'<h3>Historique Excel</h3><label>Ouvrir Shasse All Stars sur cet appareil<input type="file" id="book" accept=".xlsx"></label><div id="review"></div><div id="comparison"></div></section>')
+ inviteUI()
  $('#book').onchange=e=>run(async()=>{await readWorkbook(e.target.files[0]);showArchive()})
  if(archive.length&&players.length===2)showArchive()
  if($('#resend'))$('#resend').onclick=()=>run(async()=>{
@@ -219,6 +273,7 @@ document.addEventListener('click',e=>{
   if(session)run(()=>refresh())
  }
 })
+if(incoming!==null&&!validLink(incoming))alert('Lien d’invitation invalide.')
 const callback=new URLSearchParams(location.hash.slice(1))
 if(callback.has('access_token')||callback.has('error_code')){
  history.replaceState(null,'',location.pathname+location.search)
@@ -228,5 +283,5 @@ if(callback.has('access_token')||callback.has('error_code')){
   ? 'Lien invalide ou expiré. Essaie de te connecter ou demande un nouveau mail.'
   : 'Retour de confirmation. Connecte-toi pour accéder à Rivalités.'
  $('#rivals').prepend(notice)
-}
+}else if(pending)home()
 })()
