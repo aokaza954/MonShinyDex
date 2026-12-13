@@ -1,6 +1,6 @@
 (()=>{
-const server=''
-const key=''
+const server='https://rkxjovarsezfugsoonkg.supabase.co'
+const key='sb_publishable_EyguyxTxEjng1u0T1gAkSQ_0FeSqaC5'
 let session='',profile={},archive=[],players=[],busy=false
 const cleanName=value=>String(value).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
 const gameIds={'orargentcristal':1,'pkm lffr':3,'pkm emeraude':2,'pkm pdpl':4,'pkm hgss':5,'pkm nb':6,'pkm n2b2':7,'usul':11}
@@ -97,6 +97,7 @@ async function request(path,data){
  const response=await fetch(server+path,{method:'POST',headers,body:JSON.stringify(data)})
  const result=await response.json()
  if(response.status===401){session='';profile={};home()}
+ if(result.code==='PGRST202')throw Error('La base Rivalités est en attente de configuration.')
  if(!response.ok)throw Error(result.message||result.msg||'Connexion impossible')
  return result
 }
