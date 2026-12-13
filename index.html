@@ -303,7 +303,7 @@ function proposeShinies(all){
   const keys=['nick','date','method'];
   dlg.innerHTML=`<form><h2>${shiny.length} shiny détecté(s)</h2><p class="mut">${all.length} Pokémon lus. Vérifie la liste, puis complète ce que la sauvegarde ne contient pas.</p>${shiny.length?`<label>Méthode pour toutes les lignes sans méthode<select id="allm">${opts(METHODS,'','—')}</select></label>`:''}${shiny.map((p,i)=>{
     const old=known.get(p.sig),v=k=>old?.[k]||p[k]||'',fill=old&&keys.some(k=>!old[k]&&p[k]);
-    return`<div class="pick"><label class="head"><input type="checkbox" name="p" value="${i}" ${!old||fill?'checked':''}>${img(p.sp)}<span><b>${esc(name(p.sp))}</b> ${p.sex=='F'?'♀':p.sex=='M'?'♂':''}<br>${esc([p.game,p.ball,old&&'déjà dans le dex (mise à jour)'].filter(Boolean).join(' · '))}</span></label><div class="f">${field('Surnom','nick'+i,v('nick'))}${field('Date de capture','date'+i,v('date'),'date')}${sel('Méthode','method'+i,METHODS,v('method'),'—')}</div></div>`}).join('')}<p class="row">${shiny.length?'<button class="pri">Enregistrer la sélection</button>':''}<button type="button" data-a="close">Fermer</button></p></form>`;
+    return`<div class="pick"><label class="head"><input type="checkbox" name="p" value="${i}" ${!old||fill?'checked':''}>${img(p.sp)}<span><b>${esc(name(p.sp))}</b> ${p.sex=='F'?'♀':p.sex=='M'?'♂':''}<br>${esc([p.game,p.ball,old&&'déjà dans le dex (mise à jour)'].filter(Boolean).join(' · '))}</span></label><div class="f">${field('Surnom','nick'+i,v('nick'))}${field('Date de capture','date'+i,v('date'),'date')}${sel('Méthode','method'+i,METHODS,v('method'),'—')}${field('Rencontres','n'+i,v('n'),'number')}</div></div>`}).join('')}<p class="row">${shiny.length?'<button class="pri">Enregistrer la sélection</button>':''}<button type="button" data-a="close">Fermer</button></p></form>`;
   const form=dlg.querySelector('form'),all_=form.querySelector('#allm');
   if(all_){
     const auto=new Set([...form.querySelectorAll('select[name^=method]')].filter(s=>!s.value));
@@ -315,8 +315,9 @@ function proposeShinies(all){
     const d=new FormData(form);
     for(const i of d.getAll('p')){
       const{shiny:_,...p}=shiny[+i],edit=Object.fromEntries(keys.map(k=>[k,d.get(k+i)])),old=known.get(p.sig);
+      edit.n=num(d.get('n'+i));
       if(old)Object.assign(old,edit);
-      else S.catches.push({...p,...edit,id:uid(),n:0,time:0,notes:'Importé depuis une sauvegarde'});
+      else S.catches.push({...p,id:uid(),time:0,...edit,notes:'Importé depuis une sauvegarde'});
       S.wish=S.wish.filter(x=>x!=p.sp);
     }
     save();dlg.close();render();
