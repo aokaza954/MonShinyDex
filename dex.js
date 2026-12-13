@@ -86,8 +86,13 @@ function restore(raw){
  const summary=d=>`${d.catches.length} captures, ${d.hunts.length} chasses, ${d.albums.length} collections`
  if(!confirm(`Sur cet appareil : ${summary(S)}\nSauvegarde : ${summary(next)}\nRemplacer les données locales ?`))return
  const previous=broken?localStorage.getItem(KEY):JSON.stringify(snapshot())
- if(previous)localStorage.setItem(KEY+'.previous',previous)
- localStorage.setItem(KEY,JSON.stringify(next))
+ try{
+  if(previous)localStorage.setItem(KEY+'.previous',previous)
+  localStorage.setItem(KEY,JSON.stringify(next))
+ }catch(error){
+  if(error.name==='QuotaExceededError')throw Error('Espace de stockage du navigateur insuffisant. Les données actuelles ont été conservées.')
+  throw Error('Impossible d’écrire dans le stockage du navigateur.')
+ }
  S=next;broken=false;party='';active=null;dlg.close();render()
  return true
 }
@@ -219,37 +224,67 @@ function scheduleSync(){
  syncTimer=setTimeout(()=>{if(auto)driveTask('sync')},8000)
 }
 async function drive(path,options={}){
- const res=await fetch('https://www.googleapis.com/'+path,{...options,headers:{Authorization:'Bearer '+token}})
+ const res=await fetch('https://www.googleapis.com/'+path,{...options,headers:{Authorization:'Bearer '+token,...options.headers}})
  if(res.status===401)token=''
  if(!res.ok)throw Error('Google Drive indisponible. Reconnecte-toi puis réessaie.')
- return res.json()
+ return res.status===204?null:res.json()
+}
+const driveCopyName='MonShinyDex.json'
+const automaticCopyName='MonShinyDex-auto.json'
+const syncState=()=>JSON.stringify(S)
+async function listDriveCopies(){
+ const query="trashed = false and (name = 'MonShinyDex.json' or name = 'MonShinyDex-auto.json')"
+ const files=[]
+ let pageToken=''
+ do{
+  const params=new URLSearchParams({spaces:'appDataFolder',q:query,orderBy:'createdTime desc',fields:'nextPageToken,files(id,createdTime,name)',pageSize:'100'})
+  if(pageToken)params.set('pageToken',pageToken)
+  const page=await drive('drive/v3/files?'+params)
+  files.push(...page.files)
+  pageToken=page.nextPageToken
+ }while(pageToken)
+ return files
+}
+async function trimAutomaticCopies(){
+ for(const file of copies.filter(copy=>copy.name===automaticCopyName).slice(10)){
+  await drive('drive/v3/files/'+encodeURIComponent(file.id),{method:'DELETE'})
+  copies=copies.filter(copy=>copy.id!==file.id)
+ }
 }
 async function driveTask(action,id){
  if(busy||!token)return
  busy=true
  try{
-  copies=(await drive('drive/v3/files?spaces=appDataFolder&q=trashed%3Dfalse&orderBy=createdTime%20desc&fields=files(id,createdTime,name)&pageSize=50')).files.filter(f=>f.name==='MonShinyDex.json')
+  copies=await listDriveCopies()
   const head=copies[0]?.id||''
-  const body=JSON.stringify(snapshot())
+  const state=syncState()
+  const automatic=action==='sync'
   if(action==='sync'){
    if(head!==latest){
-    if(body!==baseline||!head)throw Error('Versions différentes. Synchronisation suspendue. Compare les copies dans Sauvegardes.')
+    if(state!==baseline||!head)throw Error('Versions différentes. Synchronisation suspendue. Compare les copies dans Sauvegardes.')
     action='read';id=head
-   }else if(body!==baseline)action='write'
+   }else if(state!==baseline)action='write'
   }
   if(action==='read'){
    const raw=await drive('drive/v3/files/'+id+'?alt=media')
-   if(body!==JSON.stringify(snapshot())&&auto)throw Error('Changement local pendant la synchronisation. Vérifie les deux versions.')
+   if(state!==syncState())throw Error('Changement local pendant la synchronisation. Vérifie les deux versions.')
    if(!restore(raw)){auto=false;return}
-   baseline=JSON.stringify(snapshot());latest=id;auto=auto&&id===head
+   baseline=syncState();latest=id;auto=auto&&id===head
   }
   if(action==='write'){
    if(broken)throw Error('Vérifie les données locales avant de sauvegarder.')
-   const form=new FormData()
-   form.append('metadata',new Blob([JSON.stringify({name:'MonShinyDex.json',parents:['appDataFolder']})],{type:'application/json'}))
-   form.append('file',new Blob([body],{type:'application/json'}))
-   const file=await drive('upload/drive/v3/files?uploadType=multipart&fields=id,createdTime,name',{method:'POST',body:form})
-   copies.unshift(file);latest=file.id;baseline=body
+   const metadata={name:automatic?automaticCopyName:driveCopyName,parents:['appDataFolder']}
+   const boundary='monshinydex-'+crypto.randomUUID()
+   const body=new Blob([
+    '--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',
+    JSON.stringify(metadata),
+    '\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n',
+    JSON.stringify(snapshot()),
+    '\r\n--'+boundary+'--\r\n'
+   ],{type:'multipart/related; boundary='+boundary})
+   const file=await drive('upload/drive/v3/files?uploadType=multipart&fields=id,createdTime,name',{method:'POST',body,headers:{'Content-Type':body.type}})
+   copies.unshift(file);latest=file.id;baseline=state
+   if(automatic)await trimAutomaticCopies()
   }
  }catch(err){auto=false;alert(err.message)}
  finally{busy=false;if($('#drive'))driveUI()}
