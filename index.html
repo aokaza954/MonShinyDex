@@ -70,7 +70,6 @@ const sections=[
  ['dex','Pokédex','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
  ['vit','Vitrine','M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h.1'],
  ['hunt','Chasses','M12 3a9 9 0 1 0 .01 0 M12 8a4 4 0 1 0 .01 0 M12 12L22 2'],
- ['wish','À chasser','M5 3h14v18l-7-5-7 5z'],
  ['stats','Statistiques','M4 20V10 M12 20V4 M20 20v-7'],
  ['albums','Collections','M2 6h8l2 2h10v12H2z'],
  ['forms','Formes','M12 2l10 6-10 6L2 8z M2 13l10 6 10-6'],
@@ -82,8 +81,8 @@ function glyph(path){
 }
 function navigation(){
  return sections.map(([key,label,path],i)=>{
-  const attrs=i<5?`data-a="tab" data-v="${key}"`:`data-tool="${key}"`
-  const badge=key==='hunt'?S.hunts.length:key==='wish'?S.wish.length:0
+  const attrs=i<4?`data-a="tab" data-v="${key}"`:`data-tool="${key}"`
+  const badge=key==='hunt'?S.hunts.length:0
   return `<button ${attrs} ${tab===key?'aria-current="page"':''}>${glyph(path)}${label}${badge?`<b>${badge}</b>`:''}</button>`
  }).join('')+`<button data-a="spoil" aria-pressed="${S.spoil}">${glyph('M2 12Q12 -3 22 12Q12 27 2 12 M3 3l18 18')}No spoil <i></i></button>`
 }
@@ -125,7 +124,7 @@ function render(){
   $('#nav').innerHTML=navigation()
   const m=$('#main');
   const warn=broken?'<p style="color:var(--red)">La sauvegarde locale est illisible ou indisponible : rien ne sera écrit. Exporte tes données avant de fermer.</p>':'';
-  if(tab=='dex'||tab=='wish'){
+  if(tab=='dex'){
     m.innerHTML=warn+`<div class="row"><input type="search" aria-label="Rechercher un Pokémon" id="q" placeholder="Rechercher par nom ou numéro" value="${esc(F.q)}"><select data-f="gen">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),F.gen,'Toutes générations')}</select><select data-f="type">${opts([...new Set(SPECIES.flatMap(s=>s[3]))].sort(),F.type,'Tous types')}</select><select data-f="st">${opts([['got','Obtenus'],['miss','Manquants']],F.st,'Tous statuts')}</select><button id="resetFilters">Effacer les filtres</button></div><div id="results"></div><div class="grid" id="grid"></div>`;
     grid();
   }else if(tab=='vit'){
@@ -145,10 +144,10 @@ function grid(){
   const g=got(),q=F.q.trim().toLowerCase(),norm=t=>t.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
   const list=SPECIES.filter(([id,nm,gen,ty])=>{
     const h=hidden(id,g);
-    return(tab!='wish'||S.wish.includes(id))&&(!F.gen||gen==F.gen)&&(!F.type||(!h&&ty.includes(F.type)))&&(!F.st||(F.st=='got')==g.has(id))&&(!q||String(id)==q||(!h&&norm(nm).includes(norm(q))));
+    return (!F.gen||gen==F.gen)&&(!F.type||(!h&&ty.includes(F.type)))&&(!F.st||(F.st=='got')==g.has(id))&&(!q||String(id)==q||(!h&&norm(nm).includes(norm(q))));
   });
   $('#results').textContent=list.length+' Pokémon'
-  $('#grid').innerHTML=list.map(([id,nm,gen,types])=>{const h=hidden(id,g);return`<button class="tile ${g.has(id)?'got':'miss'}" data-a="open" data-v="${id}">${h?'<span class="ph">?</span>':img(id)}<small>#${String(id).padStart(4,'0')}${S.wish.includes(id)?' ★':''}</small><strong>${h?'???':esc(nm)}</strong><span class="types">${h?'':types.map(type=>`<i data-type="${esc(type)}">${esc(type)}</i>`).join('')}</span>${g.has(id)?'<b class="spark">✦</b>':''}</button>`}).join('')||'<p class="mut">Rien à afficher.</p>';
+  $('#grid').innerHTML=list.map(([id,nm,gen,types])=>{const h=hidden(id,g);return`<button class="tile ${g.has(id)?'got':'miss'}" data-a="open" data-v="${id}">${h?'<span class="ph">?</span>':img(id)}<small>#${String(id).padStart(4,'0')}</small><strong>${h?'???':esc(nm)}</strong><span class="types">${h?'':types.map(type=>`<i data-type="${esc(type)}">${esc(type)}</i>`).join('')}</span>${g.has(id)?'<b class="spark">✦</b>':''}</button>`}).join('')||'<p class="mut">Rien à afficher.</p>';
 }
 const dlg=$('#dlg');
 const field=(l,k,v,type='text')=>`<label>${l}<input name="${k}" type="${type}" ${type=='number'?'min="0"':''} value="${esc(v)}"></label>`;
@@ -162,7 +161,7 @@ function openSpecies(id){
       <button class="danger" data-a="delc" data-v="${esc(c.id)}">Supprimer cette capture</button>
     </div>`;
   }).join('');
-  dlg.innerHTML=`<div style="text-align:center">${h?'':img(id)}<h2>${h?'???':esc(s[1])} <span class="mut">#${id}</span></h2><p class="mut">${h?'':s[3].join(' / ')} · ${mine.length} capture${mine.length>1?"s":""}</p><div class="row" style="justify-content:center"><button class="pri" data-a="new" data-v="${id}">Ajouter une capture</button><button data-a="hunt" data-v="${id}">Chasser</button><button data-a="wish" data-v="${id}">${S.wish.includes(id)?'Retirer de':'Ajouter à'} « À chasser »</button><button data-a="close">Fermer</button></div>${rows}</div>`;
+  dlg.innerHTML=`<div style="text-align:center">${h?'':img(id)}<h2>${h?'???':esc(s[1])} <span class="mut">#${id}</span></h2><p class="mut">${h?'':s[3].join(' / ')} · ${mine.length} capture${mine.length>1?"s":""}</p><div class="row" style="justify-content:center"><button class="pri" data-a="new" data-v="${id}">Ajouter une capture</button><button data-a="hunt" data-v="${id}">Chasser</button><button data-a="close">Fermer</button></div>${rows}</div>`;
   dlg.open||dlg.showModal();
 }
 function catchForm(c,hunt){
@@ -173,7 +172,7 @@ function catchForm(c,hunt){
     const d=Object.fromEntries(new FormData(e.target)),min=num(d.min);delete d.min;
     const rec={...c,...d,n:num(d.n),time:c.time&&Math.round(c.time/60)==min?c.time:min*60};
     S.catches=S.catches.filter(x=>x.id!=c.id).concat(rec);
-    if(hunt){record(S.hunts.find(x=>x.id===hunt),c.sp,'Cible capturée');S.hunts=S.hunts.filter(x=>x.id!=hunt);S.wish=S.wish.filter(i=>i!=c.sp)}
+    if(hunt){record(S.hunts.find(x=>x.id===hunt),c.sp,'Cible capturée');S.hunts=S.hunts.filter(x=>x.id!=hunt)}
     save();dlg.close();render();
   };
   dlg.open||dlg.showModal();
@@ -200,7 +199,6 @@ document.addEventListener('click',e=>{
   else if(a=='close')dlg.close();
   else if(a=='new')catchForm({id:uid(),sp:+v,date:new Date().toLocaleDateString('sv'),n:0,time:0});
   else if(a=='hunt')huntForm(+v);
-  else if(a=='wish'){const i=+v;S.wish=S.wish.includes(i)?S.wish.filter(x=>x!=i):S.wish.concat(i);save();render();openSpecies(i)}
   else if(a=='edit')catchForm(S.catches.find(c=>c.id==v));
   else if(a=='delc'){
     const index=S.catches.findIndex(c=>c.id===v);
@@ -390,7 +388,6 @@ function proposeShinies(all){
       if(d.get('party').trim())edit.party=d.get('party').trim();edit.n=num(d.get('n'+i));
       if(old)Object.assign(old,edit);
       else S.catches.push({...p,id:uid(),time:0,...edit,notes:'Importé depuis une sauvegarde'});
-      S.wish=S.wish.filter(x=>x!=p.sp);
     }
     save();dlg.close();render();
   };
