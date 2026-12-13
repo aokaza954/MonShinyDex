@@ -54,7 +54,7 @@ function albums(){
 }
 function editAlbum(i){
  const a=S.albums[i]||{ids:[],title:''},ids=new Set(a.ids),owned=got()
- panel('Objectif de collection',`${field('Titre','title',a.title)}<div class="row"><input id="search" placeholder="Nom ou numéro"><button id="wish">Ajouter mes cibles</button><button id="only">Sélection</button><button class="pri" id="commit"></button>${S.albums[i]?'<button id="remove">Supprimer</button>':''}</div><div class="grid" id="choices"></div>`)
+ panel('Objectif de collection',`${field('Titre','title',a.title)}<div class="row"><input id="search" placeholder="Nom ou numéro"><button id="only">Sélection</button><button class="pri" id="commit"></button>${S.albums[i]?'<button id="remove">Supprimer</button>':''}</div><div class="grid" id="choices"></div>`)
  let only=!!S.albums[i]
  function draw(){
   $('#commit').textContent='Enregistrer ('+ids.size+')'
@@ -66,7 +66,6 @@ function editAlbum(i){
   const id=Number(e.target.dataset.choice)
   if(id){ids.has(id)?ids.delete(id):ids.add(id);draw()}
  }
- $('#wish').onclick=()=>{S.wish.forEach(id=>ids.add(id));draw()}
  $('#only').onclick=()=>{only=!only;draw()}
  $('#search').oninput=draw
  $('#commit').onclick=()=>{
