@@ -23,7 +23,7 @@ main{padding:16px;max-width:1200px;margin:auto}
 .plus{width:100%;font-size:26px;padding:14px;margin-top:8px}
 dialog{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw)}dialog::backdrop{background:#000a}
 form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px}
-.full{grid-column:1/-1}.pick{flex-direction:row;align-items:center;gap:10px;color:var(--txt);border-bottom:1px solid var(--line)}.pick img{width:64px;height:64px;image-rendering:pixelated}table{width:100%;border-collapse:collapse;margin-top:12px}td{padding:6px;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
+.full{grid-column:1/-1}.pick{border-bottom:1px solid var(--line);padding:8px 0}.pick .head{flex-direction:row;align-items:center;gap:10px;color:var(--txt)}.pick .f{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.pick img{width:64px;height:64px;image-rendering:pixelated}table{width:100%;border-collapse:collapse;margin-top:12px}td{padding:6px;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
 </style></head><body>
 <header><h1>Mon<span>Shiny</span>Dex</h1><div id="prog"></div><nav id="nav"></nav></header>
 <main id="main"></main>
@@ -179,6 +179,17 @@ const VER={15:19,1:2,2:2,3:2,4:3,5:3,7:5,8:5,10:4,11:4,12:4,20:7,21:6,22:7,23:6,
 const BALLID={1:'Master Ball',2:'Hyper Ball',3:'Super Ball',4:'Poké Ball',5:'Safari Ball',6:'Filet Ball',7:'Scuba Ball',8:'Faiblo Ball',9:'Bis Ball',10:'Chrono Ball',11:'Luxe Ball',12:'Honor Ball',13:'Sombre Ball',14:'Soin Ball',15:'Rapide Ball'};
 const ball=i=>i?BALLID[i]||'Autre':'';
 const gameOf=v=>v in VER?GAMES[VER[v]]:'Autre';
+/* Noms allemands et anglais, pour reconnaître un nom d'espèce par défaut (gén. 2 et 3) */
+const ALT=[["Bisasam","Bulbasaur"],["Bisaknosp","Ivysaur"],["Bisaflor","Venusaur"],["Glumanda","Charmander"],["Glutexo","Charmeleon"],["Glurak","Charizard"],["Schiggy","Squirtle"],["Schillok","Wartortle"],["Turtok","Blastoise"],["Raupy","Caterpie"],["Safcon","Metapod"],["Smettbo","Butterfree"],["Hornliu","Weedle"],["Kokuna","Kakuna"],["Bibor","Beedrill"],["Taubsi","Pidgey"],["Tauboga","Pidgeotto"],["Tauboss","Pidgeot"],["Rattfratz","Rattata"],["Rattikarl","Raticate"],["Habitak","Spearow"],["Ibitak","Fearow"],["Rettan","Ekans"],["Arbok","Arbok"],["Pikachu","Pikachu"],["Raichu","Raichu"],["Sandan","Sandshrew"],["Sandamer","Sandslash"],["Nidoran♀","Nidoran♀"],["Nidorina","Nidorina"],["Nidoqueen","Nidoqueen"],["Nidoran♂","Nidoran♂"],["Nidorino","Nidorino"],["Nidoking","Nidoking"],["Piepi","Clefairy"],["Pixi","Clefable"],["Vulpix","Vulpix"],["Vulnona","Ninetales"],["Pummeluff","Jigglypuff"],["Knuddeluff","Wigglytuff"],["Zubat","Zubat"],["Golbat","Golbat"],["Myrapla","Oddish"],["Duflor","Gloom"],["Giflor","Vileplume"],["Paras","Paras"],["Parasek","Parasect"],["Bluzuk","Venonat"],["Omot","Venomoth"],["Digda","Diglett"],["Digdri","Dugtrio"],["Mauzi","Meowth"],["Snobilikat","Persian"],["Enton","Psyduck"],["Entoron","Golduck"],["Menki","Mankey"],["Rasaff","Primeape"],["Fukano","Growlithe"],["Arkani","Arcanine"],["Quapsel","Poliwag"],["Quaputzi","Poliwhirl"],["Quappo","Poliwrath"],["Abra","Abra"],["Kadabra","Kadabra"],["Simsala","Alakazam"],["Machollo","Machop"],["Maschock","Machoke"],["Machomei","Machamp"],["Knofensa","Bellsprout"],["Ultrigaria","Weepinbell"],["Sarzenia","Victreebel"],["Tentacha","Tentacool"],["Tentoxa","Tentacruel"],["Kleinstein","Geodude"],["Georok","Graveler"],["Geowaz","Golem"],["Ponita","Ponyta"],["Gallopa","Rapidash"],["Flegmon","Slowpoke"],["Lahmus","Slowbro"],["Magnetilo","Magnemite"],["Magneton","Magneton"],["Porenta","Farfetch’d"],["Dodu","Doduo"],["Dodri","Dodrio"],["Jurob","Seel"],["Jugong","Dewgong"],["Sleima","Grimer"],["Sleimok","Muk"],["Muschas","Shellder"],["Austos","Cloyster"],["Nebulak","Gastly"],["Alpollo","Haunter"],["Gengar","Gengar"],["Onix","Onix"],["Traumato","Drowzee"],["Hypno","Hypno"],["Krabby","Krabby"],["Kingler","Kingler"],["Voltobal","Voltorb"],["Lektrobal","Electrode"],["Owei","Exeggcute"],["Kokowei","Exeggutor"],["Tragosso","Cubone"],["Knogga","Marowak"],["Kicklee","Hitmonlee"],["Nockchan","Hitmonchan"],["Schlurp","Lickitung"],["Smogon","Koffing"],["Smogmog","Weezing"],["Rihorn","Rhyhorn"],["Rizeros","Rhydon"],["Chaneira","Chansey"],["Tangela","Tangela"],["Kangama","Kangaskhan"],["Seeper","Horsea"],["Seemon","Seadra"],["Goldini","Goldeen"],["Golking","Seaking"],["Sterndu","Staryu"],["Starmie","Starmie"],["Pantimos","Mr. Mime"],["Sichlor","Scyther"],["Rossana","Jynx"],["Elektek","Electabuzz"],["Magmar","Magmar"],["Pinsir","Pinsir"],["Tauros","Tauros"],["Karpador","Magikarp"],["Garados","Gyarados"],["Lapras","Lapras"],["Ditto","Ditto"],["Evoli","Eevee"],["Aquana","Vaporeon"],["Blitza","Jolteon"],["Flamara","Flareon"],["Porygon","Porygon"],["Amonitas","Omanyte"],["Amoroso","Omastar"],["Kabuto","Kabuto"],["Kabutops","Kabutops"],["Aerodactyl","Aerodactyl"],["Relaxo","Snorlax"],["Arktos","Articuno"],["Zapdos","Zapdos"],["Lavados","Moltres"],["Dratini","Dratini"],["Dragonir","Dragonair"],["Dragoran","Dragonite"],["Mewtu","Mewtwo"],["Mew","Mew"],["Endivie","Chikorita"],["Lorblatt","Bayleef"],["Meganie","Meganium"],["Feurigel","Cyndaquil"],["Igelavar","Quilava"],["Tornupto","Typhlosion"],["Karnimani","Totodile"],["Tyracroc","Croconaw"],["Impergator","Feraligatr"],["Wiesor","Sentret"],["Wiesenior","Furret"],["Hoothoot","Hoothoot"],["Noctuh","Noctowl"],["Ledyba","Ledyba"],["Ledian","Ledian"],["Webarak","Spinarak"],["Ariados","Ariados"],["Iksbat","Crobat"],["Lampi","Chinchou"],["Lanturn","Lanturn"],["Pichu","Pichu"],["Pii","Cleffa"],["Fluffeluff","Igglybuff"],["Togepi","Togepi"],["Togetic","Togetic"],["Natu","Natu"],["Xatu","Xatu"],["Voltilamm","Mareep"],["Waaty","Flaaffy"],["Ampharos","Ampharos"],["Blubella","Bellossom"],["Marill","Marill"],["Azumarill","Azumarill"],["Mogelbaum","Sudowoodo"],["Quaxo","Politoed"],["Hoppspross","Hoppip"],["Hubelupf","Skiploom"],["Papungha","Jumpluff"],["Griffel","Aipom"],["Sonnkern","Sunkern"],["Sonnflora","Sunflora"],["Yanma","Yanma"],["Felino","Wooper"],["Morlord","Quagsire"],["Psiana","Espeon"],["Nachtara","Umbreon"],["Kramurx","Murkrow"],["Laschoking","Slowking"],["Traunfugil","Misdreavus"],["Icognito","Unown"],["Woingenau","Wobbuffet"],["Girafarig","Girafarig"],["Tannza","Pineco"],["Forstellka","Forretress"],["Dummisel","Dunsparce"],["Skorgla","Gligar"],["Stahlos","Steelix"],["Snubbull","Snubbull"],["Granbull","Granbull"],["Baldorfish","Qwilfish"],["Scherox","Scizor"],["Pottrott","Shuckle"],["Skaraborn","Heracross"],["Sniebel","Sneasel"],["Teddiursa","Teddiursa"],["Ursaring","Ursaring"],["Schneckmag","Slugma"],["Magcargo","Magcargo"],["Quiekel","Swinub"],["Keifel","Piloswine"],["Corasonn","Corsola"],["Remoraid","Remoraid"],["Octillery","Octillery"],["Botogel","Delibird"],["Mantax","Mantine"],["Panzaeron","Skarmory"],["Hunduster","Houndour"],["Hundemon","Houndoom"],["Seedraking","Kingdra"],["Phanpy","Phanpy"],["Donphan","Donphan"],["Porygon2","Porygon2"],["Damhirplex","Stantler"],["Farbeagle","Smeargle"],["Rabauz","Tyrogue"],["Kapoera","Hitmontop"],["Kussilla","Smoochum"],["Elekid","Elekid"],["Magby","Magby"],["Miltank","Miltank"],["Heiteira","Blissey"],["Raikou","Raikou"],["Entei","Entei"],["Suicune","Suicune"],["Larvitar","Larvitar"],["Pupitar","Pupitar"],["Despotar","Tyranitar"],["Lugia","Lugia"],["Ho-Oh","Ho-Oh"],["Celebi","Celebi"],["Geckarbor","Treecko"],["Reptain","Grovyle"],["Gewaldro","Sceptile"],["Flemmli","Torchic"],["Jungglut","Combusken"],["Lohgock","Blaziken"],["Hydropi","Mudkip"],["Moorabbel","Marshtomp"],["Sumpex","Swampert"],["Fiffyen","Poochyena"],["Magnayen","Mightyena"],["Zigzachs","Zigzagoon"],["Geradaks","Linoone"],["Waumpel","Wurmple"],["Schaloko","Silcoon"],["Papinella","Beautifly"],["Panekon","Cascoon"],["Pudox","Dustox"],["Loturzel","Lotad"],["Lombrero","Lombre"],["Kappalores","Ludicolo"],["Samurzel","Seedot"],["Blanas","Nuzleaf"],["Tengulist","Shiftry"],["Schwalbini","Taillow"],["Schwalboss","Swellow"],["Wingull","Wingull"],["Pelipper","Pelipper"],["Trasla","Ralts"],["Kirlia","Kirlia"],["Guardevoir","Gardevoir"],["Gehweiher","Surskit"],["Maskeregen","Masquerain"],["Knilz","Shroomish"],["Kapilz","Breloom"],["Bummelz","Slakoth"],["Muntier","Vigoroth"],["Letarking","Slaking"],["Nincada","Nincada"],["Ninjask","Ninjask"],["Ninjatom","Shedinja"],["Flurmel","Whismur"],["Krakeelo","Loudred"],["Krawumms","Exploud"],["Makuhita","Makuhita"],["Hariyama","Hariyama"],["Azurill","Azurill"],["Nasgnet","Nosepass"],["Eneco","Skitty"],["Enekoro","Delcatty"],["Zobiris","Sableye"],["Flunkifer","Mawile"],["Stollunior","Aron"],["Stollrak","Lairon"],["Stolloss","Aggron"],["Meditie","Meditite"],["Meditalis","Medicham"],["Frizelbliz","Electrike"],["Voltenso","Manectric"],["Plusle","Plusle"],["Minun","Minun"],["Volbeat","Volbeat"],["Illumise","Illumise"],["Roselia","Roselia"],["Schluppuck","Gulpin"],["Schlukwech","Swalot"],["Kanivanha","Carvanha"],["Tohaido","Sharpedo"],["Wailmer","Wailmer"],["Wailord","Wailord"],["Camaub","Numel"],["Camerupt","Camerupt"],["Qurtel","Torkoal"],["Spoink","Spoink"],["Groink","Grumpig"],["Pandir","Spinda"],["Knacklion","Trapinch"],["Vibrava","Vibrava"],["Libelldra","Flygon"],["Tuska","Cacnea"],["Noktuska","Cacturne"],["Wablu","Swablu"],["Altaria","Altaria"],["Sengo","Zangoose"],["Vipitis","Seviper"],["Lunastein","Lunatone"],["Sonnfel","Solrock"],["Schmerbe","Barboach"],["Welsar","Whiscash"],["Krebscorps","Corphish"],["Krebutack","Crawdaunt"],["Puppance","Baltoy"],["Lepumentas","Claydol"],["Liliep","Lileep"],["Wielie","Cradily"],["Anorith","Anorith"],["Armaldo","Armaldo"],["Barschwa","Feebas"],["Milotic","Milotic"],["Formeo","Castform"],["Kecleon","Kecleon"],["Shuppet","Shuppet"],["Banette","Banette"],["Zwirrlicht","Duskull"],["Zwirrklop","Dusclops"],["Tropius","Tropius"],["Palimpalim","Chimecho"],["Absol","Absol"],["Isso","Wynaut"],["Schneppke","Snorunt"],["Firnontor","Glalie"],["Seemops","Spheal"],["Seejong","Sealeo"],["Walraisa","Walrein"],["Perlu","Clamperl"],["Aalabyss","Huntail"],["Saganabyss","Gorebyss"],["Relicanth","Relicanth"],["Liebiskus","Luvdisc"],["Kindwurm","Bagon"],["Draschel","Shelgon"],["Brutalanda","Salamence"],["Tanhel","Beldum"],["Metang","Metang"],["Metagross","Metagross"],["Regirock","Regirock"],["Regice","Regice"],["Registeel","Registeel"],["Latias","Latias"],["Latios","Latios"],["Kyogre","Kyogre"],["Groudon","Groudon"],["Rayquaza","Rayquaza"],["Jirachi","Jirachi"],["Deoxys","Deoxys"]];
+const span=(map,from,chars)=>[...chars].forEach((c,i)=>map[from+i]=c);
+const AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ',az=AZ.toLowerCase(),D='0123456789';
+const C2={0x7F:' ',0xE0:"'",0xE3:'-',0xE6:'?',0xE7:'!',0xE8:'.',0xEF:'♂',0xF3:'/',0xF4:',',0xF5:'♀'},C3={0:' ',0xAB:'!',0xAC:'?',0xAD:'.',0xAE:'-',0xB4:"'",0xB5:'♂',0xB6:'♀',0xB8:',',0xBA:'/'},C4={0x1AB:'!',0x1AC:'?',0x1AD:',',0x1AE:'.',0x1B1:'/',0x1B3:"'",0x1BB:'♂',0x1BC:'♀',0x1BD:'+',0x1BE:'-',0x1DE:' ',0x19F:'Œ',0x1A0:'œ'};
+span(C2,0x80,AZ);span(C2,0xA0,az);span(C2,0xF6,D);
+span(C3,1,'ÀÁÂÇÈÉÊË');span(C3,0x16,'à');span(C3,0x19,'çèéêë');span(C3,0x20,'îï');span(C3,0x24,'ô');span(C3,0xA1,D);span(C3,0xBB,AZ);span(C3,0xD5,az);
+span(C4,0x121,D+AZ+az);for(let i=0;i<64;i++)C4[0x15F+i]=String.fromCharCode(0xC0+i);
+function decode(map,codes,end){let s='';for(const c of codes){if(c===end)break;s+=map[c]??'?'}return /^\?*$/.test(s)?'':s.trim()}
+const plain=s=>s.normalize('NFD').replace(/[^a-z0-9]/gi,'').toUpperCase();
+const custom=(nick,sp)=>nick&&![name(sp),...(ALT[sp-1]||[])].some(n=>plain(n)==plain(nick))?nick:'';
 const u16=(b,o)=>b[o]|b[o+1]<<8;
 const u32=(b,o)=>(u16(b,o)|u16(b,o+2)<<16)>>>0;
 const sum16=(b,from,to)=>{let s=0;for(let i=from;i<to;i+=2)s+=u16(b,i);return s&0xFFFF};
@@ -212,10 +223,11 @@ function scanPk(buf,size){
     const flags=rec[old?0x40:0x1D],gen45=old&&ver!=20&&ver!=21&&ver!=22&&ver!=23;
     const named=u32(rec,old?0x38:0x74)>>>31&&!gen45;
     const pv=old?pid:u32(rec,0x18);
-    out.push({sp,shiny:(tid^sid^(pv&0xFFFF)^(pv>>>16))<(old?8:16),
+    const hatched=!!metDate(rec,old?0x78:0xD1);
+    out.push({sp,method:hatched?'Œufs':'',shiny:(tid^sid^(pv&0xFFFF)^(pv>>>16))<(old?8:16),
       sig:`${pv}:${tid}:${sid}`,game:gameOf(ver),sex:flags&4?'':flags&2?'F':'M',
       ball:ball(old?([7,8,10,11,12].includes(ver)?Math.max(rec[0x83],rec[0x86]):rec[0x83]):rec[0xDC]),
-      nick:named?utf16(rec,old?0x48:0x40,old?11:13):'',
+      nick:named?utf16(rec,old?0x48:0x40,old?11:13):gen45&&u32(rec,0x38)>>>31?decode(C4,Array.from({length:11},(_,i)=>u16(rec,0x48+i*2)),0xFFFF):'',
       date:metDate(rec,old?0x7B:0xD4)});
   }
   return out;
@@ -249,7 +261,7 @@ function gen3(buf){
     if(!id||!BY.has(sp)||u32(d,m+4)>>>30&1)return;
     const tid=ot&0xFFFF,sid=ot>>>16;
     out.push({sp,shiny:(tid^sid^(pid&0xFFFF)^(pid>>>16))<8,sig:`${pid}:${tid}:${sid}`,
-      game:ver>=1&&ver<=5?gameOf(ver):'Autre',sex:'',ball:ball(origin>>>11&15),nick:'',date:''});
+      game:ver>=1&&ver<=5?gameOf(ver):'Autre',sex:'',ball:ball(origin>>>11&15),nick:b[o+18]==1?'':custom(decode(C3,b.subarray(o+8,o+18),0xFF),sp),date:'',method:ver&&!(origin&127)?'Œufs':''});
   };
   for(let o=4;o<4+420*80;o+=80)read(pc,o);
   for(let o=0;o<=sec[1].length-80;o+=4)read(sec[1],o);
@@ -273,7 +285,7 @@ function gen2(buf){
       if(buf[o+1+i]==0xFD)continue;
       const p=base+i*size,sp=buf[p],a=buf[p+0x15],b=buf[p+0x16],atk=a>>4,tid=buf[p+6]<<8|buf[p+7];
       out.push({sp,shiny:(a&15)==10&&b==0xAA&&[2,3,6,7,10,11,14,15].includes(atk),
-        sig:`g2:${tid}:${a}:${b}:${sp}`,game:GAMES[1],sex:'',ball:'',nick:'',date:''});
+        sig:`g2:${tid}:${a}:${b}:${sp}`,game:GAMES[1],sex:'',ball:'',nick:custom(decode(C2,buf.subarray(base+cap*size+cap*11+i*11,base+cap*size+cap*11+i*11+11),0x50),sp),date:'',method:''});
     }
   }
   return out;
@@ -287,14 +299,24 @@ function readSave(buf){
 }
 
 function proposeShinies(all){
-  const shiny=all.filter(p=>p.shiny).sort((a,b)=>a.sp-b.sp),known=new Set(S.catches.map(c=>c.sig));
-  const fresh=shiny.filter(p=>!known.has(p.sig)).length;
-  dlg.innerHTML=`<form><h2>${shiny.length} shiny détecté(s)</h2><p class="mut">${all.length} Pokémon lus dans la sauvegarde${shiny.length?` · ${fresh} nouveau(x)`:''}. Vérifie la liste : une sauvegarde peut garder d'anciennes copies.</p>${shiny.map((p,i)=>{const dup=known.has(p.sig);return`<label class="pick"><input type="checkbox" name="p" value="${i}" ${dup?'disabled':'checked'}>${img(p.sp)}<span><b>${esc(name(p.sp))}</b> ${p.sex=='F'?'♀':p.sex=='M'?'♂':''}<br>${esc([p.nick,p.game,p.ball,dup&&'déjà dans le dex'].filter(Boolean).join(' · '))}</span></label>`}).join('')}<p class="row">${fresh?'<button class="pri">Ajouter la sélection</button>':''}<button type="button" data-a="close">Fermer</button></p></form>`;
-  dlg.querySelector('form').onsubmit=e=>{
+  const shiny=all.filter(p=>p.shiny).sort((a,b)=>a.sp-b.sp),known=new Map(S.catches.filter(c=>c.sig).map(c=>[c.sig,c]));
+  const keys=['nick','date','method'];
+  dlg.innerHTML=`<form><h2>${shiny.length} shiny détecté(s)</h2><p class="mut">${all.length} Pokémon lus. Vérifie la liste, puis complète ce que la sauvegarde ne contient pas.</p>${shiny.length?`<label>Méthode pour toutes les lignes sans méthode<select id="allm">${opts(METHODS,'','—')}</select></label>`:''}${shiny.map((p,i)=>{
+    const old=known.get(p.sig),v=k=>old?.[k]||p[k]||'',fill=old&&keys.some(k=>!old[k]&&p[k]);
+    return`<div class="pick"><label class="head"><input type="checkbox" name="p" value="${i}" ${!old||fill?'checked':''}>${img(p.sp)}<span><b>${esc(name(p.sp))}</b> ${p.sex=='F'?'♀':p.sex=='M'?'♂':''}<br>${esc([p.game,p.ball,old&&'déjà dans le dex (mise à jour)'].filter(Boolean).join(' · '))}</span></label><div class="f">${field('Surnom','nick'+i,v('nick'))}${field('Date de capture','date'+i,v('date'),'date')}${sel('Méthode','method'+i,METHODS,v('method'),'—')}</div></div>`}).join('')}<p class="row">${shiny.length?'<button class="pri">Enregistrer la sélection</button>':''}<button type="button" data-a="close">Fermer</button></p></form>`;
+  const form=dlg.querySelector('form'),all_=form.querySelector('#allm');
+  if(all_){
+    const auto=new Set([...form.querySelectorAll('select[name^=method]')].filter(s=>!s.value));
+    all_.onchange=()=>auto.forEach(s=>s.value=all_.value);
+    auto.forEach(s=>s.addEventListener('change',()=>auto.delete(s)));
+  }
+  form.onsubmit=e=>{
     e.preventDefault();
-    for(const i of new FormData(e.target).getAll('p')){
-      const{shiny:_,...p}=shiny[+i];
-      S.catches.push({...p,id:uid(),n:0,time:0,notes:'Importé depuis une sauvegarde'});
+    const d=new FormData(form);
+    for(const i of d.getAll('p')){
+      const{shiny:_,...p}=shiny[+i],edit=Object.fromEntries(keys.map(k=>[k,d.get(k+i)])),old=known.get(p.sig);
+      if(old)Object.assign(old,edit);
+      else S.catches.push({...p,...edit,id:uid(),n:0,time:0,notes:'Importé depuis une sauvegarde'});
       S.wish=S.wish.filter(x=>x!=p.sp);
     }
     save();dlg.close();render();
