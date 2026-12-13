@@ -331,9 +331,11 @@ async function importFile(file){
   if(file.size>8e6)return alert('Fichier trop gros.');
   const buf=new Uint8Array(await file.arrayBuffer());
   if(/\.json$/i.test(file.name)||buf[0]==123){
-    try{
-      return restore(JSON.parse(new TextDecoder().decode(buf)));
-    }catch(e){return alert('Fichier JSON invalide.')}
+    let data;
+    try{data=JSON.parse(new TextDecoder().decode(buf));}
+    catch(e){return alert('Fichier JSON invalide.');}
+    try{return restore(data);}
+    catch(e){return alert(e.message==='format'?'Format de sauvegarde invalide.':e.message);}
   }
   const all=readSave(buf);
   if(!all.length)return alert('Aucun Pokémon lu. Formats gérés : générations 2 à 7 (pas la gén. 1, ni la Switch).');
