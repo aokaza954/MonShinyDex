@@ -1,0 +1,13 @@
+dialog{width:min(880px,96vw);max-height:90dvh}
+.heading{justify-content:space-between;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.heading h2{margin:8px 0 16px}
+.entry{padding:14px 0;border-bottom:1px solid var(--line)}
+progress{display:block;width:100%;margin:12px 0;accent-color:var(--gold)}
+dialog label{margin:8px 0}
+dialog input,dialog select{max-width:100%;min-width:0}
+#sheet{text-align:center;padding:12px;background:var(--card);margin-top:16px;border-radius:12px}
+#sheet img{pointer-events:none}
+#sheet button{cursor:grab}
+.tile.on small{color:#352c10}
+.tile{overflow-wrap:anywhere;min-width:0}
+@media(max-width:600px){nav{flex-wrap:nowrap;overflow:auto;white-space:nowrap}header,main{padding:10px}.grid{grid-template-columns:repeat(auto-fill,minmax(90px,1fr))}}
