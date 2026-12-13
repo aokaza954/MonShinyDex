@@ -154,8 +154,15 @@ const dlg=$('#dlg');
 const field=(l,k,v,type='text')=>`<label>${l}<input name="${k}" type="${type}" ${type=='number'?'min="0"':''} value="${esc(v)}"></label>`;
 const sel=(l,k,list,v,first)=>`<label>${l}<select name="${k}" ${k=='game'?'required':''}>${opts(list,v,first)}</select></label>`;
 function openSpecies(id){
-  const s=BY.get(id),h=hidden(id,got()),mine=S.catches.filter(c=>c.sp==id).length;
-  dlg.innerHTML=`<div style="text-align:center">${h?'':img(id)}<h2>${h?'???':esc(s[1])} <span class="mut">#${id}</span></h2><p class="mut">${h?'':s[3].join(' / ')} · ${mine} capture(s)</p><div class="row" style="justify-content:center"><button class="pri" data-a="new" data-v="${id}">Ajouter une capture</button><button data-a="hunt" data-v="${id}">Chasser</button><button data-a="wish" data-v="${id}">${S.wish.includes(id)?'Retirer de':'Ajouter à'} « À chasser »</button><button data-a="close">Fermer</button></div></div>`;
+  const s=BY.get(id),h=hidden(id,got()),mine=S.catches.filter(c=>c.sp==id);
+  const rows=mine.map(c=>{
+    const details=[c.nick,c.game,c.party,c.form,c.date].filter(Boolean).map(esc).join(' · ');
+    return `<div class="entry row" style="justify-content:space-between">
+      <span>${details||esc(s[1])}</span>
+      <button class="danger" data-a="delc" data-v="${esc(c.id)}">Supprimer cette capture</button>
+    </div>`;
+  }).join('');
+  dlg.innerHTML=`<div style="text-align:center">${h?'':img(id)}<h2>${h?'???':esc(s[1])} <span class="mut">#${id}</span></h2><p class="mut">${h?'':s[3].join(' / ')} · ${mine.length} capture${mine.length>1?"s":""}</p><div class="row" style="justify-content:center"><button class="pri" data-a="new" data-v="${id}">Ajouter une capture</button><button data-a="hunt" data-v="${id}">Chasser</button><button data-a="wish" data-v="${id}">${S.wish.includes(id)?'Retirer de':'Ajouter à'} « À chasser »</button><button data-a="close">Fermer</button></div>${rows}</div>`;
   dlg.open||dlg.showModal();
 }
 function catchForm(c,hunt){
@@ -195,7 +202,16 @@ document.addEventListener('click',e=>{
   else if(a=='hunt')huntForm(+v);
   else if(a=='wish'){const i=+v;S.wish=S.wish.includes(i)?S.wish.filter(x=>x!=i):S.wish.concat(i);save();render();openSpecies(i)}
   else if(a=='edit')catchForm(S.catches.find(c=>c.id==v));
-  else if(a=='delc'&&confirm('Supprimer cette capture ?')){S.catches=S.catches.filter(c=>c.id!=v);save();render()}
+  else if(a=='delc'){
+    const index=S.catches.findIndex(c=>c.id===v);
+    if(index<0)return;
+    const capture=S.catches[index];
+    if(!confirm('Supprimer cette capture de '+name(capture.sp)+' ?'))return;
+    S.catches.splice(index,1);
+    save();
+    render();
+    if(dlg.open)openSpecies(capture.sp);
+  }
   else if(a=='inc')bump(h,1);
   else if(a=='dec')bump(h,-1);
   else if(a=='timer'){if(h.run){h.time=elapsed(h);h.run=0}else h.run=Date.now();active=h.id;save();render()}
