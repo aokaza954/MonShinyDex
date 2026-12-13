@@ -166,10 +166,39 @@ function inviteUI(){
   $('#copyStatus').textContent=ticket?'Rivalité acceptée. Choisis les scores à partager.':'Consulte la liste des invitations ci-dessous.'
  })
 }
+async function googleLogin(container){
+ const response=await fetch(server+'/auth/v1/settings',{headers:{apikey:key}})
+ if(!response.ok||!(await response.json()).external?.google||!container.isConnected)return
+ if(!window.google?.accounts?.id)await loadScript('https://accounts.google.com/gsi/client')
+ const nonce=crypto.randomUUID()
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce))
+ const hash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('')
+ if(!container.isConnected)return
+ google.accounts.id.initialize({
+  client_id:clientId,
+  nonce:hash,
+  callback:({credential})=>run(async()=>{
+   if(!container.isConnected||!dlg.open||session)return
+   try{
+    const result=await request('/auth/v1/token?grant_type=id_token',{
+     provider:'google',id_token:credential,nonce
+    })
+    if(!result.access_token)throw Error('Connexion Google impossible.')
+    session=result.access_token
+    await refresh()
+   }finally{
+    if(container.isConnected)home()
+   }
+  })
+ })
+ google.accounts.id.renderButton(container,{
+  theme:'filled_black',size:'large',text:'continue_with',locale:'fr',shape:'pill'
+ })
+}
 function home(){
  let body='<p class="mut">Invitations en attente de configuration Supabase.</p>'
  if(server&&key){
-  if(!session)body='<form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button> <button type="button" id="resend">Renvoyer le mail de confirmation</button></form>'
+  if(!session)body='<div id="googleLogin"></div><form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button> <button type="button" id="resend">Renvoyer le mail de confirmation</button></form>'
   else if(!profile.code)body='<form id="profile"><label>Pseudo<input name="nickname" required maxlength="28"></label><button>Créer mon profil</button></form>'
   else body='<p>'+esc(profile.name)+' · Code ami <strong>'+esc(profile.code)+'</strong></p><form class="row" id="invite"><input name="code" required placeholder="Code ami"><button class="pri">Inviter</button><button type="button" id="reload">Actualiser</button></form>'+profile.duels.map(d=>
    '<div class="entry row" data-duel="'+esc(d.id)+'"><b>'+esc(d.name)+'</b>'+(d.accepted?'<button value="compare">Comparer</button><button value="share">Choisir mes scores</button>':d.incoming?'<button value="accept">Accepter</button>':'Invitation envoyée')+'<button value="remove">'+(d.accepted?'Terminer':d.incoming?'Refuser':'Annuler')+'</button></div>').join('')
@@ -179,6 +208,10 @@ function home(){
  inviteUI()
  $('#book').onchange=e=>run(async()=>{await readWorkbook(e.target.files[0]);showArchive()})
  if(archive.length&&players.length===2)showArchive()
+ const googleBox=$('#googleLogin')
+ if(googleBox)googleLogin(googleBox).catch(()=>{
+  googleBox.textContent='Connexion Google indisponible. Réessaie ou utilise ton e-mail.'
+ })
  if($('#resend'))$('#resend').onclick=()=>run(async()=>{
   const email=$('#login').elements.email
   if(!email.reportValidity())return
