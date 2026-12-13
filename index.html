@@ -74,6 +74,7 @@ const sections=[
  ['albums','Collections','M2 6h8l2 2h10v12H2z'],
  ['forms','Formes','M12 2l10 6-10 6L2 8z M2 13l10 6 10-6'],
  ['history','Journal','M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l4 2'],
+ ['rivals','Rivalités','M3 3l15 15 M14 18l4-4 M17 17l4 4 M21 3L6 18 M6 14l4 4 M7 17l-4 4'],
  ['backup','Sauvegardes','M7 18H6a4 4 0 0 1 0-8A6 6 0 0 1 18 9a5 5 0 0 1 0 10 M12 21V10 M8 14l4-4 4 4']
 ]
 function glyph(path){
@@ -81,7 +82,7 @@ function glyph(path){
 }
 function navigation(){
  return sections.map(([key,label,path],i)=>{
-  const attrs=i<4?`data-a="tab" data-v="${key}"`:`data-tool="${key}"`
+  const attrs=key==='rivals'?'data-rivals':i<4?`data-a="tab" data-v="${key}"`:`data-tool="${key}"`
   const badge=key==='hunt'?S.hunts.length:0
   return `<button ${attrs} ${tab===key?'aria-current="page"':''}>${glyph(path)}${label}${badge?`<b>${badge}</b>`:''}</button>`
  }).join('')+`<button data-a="spoil" aria-pressed="${S.spoil}">${glyph('M2 12Q12 -3 22 12Q12 27 2 12 M3 3l18 18')}No spoil <i></i></button>`
@@ -412,5 +413,5 @@ async function importFile(file){
 
 setInterval(()=>S.hunts.forEach(h=>{const el=$('#t'+h.id);if(h.run&&el)el.textContent=dur(elapsed(h))}),1000);
 addEventListener('pagehide',save);
-</script><script src="./dex.js"></script></body></html>
+</script><script src="./dex.js"></script><script src="./rivals.js"></script></body></html>
 
