@@ -1,0 +1,212 @@
+(()=>{
+const server=''
+const key=''
+let session='',profile={},archive=[],players=[],busy=false
+const cleanName=value=>String(value).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
+const gameIds={'orargentcristal':1,'pkm lffr':3,'pkm emeraude':2,'pkm pdpl':4,'pkm hgss':5,'pkm nb':6,'pkm n2b2':7,'usul':11}
+function parseRows(sheet,rows){
+ const game=GAMES[gameIds[cleanName(sheet)]]||sheet
+ const header=rows.find(row=>row[2]&&row[3]&&!row[0])
+ if(header&&!players.length)players=header.slice(2,4)
+ for(const row of rows){
+  if(!row[0])continue
+  const species=SPECIES.find(s=>cleanName(s[1])===cleanName(row[0]))
+  for(const column of [1,2,3]){
+   const value=String(row[column]||'').replace(/\s/g,'')
+   if(!value||value==='-')continue
+   const player=header?players.indexOf(header[column]):-1
+   const valid=/^[≈≃~]?\d+(?:\.0+)?$/.test(value)
+   archive.push({pokemon:species?.[1]||row[0],gen:species?.[2],game,player,
+    n:valid?Number(value.replace(/^\D/,'')):0,approx:/^[≈≃~]/.test(value),raw:value})
+  }
+ }
+}
+async function readWorkbook(file){
+ if(!file||file.size>8000000)throw Error('Choisis un classeur de moins de 8 Mo.')
+ if(!window.JSZip)await loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js')
+ const zip=await JSZip.loadAsync(file)
+ async function xml(path){
+  const source=await zip.file(path).async('string')
+  return new DOMParser().parseFromString(source,'application/xml')
+ }
+ const strings=zip.file('xl/sharedStrings.xml')?Array.from((await xml('xl/sharedStrings.xml')).querySelectorAll('si'),item=>item.textContent):[]
+ const book=await xml('xl/workbook.xml')
+ const rels=await xml('xl/_rels/workbook.xml.rels')
+ archive=[];players=[]
+ for(const sheet of book.querySelectorAll('sheet')){
+  const rel=Array.from(rels.querySelectorAll('Relationship')).find(item=>item.getAttribute('Id')===sheet.getAttribute('r:id'))
+  const path=rel.getAttribute('Target')
+  const page=await xml(path.startsWith('/')?path.slice(1):'xl/'+path)
+  const rows=Array.from(page.querySelectorAll('row'),row=>{
+   const cells=[]
+   for(const cell of row.querySelectorAll('c')){
+    const col=cell.getAttribute('r').replace(/\d/g,'')
+    if(!/^[A-D]$/.test(col))continue
+    const value=cell.querySelector('v')?.textContent||cell.querySelector('is')?.textContent
+    cells[col.charCodeAt(0)-65]=cell.getAttribute('t')==='s'?strings[Number(value)]:value
+   }
+   return cells
+  })
+  parseRows(sheet.getAttribute('name'),rows)
+ }
+ if(players.length!==2)throw Error('Les noms des deux joueurs sont attendus en colonnes C et D.')
+}
+function localScores(){
+ return S.catches.map(c=>({pokemon:name(c.sp),gen:BY.get(c.sp)[2],game:c.game||'Autre',method:c.method||'',n:num(c.n),date:c.date||''}))
+}
+function compare(left,right,names){
+ const valid=s=>s&&typeof s.pokemon==='string'&&typeof s.game==='string'&&Number.isSafeInteger(s.n)&&s.n>=0
+ left=left.filter(valid)
+ right=right.filter(valid)
+ const all=[...left,...right]
+ const filters=['game','gen','method'].map((field,i)=>{
+  const choices=[...new Set(all.map(s=>s[field]).filter(Boolean))].sort()
+  return '<select data-filter="'+field+'">'+opts(choices,'',['Tous les jeux','Toutes générations','Toutes méthodes'][i])+'</select>'
+ })
+ $('#comparison').innerHTML='<div class="row">'+filters.join('')+'<input type="search" placeholder="Pokémon" id="rSearch"></div><div id="ranking"></div>'
+ function draw(){
+  const groups=new Map()
+  const filters=Array.from(dlg.querySelectorAll('[data-filter]'))
+  const summaries=[left,right].map((list,i)=>{
+   const rows=list.filter(s=>filters.every(f=>!f.value||String(s[f.dataset.filter])===f.value)&&cleanName(s.pokemon).includes(cleanName($('#rSearch').value)))
+   for(const score of rows){
+    const id=JSON.stringify([score.game,score.pokemon])
+    if(!groups.has(id))groups.set(id,{score,values:[[],[]]})
+    groups.get(id).values[i].push(score)
+   }
+   const counted=rows.filter(s=>s.n>0)
+   const unique=new Set(rows.map(s=>s.pokemon)).size
+   const avg=counted.length?Math.round(counted.reduce((sum,s)=>sum+s.n,0)/counted.length):'—'
+   return '<p><b>'+esc(names[i])+'</b> · '+unique+' espèces · '+(rows.length-unique)+' doublons · moyenne '+avg+' rencontres</p>'
+  })
+  const table=Array.from(groups.values()).map(({score,values})=>{
+   const cells=values.map(scores=>scores.map(s=>s.n?(s.approx?'≈ ':'')+s.n.toLocaleString('fr-FR'):'Obtenu').join(' / ')||'—')
+   const best=values.map(scores=>Math.min(...scores.filter(s=>s.n).map(s=>s.n)))
+   const winner=best.every(Number.isFinite)&&best[0]!==best[1]&&!values.flat().some(s=>s.approx)?best.indexOf(Math.min(...best)):-1
+   return '<tr><td>'+esc(score.pokemon)+'<br><small>'+esc(score.game)+'</small></td>'+cells.map((c,i)=>'<td>'+(i===winner?'★ ':'')+esc(c)+'</td>').join('')+'</tr>'
+  })
+  $('#ranking').innerHTML=summaries.join('')+'<p class="mut">★ Moins de rencontres · — Aucun résultat partagé</p><div style="overflow:auto"><table><thead><tr><th>Pokémon</th><th>'+esc(names[0])+'</th><th>'+esc(names[1])+'</th></tr></thead><tbody>'+table.join('')+'</tbody></table></div>'
+ }
+ dlg.querySelectorAll('[data-filter]').forEach(f=>f.onchange=draw)
+ $('#rSearch').oninput=draw
+ draw()
+}
+async function request(path,data){
+ const headers={apikey:key,'Content-Type':'application/json'}
+ if(session)headers.Authorization='Bearer '+session
+ const response=await fetch(server+path,{method:'POST',headers,body:JSON.stringify(data)})
+ const result=await response.json()
+ if(response.status===401){session='';profile={};home()}
+ if(!response.ok)throw Error(result.message||result.msg||'Connexion impossible')
+ return result
+}
+async function run(task){
+ if(busy)return
+ busy=true
+ try{await task()}catch(error){alert(error.message)}finally{busy=false}
+}
+async function refresh(op='list',argument='',scores=[]){
+ profile=await request('/rest/v1/rpc/dex_rivals',{op,argument,scores})
+ if($('#rivals'))home()
+}
+function home(){
+ let body='<p class="mut">Invitations en attente de configuration Supabase.</p>'
+ if(server&&key){
+  if(!session)body='<form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button></form>'
+  else if(!profile.code)body='<form id="profile"><label>Pseudo<input name="nickname" required maxlength="28"></label><button>Créer mon profil</button></form>'
+  else body='<p>'+esc(profile.name)+' · Code ami <strong>'+esc(profile.code)+'</strong></p><form class="row" id="invite"><input name="code" required placeholder="Code ami"><button class="pri">Inviter</button><button type="button" id="reload">Actualiser</button></form>'+profile.duels.map(d=>
+   '<div class="entry row" data-duel="'+esc(d.id)+'"><b>'+esc(d.name)+'</b>'+(d.accepted?'<button value="compare">Comparer</button><button value="share">Choisir mes scores</button>':d.incoming?'<button value="accept">Accepter</button>':'Invitation envoyée')+'<button value="remove">'+(d.accepted?'Terminer':d.incoming?'Refuser':'Annuler')+'</button></div>').join('')
+  if(session)body+='<p><button id="leave">Déconnexion</button></p>'
+ }
+ panel('Rivalités','<section id="rivals">'+body+'<h3>Historique Excel</h3><label>Ouvrir Shasse All Stars sur cet appareil<input type="file" id="book" accept=".xlsx"></label><div id="review"></div><div id="comparison"></div></section>')
+ $('#book').onchange=e=>run(async()=>{await readWorkbook(e.target.files[0]);showArchive()})
+ if(archive.length&&players.length===2)showArchive()
+ if($('#login'))$('#login').onsubmit=e=>{
+  e.preventDefault()
+  const signup=e.submitter?.value==='signup'
+  const credentials=Object.fromEntries(new FormData(e.target))
+  run(async()=>{
+   const result=await request('/auth/v1/'+(signup?'signup':'token?grant_type=password'),credentials)
+   if(!result.access_token)return alert('Vérifie ton e-mail, puis connecte-toi.')
+   session=result.access_token
+   await refresh()
+  })
+ }
+ for(const id of ['profile','invite']){
+  const form=$('#'+id)
+  if(form)form.onsubmit=e=>{e.preventDefault();run(()=>refresh(id,form.elements[0].value))}
+ }
+ if($('#leave'))$('#leave').onclick=()=>{if(!busy){session='';profile={};home()}}
+ if($('#reload'))$('#reload').onclick=()=>run(()=>refresh())
+ dlg.querySelectorAll('[data-duel] button').forEach(button=>button.onclick=()=>{
+  const id=button.closest('[data-duel]').dataset.duel
+  const duel=profile.duels.find(d=>d.id===id)
+  if(button.value==='compare'){
+   $('#comparison').dataset.active=id
+   compare(duel.mine,duel.other,[profile.name,duel.name])
+   $('#comparison').scrollIntoView()
+   return
+  }
+  if(button.value==='share')return selectScores(duel)
+  if(button.value==='remove'&&duel.accepted&&!confirm('Mettre fin à cette rivalité et retirer les scores partagés ?'))return
+  run(()=>refresh(button.value,id))
+ })
+}
+function showArchive(){
+ const review=$('#review')
+ const unknown=archive.filter(s=>s.player===-1)
+ review.innerHTML=unknown.map((s,i)=>'<label>'+esc(s.pokemon)+' · '+esc(s.raw)+'<select data-owner="'+i+'">'+opts([['0',players[0]],['1',players[1]]],'','Joueur à préciser')+'</select></label>').join('')
+ function update(){compare(...[0,1].map(i=>archive.filter(s=>s.player===i)),players)}
+ review.querySelectorAll('select').forEach(select=>select.onchange=()=>{
+  unknown[select.dataset.owner].player=select.value===''?-1:Number(select.value)
+  update()
+ })
+ update()
+}
+function selectScores(duel){
+ const rows=localScores()
+ if(players.length===2){
+  const column=prompt('Inclure tes scores Excel ? Saisis ton pseudo du classeur ou laisse vide pour utiliser uniquement ta collection.')
+  if(column===null)return
+  if(column.trim()){
+   const owner=players.findIndex(p=>cleanName(p)===cleanName(column))
+   if(owner<0)return alert('Pseudo absent du classeur.')
+   for(const s of archive.filter(s=>s.player===owner&&s.n)){
+    if(!rows.some(r=>r.pokemon===s.pokemon&&r.game===s.game&&r.n===s.n))
+     rows.push({pokemon:s.pokemon,game:s.game,gen:s.gen||'',n:s.n,approx:s.approx})
+   }
+  }
+ }
+ panel('Partager avec '+duel.name,'<div id="rivals"><p>Cette sélection remplacera tes scores partagés avec ce rival. Une sélection vide retire le partage.</p><button id="allScores">Tout sélectionner</button> <button id="clearScores">Tout retirer</button><div id="picks"></div><button class="pri" id="publish">Enregistrer le partage</button></div>')
+ const previous=duel.mine.map(s=>JSON.stringify(s,Object.keys(s).sort()))
+ $('#picks').innerHTML=rows.map(s=>{
+  const index=previous.indexOf(JSON.stringify(s,Object.keys(s).sort()))
+  if(index>=0)previous.splice(index,1)
+  return '<label class="row" style="flex-direction:row"><input type="checkbox" '+(index>=0?'checked':'')+'>'+[s.pokemon,s.game,s.method,s.date,s.approx?'≈ '+s.n:s.n||'Compteur inconnu'].filter(Boolean).map(esc).join(' · ')+'</label>'
+ }).join('')
+ const checks=Array.from($('#picks').querySelectorAll('input'))
+ $('#allScores').onclick=()=>checks.forEach(c=>c.checked=true)
+ $('#clearScores').onclick=()=>checks.forEach(c=>c.checked=false)
+ $('#publish').onclick=()=>run(()=>refresh('share',duel.id,rows.filter((_,i)=>checks[i].checked)))
+}
+setInterval(()=>{
+ const view=$('#comparison')
+ const id=view?.dataset.active
+ if(!session||!dlg.open||!id||busy||document.hidden)return
+ run(async()=>{
+  const updated=await request('/rest/v1/rpc/dex_rivals',{op:'list'})
+  if(!view.isConnected||view.dataset.active!==id)return
+  const duel=updated.duels?.find(d=>d.id===id&&d.accepted)
+  const previous=profile.duels.find(d=>d.id===id)
+  profile=updated
+  if(!duel)return home()
+  if(JSON.stringify(previous)!==JSON.stringify(duel))compare(duel.mine,duel.other,[profile.name,duel.name])
+ })
+},30000)
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-rivals]')){
+  home()
+  if(session)run(()=>refresh())
+ }
+})
+})()
