@@ -24,7 +24,7 @@ main{padding:16px;max-width:1200px;margin:auto}
 dialog{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw)}dialog::backdrop{background:#000a}
 form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px}
 .full{grid-column:1/-1}.pick{border-bottom:1px solid var(--line);padding:8px 0}.pick .head{flex-direction:row;align-items:center;gap:10px;color:var(--txt)}.pick .f{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.pick img{width:64px;height:64px;image-rendering:pixelated}table{width:100%;border-collapse:collapse;margin-top:12px}td{padding:6px;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
-</style></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css"></head><body>
 <header><h1>Mon<span>Shiny</span>Dex</h1><div id="prog"></div><nav id="nav"></nav></header>
 <main id="main"></main>
 <dialog id="dlg"></dialog>
@@ -44,18 +44,19 @@ function clean(d){
   if(!d||!Array.isArray(d.catches)||!Array.isArray(d.hunts))throw Error('format');
   const ok=x=>x&&BY.has(x.sp);
   const fix=x=>({...x,id:String(x.id||uid()).replace(/\W/g,''),n:num(x.n),time:num(x.time)});
-  return{catches:d.catches.filter(ok).map(fix),hunts:d.hunts.filter(ok).map(h=>({...fix(h),step:num(h.step)||1,odds:num(h.odds)||4096,phases:num(h.phases),total:num(h.total),run:0})),wish:(d.wish||[]).filter(i=>BY.has(i)),spoil:!!d.spoil};
+  return{...extras(d),catches:d.catches.filter(ok).map(fix),hunts:d.hunts.filter(ok).map(h=>({...fix(h),step:num(h.step)||1,odds:num(h.odds)||4096,phases:num(h.phases),total:num(h.total),run:0})),wish:(d.wish||[]).filter(i=>BY.has(i)),spoil:!!d.spoil};
 }
-let S=empty(),broken=false;
+function extras(d){return Object.fromEntries(['albums','journal'].map(k=>[k,Array.isArray(d[k])?d[k]:[]]))}
+let S={...empty(),...extras({})},broken=false;
 try{const raw=localStorage.getItem(KEY);if(raw)S=clean(JSON.parse(raw))}catch(e){broken=true}
 function save(){
   if(broken)return;
   const out={...S,hunts:S.hunts.map(h=>({...h,time:elapsed(h),run:0}))};
-  try{localStorage.setItem(KEY,JSON.stringify(out))}catch(e){broken=true;alert('Sauvegarde impossible dans ce navigateur. Exporte tes données.')}
+  try{localStorage.setItem(KEY,JSON.stringify(out));scheduleSync()}catch(e){broken=true;alert('Sauvegarde impossible dans ce navigateur. Exporte tes données.')}
 }
 let tab='dex',F={q:'',gen:'',type:'',st:'',game:'',sort:'date'},active=null;
 const sprite=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${id}.png`;
-const img=id=>`<img loading="lazy" src="${sprite(id)}" alt="">`;
+const img=id=>`<img crossorigin="anonymous" loading="lazy" src="${sprite(id)}" alt="">`;
 const got=()=>new Set(S.catches.map(c=>c.sp));
 const hidden=(id,g)=>S.spoil&&!g.has(id);
 const name=id=>BY.get(id)[1];
@@ -67,17 +68,17 @@ const opts=(list,sel,first)=>(first!=null?`<option value="">${first}</option>`:'
 function render(){
   const g=got(),pool=SPECIES.filter(s=>!F.gen||s[2]==F.gen),n=pool.filter(s=>g.has(s[0])).length;
   $('#prog').innerHTML=`<span>${n} / ${pool.length} espèces shiny${F.gen?' (gén. '+F.gen+')':''}</span><div class="bar"><i style="width:${n/pool.length*100}%"></i></div>`;
-  $('#nav').innerHTML=[['dex','Pokédex'],['vit','Vitrine'],['hunt',`Chasses (${S.hunts.length})`],['wish','À chasser'],['stats','Stats']].map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${tab==k?'on':''}">${l}</button>`).join('')+`<button data-a="spoil" class="${S.spoil?'on':''}">No spoil</button><button data-a="export">Exporter</button><button data-a="import">Importer (.sav / JSON)</button>`;
+  $('#nav').innerHTML=[['dex','Pokédex'],['vit','Vitrine'],['hunt',`Chasses (${S.hunts.length})`],['wish','À chasser'],['stats','Stats']].map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${tab==k?'on':''}">${l}</button>`).join('')+`<button data-a="spoil" class="${S.spoil?'on':''}">No spoil</button><button data-tool="albums">Collections</button><button data-tool="forms">Formes</button><button data-tool="history">Journal</button><button data-tool="backup">Sauvegardes</button>`;
   const m=$('#main');
   const warn=broken?'<p style="color:var(--red)">La sauvegarde locale est illisible ou indisponible : rien ne sera écrit. Exporte tes données avant de fermer.</p>':'';
   if(tab=='dex'||tab=='wish'){
     m.innerHTML=warn+`<div class="row"><input id="q" placeholder="Nom ou numéro" value="${esc(F.q)}"><select data-f="gen">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),F.gen,'Toutes générations')}</select><select data-f="type">${opts([...new Set(SPECIES.flatMap(s=>s[3]))].sort(),F.type,'Tous types')}</select><select data-f="st">${opts([['got','Obtenus'],['miss','Manquants']],F.st,'Tous statuts')}</select></div><div class="grid" id="grid"></div>`;
     grid();
   }else if(tab=='vit'){
-    const list=S.catches.filter(c=>(!F.game||c.game==F.game)&&(!F.gen||BY.get(c.sp)[2]==F.gen)).sort((a,b)=>F.sort=='num'?a.sp-b.sp:F.sort=='enc'?b.n-a.n:String(b.date||'').localeCompare(String(a.date||'')));
-    m.innerHTML=warn+`<div class="row"><select data-f="game">${opts(GAMES,F.game,'Tous les jeux')}</select><select data-f="gen">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),F.gen,'Toutes générations')}</select><select data-f="sort">${opts([['date','Date (récentes)'],['num','Numéro'],['enc','Rencontres']],F.sort)}</select></div><div class="cards">${list.map(c=>`<div class="card">${img(c.sp)}<h3>${esc(c.nick||name(c.sp))} ${c.sex=='F'?'♀':c.sex=='M'?'♂':''}</h3><div class="mut">${[c.nick&&name(c.sp),c.form,c.game,c.place,c.date&&c.date.split('-').reverse().join('/'),c.ball,c.ability,c.method].filter(Boolean).map(esc).join(' · ')}</div><div>${c.n?c.n+' rencontres':''} ${c.time?'· '+dur(c.time):''}</div><p class="mut">${esc(c.notes)}</p><div class="row"><button data-a="edit" data-v="${c.id}">Modifier</button><button class="danger" data-a="delc" data-v="${c.id}">Supprimer</button></div></div>`).join('')}</div>${list.length?'':'<p class="mut">Aucune capture ici. Clique un Pokémon dans le Pokédex pour en ajouter une.</p>'}`;
+    const list=visible=S.catches.filter(c=>(!party||c.party===party)&&(!F.game||c.game==F.game)&&(!F.gen||BY.get(c.sp)[2]==F.gen)).sort((a,b)=>F.sort=='num'?a.sp-b.sp:F.sort=='enc'?b.n-a.n:String(b.date||'').localeCompare(String(a.date||'')));
+    m.innerHTML=warn+`<div class="row"><button class="pri" data-tool="poster">Créer mon image</button><select id="party">${opts(parties(),party,"Toutes les parties")}</select><select data-f="game">${opts(GAMES,F.game,'Tous les jeux')}</select><select data-f="gen">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),F.gen,'Toutes générations')}</select><select data-f="sort">${opts([['date','Date (récentes)'],['num','Numéro'],['enc','Rencontres']],F.sort)}</select></div><div class="cards">${list.map(c=>`<div class="card">${img(c.sp)}<h3>${esc(c.nick||name(c.sp))} ${c.sex=='F'?'♀':c.sex=='M'?'♂':''}</h3><div class="mut">${[c.nick&&name(c.sp),c.form,c.party,c.game,c.place,c.date&&c.date.split('-').reverse().join('/'),c.ball,c.ability,c.method].filter(Boolean).map(esc).join(' · ')}</div><div>${c.n?c.n+' rencontres':''} ${c.time?'· '+dur(c.time):''}</div><p class="mut">${esc(c.notes)}</p><div class="row"><button data-tool="pin" data-id="${c.id}">${c.pin?"★ Épinglé":"☆ Épingler"}</button><button data-a="edit" data-v="${c.id}">Modifier</button><button class="danger" data-a="delc" data-v="${c.id}">Supprimer</button></div></div>`).join('')}</div>${list.length?'':'<p class="mut">Aucune capture ici. Clique un Pokémon dans le Pokédex pour en ajouter une.</p>'}`;
   }else if(tab=='hunt'){
-    m.innerHTML=warn+(S.hunts.length?`<p class="mut">Espace ou + : ajouter · − : retirer (chasse encadrée)</p>`:'<p class="mut">Aucune chasse. Clique un Pokémon dans le Pokédex puis « Chasser ».</p>')+`<div class="cards">${S.hunts.map(h=>`<div class="card" style="${h.id==active?'border-color:var(--gold)':''}" data-h="${h.id}">${img(h.sp)}<h3>${esc(name(h.sp))}</h3><div class="mut">${esc(h.game)} · ${esc(h.method)}</div><div class="count">${h.n}</div><div>Chance cumulée : ${luck(h.n,h.odds)} (1/${h.odds})</div><div class="mut">Phases : ${h.phases} · total ${h.total+h.n}</div><div id="t${h.id}">${dur(elapsed(h))}</div><button class="pri plus" data-a="inc" data-v="${h.id}">+${h.step}</button><div class="row"><button data-a="dec" data-v="${h.id}">−${h.step}</button><button data-a="timer" data-v="${h.id}">${h.run?'Pause':'Chrono'}</button><label>Pas<input type="number" min="1" style="width:70px" value="${h.step}" data-step="${h.id}"></label><label>Taux 1/<input type="number" min="1" style="width:90px" value="${h.odds}" data-odds="${h.id}"></label></div><div class="row"><button data-a="phase" data-v="${h.id}">Parasite</button><button class="pri" data-a="found" data-v="${h.id}">Trouvé !</button><button class="danger" data-a="delh" data-v="${h.id}">Abandonner</button></div></div>`).join('')}</div>`;
+    m.innerHTML=warn+(S.hunts.length?`<p class="mut">Espace ou + : ajouter · − : retirer (chasse encadrée)</p>`:'<p class="mut">Aucune chasse. Clique un Pokémon dans le Pokédex puis « Chasser ».</p>')+`<div class="cards">${S.hunts.map(h=>`<div class="card" style="${h.id==active?'border-color:var(--gold)':''}" data-h="${h.id}">${img(h.sp)}<h3>${esc(name(h.sp))}</h3><div class="mut">${esc(h.game)} · ${esc(h.method)}</div><div class="count">${h.n}</div><div>Chance cumulée : ${luck(h.n,h.odds)} (1/${h.odds})</div><div class="mut">Phases : ${h.phases} · total ${h.total+h.n}</div><div id="t${h.id}">${dur(elapsed(h))}</div><button class="pri plus" data-a="inc" data-v="${h.id}">+${h.step}</button><div class="row"><button data-a="dec" data-v="${h.id}">−${h.step}</button><button data-a="timer" data-v="${h.id}">${h.run?'Pause':'Chrono'}</button><label>Pas<input type="number" min="1" style="width:70px" value="${h.step}" data-step="${h.id}"></label><label>Taux 1/<input type="number" min="1" style="width:90px" value="${h.odds}" data-odds="${h.id}"></label></div><div class="row"><button data-a="phase" data-v="${h.id}">Phase / Échec</button><button class="pri" data-a="found" data-v="${h.id}">Trouvé !</button><button class="danger" data-a="delh" data-v="${h.id}">Abandonner</button></div></div>`).join('')}</div>`;
   }else{
     const c=S.catches,sum=k=>c.reduce((a,x)=>a+x[k],0),counted=c.filter(x=>x.n);
     const group=k=>Object.entries(c.reduce((a,x)=>(x[k]&&(a[x[k]]=(a[x[k]]||0)+1),a),{})).sort((a,b)=>b[1]-a[1]);
@@ -104,13 +105,13 @@ function openSpecies(id){
 }
 function catchForm(c,hunt){
   const isNew=!S.catches.some(x=>x.id==c.id);
-  dlg.innerHTML=`<form><h2>${isNew?'Nouvelle capture':'Modifier'} : ${esc(name(c.sp))}</h2><div class="f">${sel('Jeu *','game',GAMES,c.game,'Choisir')}${field('Surnom','nick',c.nick)}${field('Forme','form',c.form)}${sel('Sexe','sex',[['M','Mâle'],['F','Femelle']],c.sex,'—')}${field('Lieu','place',c.place)}${field('Date','date',c.date,'date')}${sel('Poké Ball','ball',BALLS,c.ball,'—')}${field('Talent','ability',c.ability)}${sel('Méthode','method',METHODS,c.method,'—')}${field('Rencontres','n',c.n||'','number')}${field('Temps (minutes)','min',c.time?Math.round(c.time/60):'','number')}<label class="full">Notes<textarea name="notes">${esc(c.notes)}</textarea></label></div><p class="row"><button class="pri">Enregistrer</button><button type="button" data-a="close">Annuler</button></p></form>`;
+  dlg.innerHTML=`<form><h2>${isNew?'Nouvelle capture':'Modifier'} : ${esc(name(c.sp))}</h2><div class="f">${sel('Jeu *','game',GAMES,c.game,'Choisir')}${field('Surnom','nick',c.nick)}${formFields(c)}${sel('Sexe','sex',[['M','Mâle'],['F','Femelle']],c.sex,'—')}${field('Lieu','place',c.place)}${field('Date','date',c.date,'date')}${sel('Poké Ball','ball',BALLS,c.ball,'—')}${field('Talent','ability',c.ability)}${sel('Méthode','method',METHODS,c.method,'—')}${field('Rencontres','n',c.n||'','number')}${field('Temps (minutes)','min',c.time?Math.round(c.time/60):'','number')}<label class="full">Notes<textarea name="notes">${esc(c.notes)}</textarea></label></div><p class="row"><button class="pri">Enregistrer</button><button type="button" data-a="close">Annuler</button></p></form>`;
   dlg.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const d=Object.fromEntries(new FormData(e.target)),min=num(d.min);delete d.min;
     const rec={...c,...d,n:num(d.n),time:c.time&&Math.round(c.time/60)==min?c.time:min*60};
     S.catches=S.catches.filter(x=>x.id!=c.id).concat(rec);
-    if(hunt){S.hunts=S.hunts.filter(x=>x.id!=hunt);S.wish=S.wish.filter(i=>i!=c.sp)}
+    if(hunt){record(S.hunts.find(x=>x.id===hunt),c.sp,'Cible capturée');S.hunts=S.hunts.filter(x=>x.id!=hunt);S.wish=S.wish.filter(i=>i!=c.sp)}
     save();dlg.close();render();
   };
   dlg.open||dlg.showModal();
@@ -131,7 +132,7 @@ document.addEventListener('click',e=>{
   if(card&&!b&&!e.target.closest('input')){active=card.dataset.h;render()}
   if(!b)return;
   const a=b.dataset.a,v=b.dataset.v,h=hunt(v);
-  if(a=='tab'){tab=v;F.q=F.type=F.st='';render()}
+  if(a=='tab'){tab=v;party='';F.q=F.type=F.st='';render()}
   else if(a=='spoil'){S.spoil=!S.spoil;save();render()}
   else if(a=='open')openSpecies(+v);
   else if(a=='close')dlg.close();
@@ -143,7 +144,7 @@ document.addEventListener('click',e=>{
   else if(a=='inc')bump(h,1);
   else if(a=='dec')bump(h,-1);
   else if(a=='timer'){if(h.run){h.time=elapsed(h);h.run=0}else h.run=Date.now();active=h.id;save();render()}
-  else if(a=='phase'&&confirm('Shiny parasite ? Le compteur repart à 0 (note aussi sa capture dans le Pokédex).')){h.phases++;h.total+=h.n;h.n=0;save();render()}
+  else if(a=='phase')phase(h);
   else if(a=='found')catchForm({id:uid(),sp:h.sp,game:h.game,method:h.method,n:h.total+h.n,time:elapsed(h),date:new Date().toLocaleDateString('sv')},h.id);
   else if(a=='delh'&&confirm('Abandonner cette chasse ?')){S.hunts=S.hunts.filter(x=>x.id!=v);save();render()}
   else if(a=='export'){
@@ -301,7 +302,7 @@ function readSave(buf){
 function proposeShinies(all){
   const shiny=all.filter(p=>p.shiny).sort((a,b)=>a.sp-b.sp),known=new Map(S.catches.filter(c=>c.sig).map(c=>[c.sig,c]));
   const keys=['nick','date','method'];
-  dlg.innerHTML=`<form><h2>${shiny.length} shiny détecté(s)</h2><p class="mut">${all.length} Pokémon lus. Vérifie la liste, puis complète ce que la sauvegarde ne contient pas.</p>${shiny.length?`<label>Méthode pour toutes les lignes sans méthode<select id="allm">${opts(METHODS,'','—')}</select></label>`:''}${shiny.map((p,i)=>{
+  dlg.innerHTML=`<form><label>Partie<input name="party" list="parties" value="${esc(shiny.map(p=>known.get(p.sig)?.party).find(Boolean)||'')}"></label><datalist id="parties">${opts(parties())}</datalist><p>${shiny.filter(p=>!known.has(p.sig)).length} nouvelles · ${shiny.filter(p=>known.has(p.sig)).length} déjà connues</p><h2>${shiny.length} shiny détecté(s)</h2><p class="mut">${all.length} Pokémon lus. Vérifie la liste, puis complète ce que la sauvegarde ne contient pas.</p>${shiny.length?`<label>Méthode pour toutes les lignes sans méthode<select id="allm">${opts(METHODS,'','—')}</select></label>`:''}${shiny.map((p,i)=>{
     const old=known.get(p.sig),v=k=>old?.[k]||p[k]||'',fill=old&&keys.some(k=>!old[k]&&p[k]);
     return`<div class="pick"><label class="head"><input type="checkbox" name="p" value="${i}" ${!old||fill?'checked':''}>${img(p.sp)}<span><b>${esc(name(p.sp))}</b> ${p.sex=='F'?'♀':p.sex=='M'?'♂':''}<br>${esc([p.game,p.ball,old&&'déjà dans le dex (mise à jour)'].filter(Boolean).join(' · '))}</span></label><div class="f">${field('Surnom','nick'+i,v('nick'))}${field('Date de capture','date'+i,v('date'),'date')}${sel('Méthode','method'+i,METHODS,v('method'),'—')}${field('Rencontres','n'+i,v('n'),'number')}</div></div>`}).join('')}<p class="row">${shiny.length?'<button class="pri">Enregistrer la sélection</button>':''}<button type="button" data-a="close">Fermer</button></p></form>`;
   const form=dlg.querySelector('form'),all_=form.querySelector('#allm');
@@ -315,7 +316,7 @@ function proposeShinies(all){
     const d=new FormData(form);
     for(const i of d.getAll('p')){
       const{shiny:_,...p}=shiny[+i],edit=Object.fromEntries(keys.map(k=>[k,d.get(k+i)])),old=known.get(p.sig);
-      edit.n=num(d.get('n'+i));
+      if(d.get('party').trim())edit.party=d.get('party').trim();edit.n=num(d.get('n'+i));
       if(old)Object.assign(old,edit);
       else S.catches.push({...p,id:uid(),time:0,...edit,notes:'Importé depuis une sauvegarde'});
       S.wish=S.wish.filter(x=>x!=p.sp);
@@ -329,11 +330,9 @@ async function importFile(file){
   if(!file)return;
   if(file.size>8e6)return alert('Fichier trop gros.');
   const buf=new Uint8Array(await file.arrayBuffer());
-  if(buf[0]==123){
+  if(/\.json$/i.test(file.name)||buf[0]==123){
     try{
-      const d=clean(JSON.parse(new TextDecoder().decode(buf)));
-      if(!confirm(`Remplacer les données actuelles par ${d.catches.length} capture(s) et ${d.hunts.length} chasse(s) ?`))return;
-      S=d;broken=false;save();render();return;
+      return restore(JSON.parse(new TextDecoder().decode(buf)));
     }catch(e){return alert('Fichier JSON invalide.')}
   }
   const all=readSave(buf);
@@ -343,5 +342,5 @@ async function importFile(file){
 
 setInterval(()=>S.hunts.forEach(h=>{const el=$('#t'+h.id);if(h.run&&el)el.textContent=dur(elapsed(h))}),1000);
 addEventListener('pagehide',save);
-render();
-</script></body></html>
+</script><script src="./dex.js"></script></body></html>
+
