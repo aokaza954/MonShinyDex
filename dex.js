@@ -211,7 +211,7 @@ function poster(){
  }
  choose()
 }
-const clientId=''
+const clientId='252476073121-jg1rnu98i31k47b2lat8fn9an1rathgo.apps.googleusercontent.com'
 let token='',copies=[],auto=false,busy=false,baseline='',latest='',syncTimer
 function scheduleSync(){
  if(!auto)return
