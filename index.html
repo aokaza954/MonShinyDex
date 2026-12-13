@@ -25,7 +25,8 @@ dialog{background:var(--bg);color:var(--txt);border:1px solid var(--line);border
 form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px}
 .full{grid-column:1/-1}.pick{border-bottom:1px solid var(--line);padding:8px 0}.pick .head{flex-direction:row;align-items:center;gap:10px;color:var(--txt)}.pick .f{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.pick img{width:64px;height:64px;image-rendering:pixelated}table{width:100%;border-collapse:collapse;margin-top:12px}td{padding:6px;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
 </style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css"></head><body>
-<header><h1>Mon<span>Shiny</span>Dex</h1><div id="prog"></div><nav id="nav"></nav></header>
+<header><h1><em>✦</em> Mon<span>Shiny</span>Dex</h1><button id="more" aria-controls="nav">☰ Menu</button><nav id="nav"></nav></header>
+<section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle chasse</button></div></div><div id="prog"></div></section>
 <main id="main"></main>
 <dialog id="dlg"></dialog>
 <script>
@@ -65,14 +66,67 @@ const dur=s=>`${Math.floor(s/3600)} h ${String(Math.floor(s/60)%60).padStart(2,'
 const luck=(n,o)=>((1-Math.pow(1-1/o,n))*100).toFixed(1).replace('.',',')+' %';
 const opts=(list,sel,first)=>(first!=null?`<option value="">${first}</option>`:'')+list.map(v=>{const[a,b]=Array.isArray(v)?v:[v,v];return`<option value="${esc(a)}"${String(a)===String(sel)?' selected':''}>${esc(b)}</option>`}).join('');
 
+const sections=[
+ ['dex','Pokédex','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
+ ['vit','Vitrine','M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h.1'],
+ ['hunt','Chasses','M12 3a9 9 0 1 0 .01 0 M12 8a4 4 0 1 0 .01 0 M12 12L22 2'],
+ ['wish','À chasser','M5 3h14v18l-7-5-7 5z'],
+ ['stats','Statistiques','M4 20V10 M12 20V4 M20 20v-7'],
+ ['albums','Collections','M2 6h8l2 2h10v12H2z'],
+ ['forms','Formes','M12 2l10 6-10 6L2 8z M2 13l10 6 10-6'],
+ ['history','Journal','M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l4 2'],
+ ['backup','Sauvegardes','M7 18H6a4 4 0 0 1 0-8A6 6 0 0 1 18 9a5 5 0 0 1 0 10 M12 21V10 M8 14l4-4 4 4']
+]
+function glyph(path){
+ return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
+}
+function navigation(){
+ return sections.map(([key,label,path],i)=>{
+  const attrs=i<5?`data-a="tab" data-v="${key}"`:`data-tool="${key}"`
+  const badge=key==='hunt'?S.hunts.length:key==='wish'?S.wish.length:0
+  return `<button ${attrs} ${tab===key?'aria-current="page"':''}>${glyph(path)}${label}${badge?`<b>${badge}</b>`:''}</button>`
+ }).join('')+`<button data-a="spoil" aria-pressed="${S.spoil}">${glyph('M2 12Q12 -3 22 12Q12 27 2 12 M3 3l18 18')}No spoil <i></i></button>`
+}
+function quickPick(action){
+ panel(action==='hunt'?'Nouvelle chasse':'Ajouter un shiny','<input type="search" id="lookup" aria-label="Pokémon" placeholder="Nom ou numéro"><div id="matches" class="grid"></div>')
+ const input=$('#lookup'),owned=got()
+ function update(){
+  const q=input.value.trim().toLowerCase()
+  $('#matches').innerHTML=SPECIES.filter(([id,n])=>String(id).startsWith(q)||n.toLowerCase().includes(q)).map(([id,n])=>
+   `<button class="tile" data-a="${action}" data-v="${id}">${hidden(id,owned)?'<span class="ph">?</span>':img(id)}${esc(n)}</button>`
+  ).join('')||'Aucun résultat'
+ }
+ input.oninput=update
+ update()
+ input.focus()
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest('button')
+ if(!button)return
+ if(button.dataset.quick)quickPick(button.dataset.quick)
+ if(button.id==='more')document.body.classList.toggle('expanded')
+ if(button.closest('nav')){
+  document.body.classList.remove('expanded')
+  if(button.dataset.a==='tab')window.scrollTo(0,0)
+ }
+ if(button.id==='resetFilters'){
+  F.q=F.gen=F.type=F.st=F.game=party=''
+  render()
+ }
+})
 function render(){
   const g=got(),pool=SPECIES.filter(s=>!F.gen||s[2]==F.gen),n=pool.filter(s=>g.has(s[0])).length;
-  $('#prog').innerHTML=`<span>${n} / ${pool.length} espèces shiny${F.gen?' (gén. '+F.gen+')':''}</span><div class="bar"><i style="width:${n/pool.length*100}%"></i></div>`;
-  $('#nav').innerHTML=[['dex','Pokédex'],['vit','Vitrine'],['hunt',`Chasses (${S.hunts.length})`],['wish','À chasser'],['stats','Stats']].map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${tab==k?'on':''}">${l}</button>`).join('')+`<button data-a="spoil" class="${S.spoil?'on':''}">No spoil</button><button data-tool="albums">Collections</button><button data-tool="forms">Formes</button><button data-tool="history">Journal</button><button data-tool="backup">Sauvegardes</button>`;
+  $('#pageTitle').textContent=sections.find(([key])=>key===tab)[1]
+  const percent=(100*n/pool.length).toLocaleString('fr-FR',{maximumFractionDigits:1})
+  $('#prog').innerHTML=`<div class="progressInfo"><strong>${F.gen?'Génération '+F.gen:'Pokédex national'}</strong><b>${percent} %</b>
+    <div class="bar"><i style="width:${100*n/pool.length}%"></i></div>
+    <span>${n} / ${pool.length} espèces</span><span>${pool.length-n} manquantes</span></div>
+    <div class="team" aria-hidden="true">${S.spoil?'✦':pool.slice(0,9).filter((_,i)=>i%3===0).map(([id])=>img(id)).join('')}</div>`
+  $('#nav').innerHTML=navigation()
   const m=$('#main');
   const warn=broken?'<p style="color:var(--red)">La sauvegarde locale est illisible ou indisponible : rien ne sera écrit. Exporte tes données avant de fermer.</p>':'';
   if(tab=='dex'||tab=='wish'){
-    m.innerHTML=warn+`<div class="row"><input id="q" placeholder="Nom ou numéro" value="${esc(F.q)}"><select data-f="gen">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),F.gen,'Toutes générations')}</select><select data-f="type">${opts([...new Set(SPECIES.flatMap(s=>s[3]))].sort(),F.type,'Tous types')}</select><select data-f="st">${opts([['got','Obtenus'],['miss','Manquants']],F.st,'Tous statuts')}</select></div><div class="grid" id="grid"></div>`;
+    m.innerHTML=warn+`<div class="row"><input type="search" aria-label="Rechercher un Pokémon" id="q" placeholder="Rechercher par nom ou numéro" value="${esc(F.q)}"><select data-f="gen">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),F.gen,'Toutes générations')}</select><select data-f="type">${opts([...new Set(SPECIES.flatMap(s=>s[3]))].sort(),F.type,'Tous types')}</select><select data-f="st">${opts([['got','Obtenus'],['miss','Manquants']],F.st,'Tous statuts')}</select><button id="resetFilters">Effacer les filtres</button></div><div id="results"></div><div class="grid" id="grid"></div>`;
     grid();
   }else if(tab=='vit'){
     const list=visible=S.catches.filter(c=>(!party||c.party===party)&&(!F.game||c.game==F.game)&&(!F.gen||BY.get(c.sp)[2]==F.gen)).sort((a,b)=>F.sort=='num'?a.sp-b.sp:F.sort=='enc'?b.n-a.n:String(b.date||'').localeCompare(String(a.date||'')));
@@ -93,7 +147,8 @@ function grid(){
     const h=hidden(id,g);
     return(tab!='wish'||S.wish.includes(id))&&(!F.gen||gen==F.gen)&&(!F.type||(!h&&ty.includes(F.type)))&&(!F.st||(F.st=='got')==g.has(id))&&(!q||String(id)==q||(!h&&norm(nm).includes(norm(q))));
   });
-  $('#grid').innerHTML=list.map(([id,nm])=>{const h=hidden(id,g);return`<button class="tile ${g.has(id)?'got':'miss'}" data-a="open" data-v="${id}">${h?'<span class="ph">?</span>':img(id)}<small>#${String(id).padStart(4,'0')}${S.wish.includes(id)?' ★':''}</small>${h?'???':esc(nm)}</button>`}).join('')||'<p class="mut">Rien à afficher.</p>';
+  $('#results').textContent=list.length+' Pokémon'
+  $('#grid').innerHTML=list.map(([id,nm,gen,types])=>{const h=hidden(id,g);return`<button class="tile ${g.has(id)?'got':'miss'}" data-a="open" data-v="${id}">${h?'<span class="ph">?</span>':img(id)}<small>#${String(id).padStart(4,'0')}${S.wish.includes(id)?' ★':''}</small><strong>${h?'???':esc(nm)}</strong><span class="types">${h?'':types.map(type=>`<i data-type="${esc(type)}">${esc(type)}</i>`).join('')}</span>${g.has(id)?'<b class="spark">✦</b>':''}</button>`}).join('')||'<p class="mut">Rien à afficher.</p>';
 }
 const dlg=$('#dlg');
 const field=(l,k,v,type='text')=>`<label>${l}<input name="${k}" type="${type}" ${type=='number'?'min="0"':''} value="${esc(v)}"></label>`;
@@ -132,7 +187,7 @@ document.addEventListener('click',e=>{
   if(card&&!b&&!e.target.closest('input')){active=card.dataset.h;render()}
   if(!b)return;
   const a=b.dataset.a,v=b.dataset.v,h=hunt(v);
-  if(a=='tab'){tab=v;party='';F.q=F.type=F.st='';render()}
+  if(a=='tab'){tab=v;party='';F.q=F.gen=F.type=F.st=F.game='';render()}
   else if(a=='spoil'){S.spoil=!S.spoil;save();render()}
   else if(a=='open')openSpecies(+v);
   else if(a=='close')dlg.close();
