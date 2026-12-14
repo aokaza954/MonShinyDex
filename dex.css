@@ -179,3 +179,7 @@ td:last-child{color:var(--cyan);font-weight:bold}
 .share-row[hidden]{display:none}
 .share-row img{width:52px;height:52px;image-rendering:pixelated}
 @media(max-width:650px){#duoList{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.duo-tile img,.duo-tile .ph{width:68px;height:68px}#duoScore strong{font-size:24px}}
+
+.more-end{grid-column:1/-1;height:1px}
+#update{position:fixed;z-index:20;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 24px);padding:10px 14px;background:var(--card);border:1px solid var(--cyan);border-radius:14px}
+#update[hidden]{display:none}

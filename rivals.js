@@ -277,10 +277,10 @@ function drawDuo(duel){
  $('#duoChips').innerHTML=[['all','Toutes',pool.length],...Object.keys(duoLabels).map(k=>[k,duoLabels[k],total(k)])].map(([k,l,n])=>`<button data-duo="${k}" class="duo-chip duo-${k}" aria-pressed="${duo.filter===k}">${l} · ${n}</button>`).join('')
  const q=cleanName(duo.q).replace(/^#/,'')
  const rows=pool.filter(r=>(duo.filter==='all'||r.state===duo.filter)&&(!q||String(r.id)===q||(!hidden(r.id,owned)&&cleanName(r.label).includes(q))))
- $('#duoList').innerHTML=rows.map(r=>{
+ paged($('#duoList'),rows,r=>{
   const secret=hidden(r.id,owned)
   return `<button class="duo-tile duo-${r.state}" data-species="${r.id}">${secret?'<span class="ph">?</span>':img(r.id)}<small>#${String(r.id).padStart(4,'0')}</small><strong>${secret?'???':esc(r.label)}</strong><span>${duoLabels[r.state]}${r.secret?' · non partagé':''}</span></button>`
- }).join('')||'<p class="mut">Aucun Pokémon pour ces filtres.</p>'
+ },[duel.id,duo.filter,duo.q,duo.gen].join('|'),'<p class="mut">Aucun Pokémon pour ces filtres.</p>')
 }
 function duoDetail(duel,id){
  const r=duoData(duel).find(x=>x.id===id),secret=hidden(id,got())

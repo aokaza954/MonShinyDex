@@ -33,7 +33,8 @@ form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));ga
 .gen-options input{min-height:0;accent-color:var(--cyan)}
 .card.pinned-card{border-color:var(--gold);scroll-margin-top:80px}
 .pin-badge{color:var(--gold);font-size:12px;font-weight:650;margin-bottom:4px}
-</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=onglet-1"></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=paquets-1"></head><body>
+<div id="update" hidden role="status">Nouvelle version disponible <button class="pri" id="reloadApp">Recharger</button></div>
 <header><h1><em>✦</em> Mon<span>Shiny</span>Dex</h1><button id="more" aria-controls="nav">☰ Menu</button><nav id="nav"></nav><button id="installApp">Installer MonShinyDex</button></header>
 <section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle shasse</button></div></div><div id="prog"></div></section>
 <main id="main"></main>
@@ -177,7 +178,32 @@ document.addEventListener('keydown',event=>{
     menu.querySelector('summary').focus();
   }
 });
+/* Grille affichée par paquets de 60 : la suite arrive avant d'atteindre le bas */
+let pageMemory={key:'',count:60},lastTab=''
+function paged(box,rows,tile,filters,empty){
+  const key=tab+'|'+filters,step=60
+  if(pageMemory.key!==key)pageMemory={key,count:step}
+  box._more?.disconnect()
+  if(!rows.length){box.innerHTML=empty;return}
+  let shown=Math.min(pageMemory.count,rows.length)
+  box.innerHTML=rows.slice(0,shown).map(tile).join('')
+  if(shown>=rows.length)return
+  const end=document.createElement('div')
+  end.className='more-end'
+  box.append(end)
+  const scroller=getComputedStyle(box).overflowY==='auto'?box:null
+  box._more=new IntersectionObserver(entries=>{
+    if(!entries.some(e=>e.isIntersecting))return
+    end.insertAdjacentHTML('beforebegin',rows.slice(shown,shown+step).map(tile).join(''))
+    shown=Math.min(shown+step,rows.length)
+    pageMemory.count=shown
+    box._more.unobserve(end)
+    if(shown<rows.length)box._more.observe(end);else end.remove()
+  },{root:scroller,rootMargin:'600px'})
+  box._more.observe(end)
+}
 function render(){
+  if(tab!==lastTab){pageMemory={key:'',count:60};lastTab=tab}
   const g=got(),pool=SPECIES.filter(s=>matchesGen(s[2])),n=pool.filter(s=>g.has(s[0])).length;
   $('#pageTitle').textContent=sections.find(([key])=>key===tab)[1]
   const percent=(100*n/pool.length).toLocaleString('fr-FR',{maximumFractionDigits:1})
@@ -215,7 +241,7 @@ function grid(){
     return matchesGen(gen)&&(!F.type||(!h&&ty.includes(F.type)))&&(!F.st||(F.st=='got')==g.has(id))&&(!q||String(id)==q||(!h&&norm(nm).includes(norm(q))));
   });
   $('#results').textContent=list.length+' Pokémon'
-  $('#grid').innerHTML=list.map(([id,nm,gen,types])=>{const h=hidden(id,g);return`<button class="tile ${g.has(id)?'got':'miss'}" data-a="open" data-v="${id}">${h?'<span class="ph">?</span>':img(id)}<small>#${String(id).padStart(4,'0')}</small><strong>${h?'???':esc(nm)}</strong><span class="types">${h?'':types.map(type=>`<i data-type="${esc(type)}">${esc(type)}</i>`).join('')}</span>${g.has(id)?'<b class="spark">✦</b>':''}</button>`}).join('')||'<p class="mut">Rien à afficher.</p>';
+  paged($('#grid'),list,([id,nm,gen,types])=>{const h=hidden(id,g);return`<button class="tile ${g.has(id)?'got':'miss'}" data-a="open" data-v="${id}">${h?'<span class="ph">?</span>':img(id)}<small>#${String(id).padStart(4,'0')}</small><strong>${h?'???':esc(nm)}</strong><span class="types">${h?'':types.map(type=>`<i data-type="${esc(type)}">${esc(type)}</i>`).join('')}</span>${g.has(id)?'<b class="spark">✦</b>':''}</button>`},[F.q,F.gen,F.type,F.st].join('|'),'<p class="mut">Rien à afficher.</p>');
 }
 const dlg=$('#dlg');
 const field=(l,k,v,type='text')=>`<label>${l}<input name="${k}" type="${type}" ${type=='number'?'min="0"':''} value="${esc(v)}"></label>`;
@@ -487,5 +513,13 @@ async function importFile(file){
 
 setInterval(()=>S.hunts.forEach(h=>{const el=$('#t'+h.id);if(h.run&&el)el.textContent=dur(elapsed(h))}),1000);
 addEventListener('pagehide',save);
-</script><script src="./dex.js?v=lieux-1"></script><script src="./rivals.js?v=onglet-1"></script><script src="./mobile.js"></script></body></html>
+</script><script src="./dex.js?v=lieux-1"></script><script src="./rivals.js?v=paquets-1"></script><script src="./mobile.js"></script><script>
+if('serviceWorker' in navigator){
+  const check=()=>navigator.serviceWorker.ready.then(r=>r.active?.postMessage('check')).catch(()=>{})
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update')document.querySelector('#update').hidden=false})
+  document.querySelector('#reloadApp').onclick=()=>location.reload()
+  addEventListener('load',()=>setTimeout(check,1500))
+  addEventListener('visibilitychange',()=>{if(!document.hidden)check()})
+}
+</script></body></html>
 
