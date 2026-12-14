@@ -104,8 +104,8 @@ function glyph(path){
  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
 }
 function navigation(){
- return sections.map(([key,label,path],i)=>{
-  const attrs=key==='rivals'?'data-rivals':i<4?`data-a="tab" data-v="${key}"`:`data-tool="${key}"`
+ return sections.map(([key,label,path])=>{
+  const attrs=key==='rivals'?'data-rivals':['dex','vit','hunt','stats','albums'].includes(key)?`data-a="tab" data-v="${key}"`:`data-tool="${key}"`
   const badge=key==='hunt'?S.hunts.length:0
   return `<button ${attrs} ${tab===key?'aria-current="page"':''}>${glyph(path)}${label}${badge?`<b>${badge}</b>`:''}</button>`
  }).join('')+`<button data-a="spoil" aria-pressed="${S.spoil}">${glyph('M2 12Q12 -3 22 12Q12 27 2 12 M3 3l18 18')}No spoil <i></i></button>`
@@ -211,7 +211,7 @@ function render(){
     <div class="bar"><i style="width:${100*n/pool.length}%"></i></div>
     <span>${n} / ${pool.length} espèces</span><span>${pool.length-n} manquantes</span></div>
     <div class="team" aria-hidden="true">${S.spoil?'✦':pool.slice(0,9).filter((_,i)=>i%3===0).map(([id])=>img(id)).join('')}</div>`
-  $('#prog').hidden=tab=='rivals'
+  $('#prog').hidden=['rivals','albums'].includes(tab)
   $('#nav').innerHTML=navigation()
   const m=$('#main');
   const warn=broken?'<p style="color:var(--red)">La sauvegarde locale est illisible ou indisponible : rien ne sera écrit. Exporte tes données avant de fermer.</p>':'';
@@ -222,6 +222,9 @@ function render(){
   }else if(tab=='vit'){
     const list=visible=S.catches.filter(c=>(!party||c.party===party)&&(!F.game||c.game==F.game)&&(matchesGen(BY.get(c.sp)[2]))).sort((a,b)=>Number(Boolean(b.pin))-Number(Boolean(a.pin))||(F.sort=='num'?a.sp-b.sp:F.sort=='enc'?b.n-a.n:String(b.date||'').localeCompare(String(a.date||''))));
     m.innerHTML=warn+`<div class="row"><button class="pri" data-tool="poster">Créer mon image</button><select id="party">${opts(parties(),party,"Toutes les parties")}</select><select data-f="game">${opts(GAMES,F.game,'Tous les jeux')}</select>${generationFilter()}<select data-f="sort">${opts([['date','Date (récentes)'],['num','Numéro'],['enc','Rencontres']],F.sort)}</select></div><div class="cards">${list.map(c=>`<div class="card${c.pin?' pinned-card':''}" data-capture="${esc(c.id)}">${c.pin?'<div class="pin-badge">★ Épinglé</div>':''}${img(c.sp,c.form)}<h3>${esc(c.nick||name(c.sp))} ${c.sex=='F'?'♀':c.sex=='M'?'♂':''}</h3><div class="mut">${[c.nick&&name(c.sp),c.form,c.party,c.game,c.place,c.date&&c.date.split('-').reverse().join('/'),c.ball,c.ability,c.method].filter(Boolean).map(esc).join(' · ')}</div><div>${c.n?c.n+' rencontres':''} ${c.time?'· '+dur(c.time):''}</div><p class="mut">${esc(c.notes)}</p><div class="row"><button data-tool="pin" data-id="${c.id}">${c.pin?"Désépingler":"☆ Épingler"}</button><button data-a="edit" data-v="${c.id}">Modifier</button><button class="danger" data-a="delc" data-v="${c.id}">Supprimer</button></div></div>`).join('')}</div>${list.length?'':'<p class="mut">Aucune capture ici. Clique un Pokémon dans le Pokédex pour en ajouter une.</p>'}`;
+  }else if(tab=='albums'){
+    m.innerHTML=warn+'<section id="objectives"></section>';
+    renderAlbums($('#objectives'));
   }else if(tab=='rivals'){
     m.innerHTML=warn+'<section id="rivals"></section>';
     window.renderRivals?.();
@@ -534,7 +537,7 @@ async function importFile(file){
 
 setInterval(()=>S.hunts.forEach(h=>{const el=$('#t'+h.id);if(h.run&&el)el.textContent=dur(elapsed(h))}),1000);
 addEventListener('pagehide',save);
-</script><script src="./captures.js"></script><script src="./dex.js?v=lieux-1"></script><script src="./rivals.js?v=paquets-1"></script><script src="./mobile.js"></script><script>
+</script><script src="./captures.js"></script><script src="./dex.js?v=objectifs-page-1"></script><script src="./rivals.js?v=paquets-1"></script><script src="./mobile.js"></script><script>
 if('serviceWorker' in navigator){
   const check=()=>navigator.serviceWorker.ready.then(r=>r.active?.postMessage('check')).catch(()=>{})
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update')document.querySelector('#update').hidden=false})

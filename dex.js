@@ -75,6 +75,11 @@ function goalMembers(a,owned){
  return a.ids.map(id=>({id,c:caught.get(id),mask:hidden(id,owned),label:hidden(id,owned)?'#'+id:name(id)}))
 }
 function albums(){
+ if(dlg.open)dlg.close()
+ tab='albums'
+ render()
+}
+function renderAlbums(page){
  const owned=got()
  let complete=0
  const cards=S.albums.map((a,i)=>{
@@ -86,10 +91,9 @@ function albums(){
   <div class="targets">${members.map(({id,c,mask,label})=>`<button class="${c?'owned':'missing'}" data-member="${id}" data-index="${i}">${mask?'<span>?</span>':img(id,c?.form)}${esc(label)}<small>${c?'✓ Voir':'＋ Shasser'}</small></button>`).join('')}</div>
   <div class="row"><button data-album="${i}">Modifier</button><button data-png="${i}">Exporter en PNG</button></div></article>`
  }).join('')
- panel('Collection et Objectif',`<div class="row"><button class="pri" id="create">+ Nouvel objectif</button><b>${complete} / ${S.albums.length} objectifs terminés</b></div><div class="goals">${cards||'<p>Choisis un trio de starters, une Dream Team Quest ou crée ta propre liste. Tes captures compteront automatiquement.</p>'}</div>`)
- dlg.scrollTop=0
- $('#create').onclick=()=>editAlbum(S.albums.length)
- dlg.querySelectorAll('[data-member]').forEach(b=>b.onclick=()=>{
+ page.innerHTML=`<div class="row"><button class="pri" id="createObjective">+ Nouvel objectif</button><b>${complete} / ${S.albums.length} objectifs terminés</b></div><div class="goals">${cards||'<p>Choisis un trio de starters, une Dream Team Quest ou crée ta propre liste. Tes captures compteront automatiquement.</p>'}</div>`
+ page.querySelector('#createObjective').onclick=()=>editAlbum(S.albums.length)
+ page.querySelectorAll('[data-member]').forEach(b=>b.onclick=()=>{
   const id=+b.dataset.member,a=S.albums[b.dataset.index]
   if(b.classList.contains('owned'))openSpecies(id)
   else{
@@ -98,7 +102,7 @@ function albums(){
   }
   dlg.insertAdjacentHTML('beforeend','<button data-tool="albums">← Mes objectifs</button>')
  })
- dlg.querySelectorAll('[data-png]').forEach(b=>b.onclick=async()=>{
+ page.querySelectorAll('[data-png]').forEach(b=>b.onclick=async()=>{
   b.disabled=true;b.textContent='Création…'
   try{await goalImage(S.albums[b.dataset.png])}
   catch{alert('Export impossible. Vérifie ta connexion pour charger les sprites puis réessaie.')}
