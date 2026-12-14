@@ -191,3 +191,6 @@ td:last-child{color:var(--cyan);font-weight:bold}
 .evolution-grid{margin:12px 0}
 .evolution-grid button{display:grid;justify-items:center;align-content:center;min-height:110px}
 .evolution-grid img{width:72px;height:72px;image-rendering:pixelated}
+
+.import-fields{border:0;margin:6px 0;padding:0;min-inline-size:0}
+.pick details summary{cursor:pointer;padding:7px 0}

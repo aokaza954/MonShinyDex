@@ -33,7 +33,7 @@ form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));ga
 .gen-options input{min-height:0;accent-color:var(--cyan)}
 .card.pinned-card{border-color:var(--gold);scroll-margin-top:80px}
 .pin-badge{color:var(--gold);font-size:12px;font-weight:650;margin-bottom:4px}
-</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=paquets-1"></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=import-1"></head><body>
 <div id="update" hidden role="status">Nouvelle version disponible <button class="pri" id="reloadApp">Recharger</button></div>
 <header><h1><em>✦</em> Mon<span>Shiny</span>Dex</h1><button id="more" aria-controls="nav">☰ Menu</button><nav id="nav"></nav><button id="installApp">Installer MonShinyDex</button></header>
 <section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle shasse</button></div></div><div id="prog"></div></section>
@@ -268,11 +268,15 @@ function openSpecies(id){
 }
 function catchForm(c,hunt){
   const isNew=!S.catches.some(x=>x.id==c.id);
-  dlg.innerHTML=`<form><h2>${isNew?'Nouvelle capture':'Modifier'} : ${esc(name(c.sp))}</h2><div class="f">${sel('Jeu *','game',GAMES,c.game,'Choisir')}${field('Surnom','nick',c.nick)}${formFields(c)}${sel('Sexe','sex',[['M','Mâle'],['F','Femelle']],c.sex,'—')}${placeField(c.place)}${field('Date','date',c.date,'date')}${sel('Poké Ball','ball',BALLS,c.ball,'—')}${field('Talent','ability',c.ability)}${sel('Nature','nature',natures,c.nature,'—')}${sel('Méthode','method',METHODS,c.method,'—')}${field('Rencontres','n',c.n||'','number')}${field('Temps (minutes)','min',c.time?Math.round(c.time/60):'','number')}<label class="full">Notes<textarea name="notes">${esc(c.notes)}</textarea></label></div><details><summary>IV du spécimen</summary><div class="f">${ivStats.map((label,i)=>`<label>${label}<input type="number" min="0" max="31" name="iv${i}" value="${esc(c.ivs?.[i])}"></label>`).join('')}</div></details><p class="row"><button class="pri">Enregistrer</button><button type="button" data-a="close">Annuler</button></p></form>`;
+  dlg.innerHTML=`<form><h2>${isNew?'Nouvelle capture':'Modifier'} : ${esc(name(c.sp))}</h2><div class="f">${sel('Jeu *','game',GAMES,c.game,'Choisir')}${field('Surnom','nick',c.nick)}${formFields(c)}${sel('Sexe','sex',[['M','Mâle'],['F','Femelle']],c.sex,'—')}${placeField(c.place)}${field('Date','date',c.date,'date')}${sel('Poké Ball','ball',BALLS,c.ball,'—')}${field('Talent','ability',c.ability)}${sel('Nature','nature',natures,c.nature,'—')}${pidField(capturePID(c))}${sel('Méthode','method',METHODS,c.method,'—')}${field('Rencontres','n',c.n||'','number')}${field('Temps (minutes)','min',c.time?Math.round(c.time/60):'','number')}<label class="full">Notes<textarea name="notes">${esc(c.notes)}</textarea></label></div><details><summary>IV du spécimen</summary><div class="f">${ivFields(c.ivs)}</div></details><p class="row"><button class="pri">Enregistrer</button><button type="button" data-a="close">Annuler</button></p></form>`;
+  const pidInput=dlg.querySelector('[name=pid]');
+  pidInput.oninput=()=>validatePID(pidInput);
   dlg.querySelector('form').onsubmit=e=>{
     e.preventDefault();
-    const d=Object.fromEntries(new FormData(e.target)),min=num(d.min);delete d.min;
-    const ivs=ivStats.map((_,i)=>{const key='iv'+i,value=d[key];delete d[key];return value===''?null:Number(value)});
+    const data=new FormData(e.target),d=Object.fromEntries(data),min=num(d.min);delete d.min;
+    const ivs=readIVFields(data);
+    ivStats.forEach((_,i)=>delete d['iv'+i]);
+    d.pid=normalizePID(d.pid);
     const rec={...c,...d,ivs,n:num(d.n),time:c.time&&Math.round(c.time/60)==min?c.time:min*60};
     S.catches=S.catches.filter(x=>x.id!=c.id).concat(rec);
     if(hunt){record({...S.hunts.find(x=>x.id===hunt),place:rec.place,game:rec.game,method:rec.method},c.sp,'Cible capturée');S.hunts=S.hunts.filter(x=>x.id!=hunt)}
@@ -409,7 +413,7 @@ function scanPk(buf,size){
     const gen5Origin=ver>=20&&ver<=23;
     const natureIndex=old?(gen5Origin?rec[0x41]:pid%25):rec[0x1C];
     out.push({sp,method:hatched?'Œufs':'',shiny:(tid^sid^(pv&0xFFFF)^(pv>>>16))<(old?8:16),
-      sig:`${pv}:${tid}:${sid}`,game:gameOf(ver),ivs:readIVs(u32(rec,old?0x38:0x74)),
+      pid:String(pv),sig:`${pv}:${tid}:${sid}`,game:gameOf(ver),ivs:readIVs(u32(rec,old?0x38:0x74)),
       nature:natures[natureIndex]||'',
       ability:abilityNames[rec[old?0x15:0x14]]||'',sex:flags&4?'':flags&2?'F':'M',
       ball:ball(old?([7,8,10,11,12].includes(ver)?Math.max(rec[0x83],rec[0x86]):rec[0x83]):rec[0xDC]),
@@ -446,7 +450,7 @@ function gen3(buf){
     const id=u16(d,g),sp=id<=251?id:HOENN[id-277],origin=u16(d,m+2),ver=origin>>>7&15;
     if(!id||!BY.has(sp)||u32(d,m+4)>>>30&1)return;
     const tid=ot&0xFFFF,sid=ot>>>16;
-    out.push({sp,shiny:(tid^sid^(pid&0xFFFF)^(pid>>>16))<8,sig:`${pid}:${tid}:${sid}`,
+    out.push({sp,shiny:(tid^sid^(pid&0xFFFF)^(pid>>>16))<8,pid:String(pid),sig:`${pid}:${tid}:${sid}`,
       game:ver>=1&&ver<=5?gameOf(ver):'Autre',ivs:readIVs(u32(d,m+4)),nature:natures[pid%25],sex:'',ball:ball(origin>>>11&15),nick:b[o+18]==1?'':custom(decode(C3,b.subarray(o+8,o+18),0xFF),sp),date:'',method:ver&&!(origin&127)?'Œufs':''});
   };
   for(let o=4;o<4+420*80;o+=80)read(pc,o);
@@ -485,38 +489,71 @@ function readSave(buf){
 }
 
 function proposeShinies(all){
-  const shiny=all.filter(p=>p.shiny).sort((a,b)=>a.sp-b.sp),known=new Map(S.catches.filter(c=>c.sig).map(c=>[c.sig,c]));
-  const keys=['nick','date','method'],traits=['nature','ability','ball','sex','ivs','dvs'];
-  const missing=(c,k)=>Array.isArray(c[k])?c[k].length<(k==='ivs'?6:5)||c[k].some(value=>!Number.isInteger(value)):!c[k];
-  const updateStage=(old,p)=>old&&evolutionChoices(old.sp).some(([id])=>id===p.sp);
-  dlg.innerHTML=`<form><label>Partie<input name="party" list="parties" value="${esc(shiny.map(p=>known.get(p.sig)?.party).find(Boolean)||'')}"></label><datalist id="parties">${opts(parties())}</datalist><p>${shiny.filter(p=>!known.has(p.sig)).length} nouvelles · ${shiny.filter(p=>known.has(p.sig)).length} déjà connues</p><h2>${shiny.length} shiny détecté(s)</h2><p class="mut">${all.length} Pokémon lus. Vérifie la liste, puis complète ce que la sauvegarde ne contient pas.</p>${shiny.length?`<label>Méthode pour toutes les lignes sans méthode<select id="allm">${methodOptions('','—')}</select></label>`:''}${shiny.map((p,i)=>{
-    const old=known.get(p.sig),v=k=>old?.[k]||p[k]||'',advanced=updateStage(old,p),fill=old&&[...keys,...traits].some(k=>missing(old,k)&&p[k]);
-    return`<div class="pick"><label class="head"><input type="checkbox" name="p" value="${i}" ${!old||fill||advanced?'checked':''}>${img(p.sp)}<span><b>${esc(name(p.sp))}</b> ${p.sex=='F'?'♀':p.sex=='M'?'♂':''}<br>${captureTraits(p)}${advanced?' · évolution détectée':old?' · déjà dans le Dex':''}</span></label><div class="f">${field('Surnom','nick'+i,v('nick'))}${field('Date de capture','date'+i,v('date'),'date')}${sel('Méthode','method'+i,METHODS,v('method'),'—')}${field('Rencontres','n'+i,v('n'),'number')}</div></div>`}).join('')}<p class="row">${shiny.length?'<button class="pri">Enregistrer la sélection</button>':''}<button type="button" data-a="close">Fermer</button></p></form>`;
-  const form=dlg.querySelector('form'),all_=form.querySelector('#allm');
-  if(all_){
-    const auto=new Set([...form.querySelectorAll('select[name^=method]')].filter(s=>!s.value));
-    all_.onchange=()=>auto.forEach(s=>s.value=all_.value);
-    auto.forEach(s=>s.addEventListener('change',()=>auto.delete(s)));
-  }
-  form.onsubmit=e=>{
-    e.preventDefault();
-    const d=new FormData(form);
-    for(const i of d.getAll('p')){
-      const{shiny:_,...p}=shiny[+i],edit=Object.fromEntries(keys.map(k=>[k,d.get(k+i)])),old=known.get(p.sig);
-      if(d.get('party').trim())edit.party=d.get('party').trim();edit.n=num(d.get('n'+i));
-      if(old){
-        if(updateStage(old,p))evolveCapture(old,p.sp)
-        for(const key of traits){
-          if(key==='ivs'&&Array.isArray(p.ivs)&&Array.isArray(old.ivs))old.ivs=p.ivs.map((value,i)=>old.ivs[i]??value)
-          else if(missing(old,key)&&p[key])old[key]=p[key]
-        }
-        Object.assign(old,edit)
-      }
-      else S.catches.push({...p,id:uid(),time:0,...edit,notes:'Importé depuis une sauvegarde'});
+  const shiny=all.filter(p=>p.shiny).sort((a,b)=>a.sp-b.sp)
+  const matches=matchImportedCaptures(shiny,S.catches)
+  const counts={new:0,complete:0,update:0,ambiguous:0}
+  const defaultParty=matches.find(m=>m.capture?.party)?.capture.party||''
+  const rows=shiny.map((p,i)=>{
+    const {status,capture}=matches[i]
+    const advanced=capture&&isEvolution(capture.sp,p.sp)
+    const kind=status==='match'?(captureNeedsUpdate(capture,p)?'update':'complete'):status
+    counts[kind]++
+    const who=capture?.nick||name(capture?.sp??p.sp)
+    const messages={
+      new:'Nouvel exemplaire',
+      update:'Mettre à jour la fiche de '+who+(advanced?' · évolution vers '+name(p.sp):''),
+      complete:'Déjà dans le Dex · fiche de '+who,
+      ambiguous:'Correspondance incertaine · coche uniquement pour ajouter un nouvel exemplaire'
     }
-    save();dlg.close();render();
-  };
-  dlg.open||dlg.showModal();
+    const value=key=>capture?.[key]||p[key]||''
+    const ivs=ivStats.map((_,j)=>capture?.ivs?.[j]??p.ivs?.[j]??null)
+    const pid=capturePID(capture||{})||capturePID(p)
+    return `<div class="pick"><label class="head"><input type="checkbox" name="p" value="${i}" ${kind==='new'?'checked':''}>${img(p.sp)}<span><b>${esc(name(p.sp))}</b><br><strong>${esc(messages[kind])}</strong><br>${captureTraits(p)}</span></label>
+    <details ${kind==='update'?'open':''}><summary>Voir ou modifier les valeurs</summary>
+    <fieldset class="import-fields" ${kind==='new'?'':'disabled'}><div class="f">
+    ${field('Surnom','nick'+i,value('nick'))}${sel('Nature','nature'+i,natures,value('nature'),'—')}
+    ${field('Date de capture','date'+i,value('date'),'date')}${sel('Méthode','method'+i,METHODS,value('method'),'—')}
+    ${field('Rencontres','n'+i,capture?.n||'','number')}${pidField(pid,i)}${ivFields(ivs,'_'+i)}
+    </div></fieldset></details></div>`
+  }).join('')
+  dlg.innerHTML=`<form><h2>${shiny.length} shiny détecté(s)</h2>
+  <p>${counts.new} nouveau(x) · ${counts.update} à compléter · ${counts.complete} déjà dans le Dex${counts.ambiguous?' · '+counts.ambiguous+' à vérifier':''}</p>
+  <p class="mut">Coche les fiches à compléter après avoir vérifié les valeurs proposées.</p>
+  <label>Partie des nouveaux exemplaires<input name="party" list="parties" value="${esc(defaultParty)}"></label><datalist id="parties">${opts(parties())}</datalist>
+  ${shiny.length?`<label>Méthode pour les lignes sans méthode<select id="allm">${methodOptions('','—')}</select></label>`:''}
+  ${rows}<p class="row">${shiny.length?'<button class="pri">Enregistrer la sélection</button>':''}<button type="button" data-a="close">Fermer</button></p></form>`
+  const form=dlg.querySelector('form'),bulk=form.querySelector('#allm')
+  const methods=new Set([...form.querySelectorAll('select[name^=method]')].filter(s=>!s.value))
+  if(bulk)bulk.onchange=()=>methods.forEach(s=>s.value=bulk.value)
+  methods.forEach(s=>s.addEventListener('change',()=>methods.delete(s)))
+  form.onchange=e=>{
+    if(e.target.name==='p')e.target.closest('.pick').querySelector('fieldset').disabled=!e.target.checked
+  }
+  form.oninput=e=>{if(e.target.name.startsWith('pid'))validatePID(e.target)}
+  form.onsubmit=e=>{
+    e.preventDefault()
+    const data=new FormData(form),selected=data.getAll('p')
+    if(!selected.length)return alert('Coche au moins une fiche à enregistrer.')
+    for(const i of selected){
+      const {shiny:_,...p}=shiny[Number(i)]
+      const existing=matches[i].capture
+      const edit=Object.fromEntries(['nick','nature','date','method'].map(key=>[key,data.get(key+i)]))
+      edit.n=num(data.get('n'+i))
+      edit.pid=normalizePID(data.get('pid'+i))
+      edit.ivs=readIVFields(data,'_'+i)
+      if(existing){
+        if(isEvolution(existing.sp,p.sp))evolveCapture(existing,p.sp)
+        for(const key of ['sig','ability','ball','sex','dvs']){
+          if(!existing[key]&&p[key])existing[key]=p[key]
+        }
+        Object.assign(existing,edit)
+      }else{
+        S.catches.push({...p,...edit,id:uid(),time:0,party:data.get('party').trim(),notes:'Importé depuis une sauvegarde'})
+      }
+    }
+    save();dlg.close();render()
+  }
+  dlg.open||dlg.showModal()
 }
 
 async function importFile(file){
@@ -537,7 +574,7 @@ async function importFile(file){
 
 setInterval(()=>S.hunts.forEach(h=>{const el=$('#t'+h.id);if(h.run&&el)el.textContent=dur(elapsed(h))}),1000);
 addEventListener('pagehide',save);
-</script><script src="./captures.js"></script><script src="./dex.js?v=objectifs-page-1"></script><script src="./rivals.js?v=paquets-1"></script><script src="./mobile.js"></script><script>
+</script><script src="./captures.js?v=import-1"></script><script src="./dex.js?v=objectifs-page-1"></script><script src="./rivals.js?v=paquets-1"></script><script src="./mobile.js"></script><script>
 if('serviceWorker' in navigator){
   const check=()=>navigator.serviceWorker.ready.then(r=>r.active?.postMessage('check')).catch(()=>{})
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update')document.querySelector('#update').hidden=false})

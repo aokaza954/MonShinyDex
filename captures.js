@@ -118,3 +118,88 @@ function dexOwned(){
  if(S.dexMode!=='shiny')return got()
  return new Set([...got(),...S.catches.flatMap(c=>c.pastSpecies||[])])
 }
+
+function normalizePID(value){
+ const raw=String(value??'').trim()
+ if(!/^(?:[0-9]{1,10}|0x[0-9a-f]{1,8})$/i.test(raw))return ''
+ const number=Number(raw)
+ return number<=0xffffffff?String(number):''
+}
+function capturePID(c){
+ return normalizePID(c.pid)||normalizePID(/^(\d+):\d+:\d+$/.exec(c.sig||'')?.[1])
+}
+function pidField(value,suffix=''){
+ return `<label>PID (facultatif)<input name="pid${suffix}" value="${esc(value)}" placeholder="Décimal ou 0x…"></label>`
+}
+function validatePID(input){
+ input.setCustomValidity(!input.value.trim()||normalizePID(input.value)?'':'Saisis un PID valide en décimal ou en hexadécimal avec le préfixe 0x.')
+}
+function ivFields(values,suffix=''){
+ return ivStats.map((label,i)=>`<label>IV ${label}<input type="number" min="0" max="31" name="iv${i}${suffix}" value="${esc(values?.[i])}"></label>`).join('')
+}
+function readIVFields(data,suffix=''){
+ return ivStats.map((_,i)=>{
+  const value=data.get('iv'+i+suffix)
+  return value==null||value===''?null:Number(value)
+ })
+}
+function isEvolution(source,target){
+ for(let stage=evolutionParents[target];stage;stage=evolutionParents[stage]){
+  if(stage===source)return true
+ }
+ return false
+}
+const identityText=value=>String(value??'').trim().normalize('NFC').toLocaleLowerCase('fr')
+function captureMatch(local,found){
+ if(local.sp!==found.sp&&!isEvolution(local.sp,found.sp)&&!isEvolution(found.sp,local.sp))return 0
+ const localPID=capturePID(local),foundPID=capturePID(found)
+ if(localPID&&foundPID&&localPID!==foundPID)return 0
+ const sameSignature=Boolean(local.sig&&local.sig===found.sig)
+ // Une signature moderne inclut aussi les identifiants du dresseur d’origine.
+ if(localPID&&foundPID&&local.sig&&found.sig&&!sameSignature)return 0
+ const nick=identityText(local.nick),foundNick=identityText(found.nick)
+ const nature=identityText(local.nature),foundNature=identityText(found.nature)
+ if(nick&&foundNick&&nick!==foundNick||nature&&foundNature&&nature!==foundNature)return 0
+ if(local.sp===found.sp&&local.form&&found.form&&identityText(local.form)!==identityText(found.form))return 0
+ for(const key of ['ivs','dvs']){
+  if(local[key]?.some((value,i)=>Number.isInteger(value)&&Number.isInteger(found[key]?.[i])&&value!==found[key][i]))return 0
+ }
+ if(sameSignature)return 3
+ if(localPID&&localPID===foundPID)return 2
+ // Sans identifiant, une nature et un surnom concordants sont nécessaires.
+ return nature&&nature===foundNature&&nick===foundNick?1:0
+}
+function matchImportedCaptures(found,captures){
+ const candidates=found.map(p=>captures.map(c=>({capture:c,rank:captureMatch(c,p)})).filter(c=>c.rank))
+ const claims=new Map()
+ const result=found.map(()=>({status:'new'}))
+ for(const rank of [3,2,1]){
+  const proposed=new Map()
+  const uncertain=new Set()
+  candidates.forEach((matches,i)=>{
+   if(result[i].status!=='new'||Math.max(0,...matches.map(m=>m.rank))!==rank)return
+   const best=matches.filter(m=>m.rank===rank)
+   if(best.length!==1||claims.has(best[0].capture.id)){
+    result[i]={status:'ambiguous'}
+    best.forEach(match=>uncertain.add(match.capture.id))
+    return
+   }
+   const id=best[0].capture.id
+   if(!proposed.has(id))proposed.set(id,[])
+   proposed.get(id).push({i,capture:best[0].capture})
+  })
+  for(const [id,rows] of proposed){
+   claims.set(id,true)
+   for(const {i,capture} of rows){
+    result[i]=rows.length===1&&!uncertain.has(id)?{status:'match',capture}:{status:'ambiguous'}
+   }
+  }
+  uncertain.forEach(id=>claims.set(id,true))
+ }
+ return result
+}
+function captureNeedsUpdate(c,p){
+ if(isEvolution(c.sp,p.sp)||(!c.sig&&p.sig)||(!capturePID(c)&&capturePID(p)))return true
+ if(['nick','date','method','nature','ability','ball','sex'].some(key=>!c[key]&&p[key]))return true
+ return ['ivs','dvs'].some(key=>p[key]?.some((value,i)=>Number.isInteger(value)&&!Number.isInteger(c[key]?.[i])))
+}
