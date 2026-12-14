@@ -194,3 +194,12 @@ td:last-child{color:var(--cyan);font-weight:bold}
 
 .import-fields{border:0;margin:6px 0;padding:0;min-inline-size:0}
 .pick details summary{cursor:pointer;padding:7px 0}
+
+#backupReminder{margin-top:14px;justify-content:space-between}
+#backupReminder[hidden]{display:none}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.stat-bars>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;margin-top:10px}
+.stat-bars progress{grid-column:1/-1;width:100%;height:8px;accent-color:var(--cyan)}
+.stat-families{margin-top:12px}
+.capture-badges{justify-content:center;margin:8px 0}
+.capture-badges span{font-size:.82rem;padding:3px 8px;border:1px solid var(--line);border-radius:8px;color:var(--gold)}

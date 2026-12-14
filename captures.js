@@ -199,6 +199,7 @@ function matchImportedCaptures(found,captures){
  return result
 }
 function captureNeedsUpdate(c,p){
+ if(decorations(p).some(label=>!decorations(c).includes(label)))return true
  if(isEvolution(c.sp,p.sp)||(!c.sig&&p.sig)||(!capturePID(c)&&capturePID(p)))return true
  if(['nick','date','method','nature','ability','ball','sex'].some(key=>!c[key]&&p[key]))return true
  return ['ivs','dvs'].some(key=>p[key]?.some((value,i)=>Number.isInteger(value)&&!Number.isInteger(c[key]?.[i])))

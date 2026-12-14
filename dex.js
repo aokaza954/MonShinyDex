@@ -26,8 +26,8 @@ function panel(title,body){
  dlg.innerHTML=`<div class="row heading"><h2>${esc(title)}</h2><button data-a="close">Fermer</button></div>${body}`
  if(!dlg.open)dlg.showModal()
 }
-function record(h,sp,result){
- S.journal.unshift({target:h.sp,game:h.game,place:h.place,method:h.method,sp,result,n:h.n,date:new Date().toLocaleDateString('fr-FR')})
+function record(h,sp,result,total){
+ S.journal.unshift({target:h.sp,game:h.game,place:h.place,method:h.method,sp,result,n:h.n,total,date:new Date().toLocaleDateString('fr-FR')})
 }
 function phase(h){
  panel('Fin de phase',`<form>${sel('Pokémon rencontré','sp',SPECIES.map(([i,n])=>[i,n]),h.sp)}
@@ -208,7 +208,7 @@ function restore(raw){
  return true
 }
 function backup(){
- panel('Sauvegardes',`<h3>Parties Pokémon</h3><button data-file=".sav,.dsv,.bin">Importer une partie</button><p class="mut">Générations 2 à 7 · Tu peux aussi déposer un fichier ici.</p><h3>Collection sur cet appareil</h3><div class="row"><button data-a="export">Exporter le JSON</button><button data-file=".json">Restaurer un JSON</button>${localStorage.getItem(KEY+'.previous')?'<button id="undo">Revenir à la copie précédente</button>':''}</div><h3>Google Drive</h3><div id="drive"></div>`)
+ panel('Sauvegardes',`<h3>Parties Pokémon</h3><button data-file=".sav,.dsv,.bin,.pk8,.pk9">Importer un fichier</button><p class="mut">Parties des générations 2 à 7 ou Pokémon Switch individuels (.pk8, .pk9). Tu peux aussi déposer un fichier ici.</p><h3>Collection sur cet appareil</h3><div class="row"><button data-a="export">Exporter le JSON</button><button data-file=".json">Restaurer un JSON</button>${localStorage.getItem(KEY+'.previous')?'<button id="undo">Revenir à la copie précédente</button>':''}</div><h3>Google Drive</h3><div id="drive"></div>`)
  if($('#undo'))$('#undo').onclick=()=>restore(JSON.parse(localStorage.getItem(KEY+'.previous')))
  driveUI()
 }
@@ -457,6 +457,7 @@ async function driveTask(action,id){
    ],{type:'multipart/related; boundary='+boundary})
    const file=await drive('upload/drive/v3/files?uploadType=multipart&fields=id,createdTime,name',{method:'POST',body,headers:{'Content-Type':body.type}})
    copies.unshift(file);latest=file.id;baseline=state
+   setBackupDate('last')
    if(automatic)await trimAutomaticCopies()
   }
  }catch(err){auto=false;alert(err.message)}
