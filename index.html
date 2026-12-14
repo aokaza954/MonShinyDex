@@ -33,7 +33,7 @@ form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));ga
 .gen-options input{min-height:0;accent-color:var(--cyan)}
 .card.pinned-card{border-color:var(--gold);scroll-margin-top:80px}
 .pin-badge{color:var(--gold);font-size:12px;font-weight:650;margin-bottom:4px}
-</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=touches-1"></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=fiche-1"></head><body>
 <div id="update" hidden role="status">Nouvelle version disponible <button class="pri" id="reloadApp">Recharger</button></div>
 <header><h1><em>✦</em> Mon<span>Shiny</span>Dex</h1><button id="more" aria-controls="nav">☰ Menu</button><nav id="nav"></nav><button id="installApp">Installer MonShinyDex</button></header>
 <section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle shasse</button></div></div><div id="prog"></div>
@@ -256,14 +256,9 @@ function openSpecies(id){
   const s=BY.get(id),h=hidden(id,dexOwned()),mine=S.catches.filter(c=>c.sp===id)
   const past=S.catches.filter(c=>c.sp!==id&&c.pastSpecies?.includes(id))
   const canEvolve=evolutionChoices(id).length>0
-  const rows=mine.map((c,i)=>`<article class="entry capture-sheet">
-    ${img(c.sp,c.form)}<div><h3>${esc(c.nick||s[1])} <small class="mut">· Exemplaire ${i+1}</small></h3>
-    <p class="mut">${captureTraits(c)||'Aucun détail renseigné'}</p>${decorationBadges(c)}${huntSummaryDetails(c.huntSummary)}${c.notes?`<p>${esc(c.notes)}</p>`:''}
-    <div class="row"><button data-a="edit" data-v="${esc(c.id)}">Modifier</button>
-    ${canEvolve?`<button data-a="evolve" data-v="${esc(c.id)}">A-t-il évolué ?</button>`:''}
-    <button class="danger" data-a="delc" data-v="${esc(c.id)}">Supprimer</button></div></div></article>`).join('')
+  const rows=mine.map((capture,index)=>captureCard(capture,index,canEvolve)).join('')
   const history=S.dexMode==='shiny'&&past.length?`<h3>Exemplaires ayant évolué</h3>${past.map(c=>`<p><button data-a="open" data-v="${c.sp}">${esc(c.nick||name(c.sp))} · ${esc(name(c.sp))}</button></p>`).join('')}`:''
-  panel(h?'???':s[1],`<p class="mut">#${id} · ${mine.length} exemplaire(s) dans ta collection</p><div class="row"><button class="pri" data-a="new" data-v="${id}">Ajouter une capture</button><button data-a="hunt" data-v="${id}">Shasser</button></div>${rows}${history}`)
+  panel(h?'???':s[1],`<p class="mut capture-meta">#${String(id).padStart(3,'0')} · ${mine.length} exemplaire${mine.length>1?'s':''}</p><div class="row capture-actions"><button class="pri" data-a="new" data-v="${id}">Ajouter une capture</button><button data-a="hunt" data-v="${id}">Shasser</button></div>${rows}${history}`)
   dlg.open||dlg.showModal();
 }
 function catchForm(c,hunt){
@@ -579,7 +574,7 @@ async function importFile(file){
 
 setInterval(()=>tickHuntClocks(),1000);
 addEventListener('pagehide',save);
-</script><script src="./captures.js?v=stats-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js"></script><script src="./hunt-widget.js?v=touches-1"></script><script src="./dex.js?v=touches-1"></script><script src="./rivals.js?v=paquets-1"></script><script src="./mobile.js"></script><script>
+</script><script src="./captures.js?v=stats-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js"></script><script src="./hunt-widget.js?v=touches-1"></script><script src="./capture-sheet.js"></script><script src="./dex.js?v=touches-1"></script><script src="./rivals.js?v=paquets-1"></script><script src="./mobile.js"></script><script>
 if('serviceWorker' in navigator){
   const check=()=>navigator.serviceWorker.ready.then(r=>r.active?.postMessage('check')).catch(()=>{})
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update')document.querySelector('#update').hidden=false})
