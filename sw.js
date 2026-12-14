@@ -1,5 +1,5 @@
 const version='monshinydex-2'
-self.addEventListener('install',event=>event.waitUntil(caches.open(version).then(cache=>cache.addAll(['./','./index.html','./dex.js','./rivals.js','./dex.css','./manifest.webmanifest','./icon.svg']))))
+self.addEventListener('install',event=>event.waitUntil(caches.open(version).then(cache=>cache.addAll(['./','./index.html','./dex.js?v=epure-1','./rivals.js','./dex.css','./manifest.webmanifest','./icon.svg']))))
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
 self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url)
@@ -11,7 +11,7 @@ self.addEventListener('fetch',event=>{
   const hit=await cache.match(request)
   if(image&&hit)return hit
   try{
-   const response=await fetch(request)
+   const response=await fetch(image?request:new Request(request,{cache:'reload'}))
    if(response.ok||response.type==='opaque')await cache.put(request,response.clone())
    return response
   }catch{return hit||Response.error()}
