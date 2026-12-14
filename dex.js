@@ -115,7 +115,13 @@ document.addEventListener('click',e=>{
  }
  if(d.tool==='pin'){
   const c=S.catches.find(x=>x.id===d.id)
-  c.pin=!c.pin;save();render()
+  if(!c)return
+  c.pin=!c.pin
+  save()
+  render()
+  const card=document.querySelector('[data-capture="'+CSS.escape(c.id)+'"]')
+  card?.querySelector('[data-tool="pin"]')?.focus({preventScroll:true})
+  card?.scrollIntoView({block:'nearest'})
  }else if(d.tool)({albums,forms,history:historyView,backup,poster})[d.tool]()
 })
 function loadScript(src){
