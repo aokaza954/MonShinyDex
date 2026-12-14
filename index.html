@@ -26,7 +26,7 @@ form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));ga
 .full{grid-column:1/-1}.pick{border-bottom:1px solid var(--line);padding:8px 0}.pick .head{flex-direction:row;align-items:center;gap:10px;color:var(--txt)}.pick .f{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.pick img{width:64px;height:64px;image-rendering:pixelated}table{width:100%;border-collapse:collapse;margin-top:12px}td{padding:6px;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
 </style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css"></head><body>
 <header><h1><em>✦</em> Mon<span>Shiny</span>Dex</h1><button id="more" aria-controls="nav">☰ Menu</button><nav id="nav"></nav></header>
-<section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle chasse</button></div></div><div id="prog"></div></section>
+<section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle shasse</button></div></div><div id="prog"></div></section>
 <main id="main"></main>
 <dialog id="dlg"></dialog>
 <script>
@@ -69,7 +69,7 @@ const opts=(list,sel,first)=>(first!=null?`<option value="">${first}</option>`:'
 const sections=[
  ['dex','Pokédex','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
  ['vit','Vitrine','M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h.1'],
- ['hunt','Chasses','M12 3a9 9 0 1 0 .01 0 M12 8a4 4 0 1 0 .01 0 M12 12L22 2'],
+ ['hunt','Shasses','M12 3a9 9 0 1 0 .01 0 M12 8a4 4 0 1 0 .01 0 M12 12L22 2'],
  ['stats','Statistiques','M4 20V10 M12 20V4 M20 20v-7'],
  ['albums','Collections','M2 6h8l2 2h10v12H2z'],
  ['forms','Formes','M12 2l10 6-10 6L2 8z M2 13l10 6 10-6'],
@@ -88,7 +88,7 @@ function navigation(){
  }).join('')+`<button data-a="spoil" aria-pressed="${S.spoil}">${glyph('M2 12Q12 -3 22 12Q12 27 2 12 M3 3l18 18')}No spoil <i></i></button>`
 }
 function quickPick(action){
- panel(action==='hunt'?'Nouvelle chasse':'Ajouter un shiny','<input type="search" id="lookup" aria-label="Pokémon" placeholder="Nom ou numéro"><div id="matches" class="grid"></div>')
+ panel(action==='hunt'?'Nouvelle shasse':'Ajouter un shiny','<input type="search" id="lookup" aria-label="Pokémon" placeholder="Nom ou numéro"><div id="matches" class="grid"></div>')
  const input=$('#lookup'),owned=got()
  function update(){
   const q=input.value.trim().toLowerCase()
@@ -132,13 +132,13 @@ function render(){
     const list=visible=S.catches.filter(c=>(!party||c.party===party)&&(!F.game||c.game==F.game)&&(!F.gen||BY.get(c.sp)[2]==F.gen)).sort((a,b)=>F.sort=='num'?a.sp-b.sp:F.sort=='enc'?b.n-a.n:String(b.date||'').localeCompare(String(a.date||'')));
     m.innerHTML=warn+`<div class="row"><button class="pri" data-tool="poster">Créer mon image</button><select id="party">${opts(parties(),party,"Toutes les parties")}</select><select data-f="game">${opts(GAMES,F.game,'Tous les jeux')}</select><select data-f="gen">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),F.gen,'Toutes générations')}</select><select data-f="sort">${opts([['date','Date (récentes)'],['num','Numéro'],['enc','Rencontres']],F.sort)}</select></div><div class="cards">${list.map(c=>`<div class="card">${img(c.sp)}<h3>${esc(c.nick||name(c.sp))} ${c.sex=='F'?'♀':c.sex=='M'?'♂':''}</h3><div class="mut">${[c.nick&&name(c.sp),c.form,c.party,c.game,c.place,c.date&&c.date.split('-').reverse().join('/'),c.ball,c.ability,c.method].filter(Boolean).map(esc).join(' · ')}</div><div>${c.n?c.n+' rencontres':''} ${c.time?'· '+dur(c.time):''}</div><p class="mut">${esc(c.notes)}</p><div class="row"><button data-tool="pin" data-id="${c.id}">${c.pin?"★ Épinglé":"☆ Épingler"}</button><button data-a="edit" data-v="${c.id}">Modifier</button><button class="danger" data-a="delc" data-v="${c.id}">Supprimer</button></div></div>`).join('')}</div>${list.length?'':'<p class="mut">Aucune capture ici. Clique un Pokémon dans le Pokédex pour en ajouter une.</p>'}`;
   }else if(tab=='hunt'){
-    m.innerHTML=warn+(S.hunts.length?`<p class="mut">Espace ou + : ajouter · − : retirer (chasse encadrée)</p>`:'<p class="mut">Aucune chasse. Clique un Pokémon dans le Pokédex puis « Chasser ».</p>')+`<div class="cards">${S.hunts.map(h=>`<div class="card" style="${h.id==active?'border-color:var(--gold)':''}" data-h="${h.id}">${img(h.sp)}<h3>${esc(name(h.sp))}</h3><div class="mut">${esc(h.game)} · ${esc(h.method)}</div><div class="count">${h.n}</div><div>Chance cumulée : ${luck(h.n,h.odds)} (1/${h.odds})</div><div class="mut">Phases : ${h.phases} · total ${h.total+h.n}</div><div id="t${h.id}">${dur(elapsed(h))}</div><button class="pri plus" data-a="inc" data-v="${h.id}">+${h.step}</button><div class="row"><button data-a="dec" data-v="${h.id}">−${h.step}</button><button data-a="timer" data-v="${h.id}">${h.run?'Pause':'Chrono'}</button><label>Pas<input type="number" min="1" style="width:70px" value="${h.step}" data-step="${h.id}"></label><label>Taux 1/<input type="number" min="1" style="width:90px" value="${h.odds}" data-odds="${h.id}"></label></div><div class="row"><button data-a="phase" data-v="${h.id}">Phase / Échec</button><button class="pri" data-a="found" data-v="${h.id}">Trouvé !</button><button class="danger" data-a="delh" data-v="${h.id}">Abandonner</button></div></div>`).join('')}</div>`;
+    m.innerHTML=warn+(S.hunts.length?`<p class="mut">Espace ou + : ajouter · − : retirer (shasse encadrée)</p>`:'<p class="mut">Aucune shasse. Clique un Pokémon dans le Pokédex puis « Shasser ».</p>')+`<div class="cards">${S.hunts.map(h=>`<div class="card" style="${h.id==active?'border-color:var(--gold)':''}" data-h="${h.id}">${img(h.sp)}<h3>${esc(name(h.sp))}</h3><div class="mut">${esc(h.game)} · ${esc(h.method)}</div><div class="count">${h.n}</div><div>Chance cumulée : ${luck(h.n,h.odds)} (1/${h.odds})</div><div class="mut">Phases : ${h.phases} · total ${h.total+h.n}</div><div id="t${h.id}">${dur(elapsed(h))}</div><button class="pri plus" data-a="inc" data-v="${h.id}">+${h.step}</button><div class="row"><button data-a="dec" data-v="${h.id}">−${h.step}</button><button data-a="timer" data-v="${h.id}">${h.run?'Pause':'Chrono'}</button><label>Pas<input type="number" min="1" style="width:70px" value="${h.step}" data-step="${h.id}"></label><label>Taux 1/<input type="number" min="1" style="width:90px" value="${h.odds}" data-odds="${h.id}"></label></div><div class="row"><button data-a="phase" data-v="${h.id}">Phase / Échec</button><button class="pri" data-a="found" data-v="${h.id}">Trouvé !</button><button class="danger" data-a="delh" data-v="${h.id}">Abandonner</button></div></div>`).join('')}</div>`;
   }else{
     const c=S.catches,sum=k=>c.reduce((a,x)=>a+x[k],0),counted=c.filter(x=>x.n);
     const group=k=>Object.entries(c.reduce((a,x)=>(x[k]&&(a[x[k]]=(a[x[k]]||0)+1),a),{})).sort((a,b)=>b[1]-a[1]);
     const table=r=>`<table>${r.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`;
     const s=[...counted].sort((a,b)=>a.n-b.n);
-    m.innerHTML=warn+table([['Shiny capturés',c.length],['Espèces différentes',g.size],['Rencontres cumulées',sum('n')],['Temps de chasse',dur(sum('time'))],['Rencontres en moyenne',s.length?Math.round(sum('n')/s.length):'—'],['Plus rapide',s[0]?`${name(s[0].sp)} (${s[0].n})`:'—'],['Plus longue',s.at(-1)?`${name(s.at(-1).sp)} (${s.at(-1).n})`:'—']])+`<h3>Par jeu</h3>${table(group('game'))}<h3>Par méthode</h3>${table(group('method'))}`;
+    m.innerHTML=warn+table([['Shiny capturés',c.length],['Espèces différentes',g.size],['Rencontres cumulées',sum('n')],['Temps de shasse',dur(sum('time'))],['Rencontres en moyenne',s.length?Math.round(sum('n')/s.length):'—'],['Plus rapide',s[0]?`${name(s[0].sp)} (${s[0].n})`:'—'],['Plus longue',s.at(-1)?`${name(s.at(-1).sp)} (${s.at(-1).n})`:'—']])+`<h3>Par jeu</h3>${table(group('game'))}<h3>Par méthode</h3>${table(group('method'))}`;
   }
 }
 function grid(){
@@ -162,7 +162,7 @@ function openSpecies(id){
       <button class="danger" data-a="delc" data-v="${esc(c.id)}">Supprimer cette capture</button>
     </div>`;
   }).join('');
-  dlg.innerHTML=`<div style="text-align:center">${h?'':img(id)}<h2>${h?'???':esc(s[1])} <span class="mut">#${id}</span></h2><p class="mut">${h?'':s[3].join(' / ')} · ${mine.length} capture${mine.length>1?"s":""}</p><div class="row" style="justify-content:center"><button class="pri" data-a="new" data-v="${id}">Ajouter une capture</button><button data-a="hunt" data-v="${id}">Chasser</button><button data-a="close">Fermer</button></div>${rows}</div>`;
+  dlg.innerHTML=`<div style="text-align:center">${h?'':img(id)}<h2>${h?'???':esc(s[1])} <span class="mut">#${id}</span></h2><p class="mut">${h?'':s[3].join(' / ')} · ${mine.length} capture${mine.length>1?"s":""}</p><div class="row" style="justify-content:center"><button class="pri" data-a="new" data-v="${id}">Ajouter une capture</button><button data-a="hunt" data-v="${id}">Shasser</button><button data-a="close">Fermer</button></div>${rows}</div>`;
   dlg.open||dlg.showModal();
 }
 function catchForm(c,hunt){
@@ -179,7 +179,7 @@ function catchForm(c,hunt){
   dlg.open||dlg.showModal();
 }
 function huntForm(id){
-  dlg.innerHTML=`<form><h2>Chasser ${hidden(id,got())?'#'+id:esc(name(id))}</h2><div class="f">${sel('Jeu *','game',GAMES,'','Choisir')}${sel('Méthode','method',METHODS,METHODS[0])}<label>Taux<select name="odds">${opts([[8192,'1/8192 (gén. 2 à 5)'],[4096,'1/4096 (gén. 6+)'],[2731,'1/2731 (gén. 5, charme chroma)'],[1365,'1/1365 (charme chroma, gén. 6+)'],[683,'1/683 (Masuda, gén. 6+)'],[512,'1/512 (Masuda + charme)']],4096)}</select></label></div><p class="mut">Le taux reste modifiable ensuite.</p><p class="row"><button class="pri">Démarrer</button><button type="button" data-a="close">Annuler</button></p></form>`;
+  dlg.innerHTML=`<form><h2>Shasser ${hidden(id,got())?'#'+id:esc(name(id))}</h2><div class="f">${sel('Jeu *','game',GAMES,'','Choisir')}${sel('Méthode','method',METHODS,METHODS[0])}<label>Taux<select name="odds">${opts([[8192,'1/8192 (gén. 2 à 5)'],[4096,'1/4096 (gén. 6+)'],[2731,'1/2731 (gén. 5, charme chroma)'],[1365,'1/1365 (charme chroma, gén. 6+)'],[683,'1/683 (Masuda, gén. 6+)'],[512,'1/512 (Masuda + charme)']],4096)}</select></label></div><p class="mut">Le taux reste modifiable ensuite.</p><p class="row"><button class="pri">Démarrer</button><button type="button" data-a="close">Annuler</button></p></form>`;
   dlg.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const d=Object.fromEntries(new FormData(e.target));
@@ -216,7 +216,7 @@ document.addEventListener('click',e=>{
   else if(a=='timer'){if(h.run){h.time=elapsed(h);h.run=0}else h.run=Date.now();active=h.id;save();render()}
   else if(a=='phase')phase(h);
   else if(a=='found')catchForm({id:uid(),sp:h.sp,game:h.game,method:h.method,n:h.total+h.n,time:elapsed(h),date:new Date().toLocaleDateString('sv')},h.id);
-  else if(a=='delh'&&confirm('Abandonner cette chasse ?')){S.hunts=S.hunts.filter(x=>x.id!=v);save();render()}
+  else if(a=='delh'&&confirm('Abandonner cette shasse ?')){S.hunts=S.hunts.filter(x=>x.id!=v);save();render()}
   else if(a=='export'){
     const l=document.createElement('a');
     l.href=URL.createObjectURL(new Blob([JSON.stringify({...S,hunts:S.hunts.map(x=>({...x,time:elapsed(x),run:0}))},null,1)],{type:'application/json'}));
