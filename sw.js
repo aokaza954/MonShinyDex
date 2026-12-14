@@ -1,5 +1,5 @@
 const version='monshinydex-2'
-self.addEventListener('install',event=>event.waitUntil(caches.open(version).then(cache=>cache.addAll(['./','./index.html','./dex.js?v=objectifs-1','./rivals.js','./dex.css?v=objectifs-1','./manifest.webmanifest','./icon.svg']))))
+self.addEventListener('install',event=>event.waitUntil(caches.open(version).then(cache=>cache.addAll(['./','./index.html','./dex.js?v=lieux-1','./rivals.js','./dex.css?v=objectifs-1','./manifest.webmanifest','./icon.svg']))))
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()))
 self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url)

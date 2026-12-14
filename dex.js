@@ -27,7 +27,7 @@ function panel(title,body){
  if(!dlg.open)dlg.showModal()
 }
 function record(h,sp,result){
- S.journal.unshift({target:h.sp,game:h.game,sp,result,n:h.n,date:new Date().toLocaleDateString('fr-FR')})
+ S.journal.unshift({target:h.sp,game:h.game,place:h.place,method:h.method,sp,result,n:h.n,date:new Date().toLocaleDateString('fr-FR')})
 }
 function phase(h){
  panel('Fin de phase',`<form>${sel('Pokémon rencontré','sp',SPECIES.map(([i,n])=>[i,n]),h.sp)}
@@ -37,7 +37,7 @@ function phase(h){
   e.preventDefault()
   const data=new FormData(e.target),sp=Number(data.get('sp')),result=data.get('result')
   record(h,sp,result)
-  if(result==='Parasite capturé')S.catches.push({id:uid(),sp,game:h.game,method:h.method,date:new Date().toLocaleDateString('sv'),n:0,time:0,notes:`Phase de ${h.n} rencontres comptée avec ${name(h.sp)}`})
+  if(result==='Parasite capturé')S.catches.push({id:uid(),sp,game:h.game,method:h.method,place:h.place,date:new Date().toLocaleDateString('sv'),n:0,time:0,notes:`Phase de ${h.n} rencontres comptée avec ${name(h.sp)}`})
   h.phases++
   h.total+=h.n
   h.n=0
@@ -45,7 +45,7 @@ function phase(h){
  }
 }
 function historyView(){
- panel('Journal des shasses',S.journal.map(j=>`<p class="entry">${esc(j.date)} · ${esc(j.game)} · Cible : ${esc(name(j.target))}<br><b>${esc(name(j.sp))} · ${esc(j.result)}</b> · ${num(j.n)} rencontres</p>`).join('')||'Aucune phase enregistrée.')
+ panel('Journal des shasses',S.journal.map(j=>`<p class="entry">${esc(j.date)} · ${[j.game,j.place,j.method].filter(Boolean).map(esc).join(' · ')} · Cible : ${esc(name(j.target))}<br><b>${esc(name(j.sp))} · ${esc(j.result)}</b> · ${num(j.n)} rencontres</p>`).join('')||'Aucune phase enregistrée.')
 }
 function forms(){
  const rows=[]
