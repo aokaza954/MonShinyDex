@@ -130,3 +130,10 @@ td:last-child{color:var(--cyan);font-weight:bold}
  .card .plus{min-height:68px;font-size:26px}
  dialog .f{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
 }
+@media(max-width:650px){
+ main>.row>.gen-filter{flex:0 0 100%;padding:0;font-size:16px}
+ .gen-filter summary{min-height:44px;overflow-wrap:anywhere}
+ .gen-filter .gen-options{position:static;width:100%;margin-top:5px;max-height:42dvh}
+ .gen-options label{min-height:44px}
+ main>.row>#resetFilters{flex:0 0 100%}
+}
