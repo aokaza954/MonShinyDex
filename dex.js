@@ -141,7 +141,7 @@ function cardShape(ctx,x,y,w,h,r){
  ctx.beginPath()
  ctx.roundRect(x,y,w,h,r)
 }
-function posterCard(canvas,pic,label,count){
+function posterCard(canvas,pic,label){
  canvas.width=cardWidth;canvas.height=cardHeight
  const ctx=canvas.getContext('2d')
  const center=cardWidth/2
@@ -154,35 +154,12 @@ function posterCard(canvas,pic,label,count){
  ctx.shadowBlur=10
  ctx.shadowOffsetY=4
  ctx.fill()
- ctx.shadowOffsetY=0
- ctx.shadowColor='#62e7f4aa'
- ctx.shadowBlur=10
- ctx.strokeStyle='#62e7f4'
- ctx.lineWidth=1.5
- ctx.stroke()
- ctx.shadowBlur=0
- if(count>0){
-  cardShape(ctx,38,16,108,23,11)
-  ctx.fillStyle='#111923';ctx.fill()
-  ctx.strokeStyle='#ffd27b80';ctx.stroke()
-  ctx.fillStyle='#ffd27b';ctx.textAlign='center';ctx.font='600 12px system-ui'
-  ctx.fillText(count.toLocaleString('fr-FR')+' rencontres',center,32,100)
- }
+ ctx.shadowBlur=0;ctx.shadowOffsetY=0
  if(pic){
   ctx.imageSmoothingEnabled=false
-  const halo=document.createElement('canvas')
-  halo.width=cardWidth;halo.height=cardHeight
-  const layer=halo.getContext('2d')
-  layer.imageSmoothingEnabled=false
-  for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2],[-1,-1],[-1,1],[1,-1],[1,1]])
-   layer.drawImage(pic,35+dx,35+dy,114,114)
-  layer.globalCompositeOperation='source-in'
-  layer.fillStyle='#eaf1f7'
-  layer.fillRect(0,0,cardWidth,cardHeight)
-  ctx.shadowColor='#09111d';ctx.shadowBlur=7;ctx.shadowOffsetY=4
-  ctx.drawImage(halo,0,0)
-  ctx.shadowBlur=0;ctx.shadowOffsetY=0
+  ctx.shadowColor='#09111d';ctx.shadowBlur=8;ctx.shadowOffsetY=4
   ctx.drawImage(pic,35,35,114,114)
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0
  }
  ctx.fillStyle='#eaf1f7';ctx.textAlign='center';ctx.font='700 16px system-ui'
  ctx.fillText(label,center,170,150)
@@ -232,9 +209,9 @@ function poster(){
    $('#sheet').innerHTML=`<h2 style="color:#62e7f4">${esc(title)}</h2><p class="mut">${summary()}</p><div class="grid">${rows.map((c,i)=>`<button draggable="true" data-pos="${i}" aria-label="${esc(label(c))}" class="tile" style="padding:0;background:none;border-color:transparent"><canvas style="width:100%;height:auto"></canvas></button>`).join('')}</div>`
    $('#sheet').querySelectorAll('canvas').forEach((canvas,i)=>{
     const capture=rows[i]
-    posterCard(canvas,null,label(capture),capture.n)
+    posterCard(canvas,null,label(capture))
     getSprite(capture.sp).then(pic=>{
-     if(canvas.isConnected)posterCard(canvas,pic,label(capture),capture.n)
+     if(canvas.isConnected)posterCard(canvas,pic,label(capture))
     }).catch(()=>{})
    })
   }
@@ -284,7 +261,7 @@ function poster(){
       const row=Math.floor(j/cols),rowCount=Math.min(cols,page.length-row*cols)
       const rowWidth=rowCount*stepX-cardGap
       const x=Math.round((canvas.width-rowWidth)/2)+j%cols*stepX
-      posterCard(tile,pics[j],labels[i+j],c.n)
+      posterCard(tile,pics[j],labels[i+j])
       ctx.drawImage(tile,x,102+row*stepY)
      })
      files.push(await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG indisponible')))))
