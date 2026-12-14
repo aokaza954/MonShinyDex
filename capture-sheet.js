@@ -50,7 +50,7 @@ function captureCard(c,index,canEvolve,{readOnly=false}={}){
  <div class="capture-overview"><div class="capture-portrait">${img(c.sp,c.form)}${captureBall(c.ball)}</div>${overview}</div>
  ${details?`<details class="capture-details"><summary>Détails de la capture</summary><div>${details}</div></details>`:''}
  ${huntSummaryDetails(c.huntSummary)}
- ${readOnly?'':`<div class="row capture-actions">${huntRecapButton(c)}<button data-a="edit" data-v="${esc(c.id)}">Modifier</button>
+ ${readOnly?'':`<div class="row capture-actions">${huntRecapButton(c)}${visualButton('capture',c.id)}<button data-a="edit" data-v="${esc(c.id)}">Modifier</button>
  ${canEvolve?`<button data-a="evolve" data-v="${esc(c.id)}">Faire évoluer</button>`:''}
  <button class="danger" data-a="delc" data-v="${esc(c.id)}">Supprimer</button></div>`}</article>`
 }

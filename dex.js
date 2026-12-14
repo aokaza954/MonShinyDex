@@ -100,7 +100,7 @@ function renderAlbums(page){
   return `<article class="goal"><h3>${esc(a.title)}</h3><div class="row"><small class="mut">${esc(a.game||'Tous les jeux')}</small><strong>${done?'✦ Terminé · ':''}${count} / ${members.length}</strong></div>
   <progress aria-label="Progression" value="${count}" max="${members.length}"></progress>
   <div class="targets">${members.map(({id,c,mask,label})=>`<button class="${c?'owned':'missing'}" data-member="${id}" data-index="${i}">${mask?'<span>?</span>':img(id,c?.form)}${esc(label)}<small>${c?'✓ Voir':'＋ Shasser'}</small></button>`).join('')}</div>
-  <div class="row"><button data-album="${i}">Modifier</button><button data-png="${i}">Exporter en PNG</button></div></article>`
+  <div class="row"><button data-album="${i}">Modifier</button><button data-png="${i}">Exporter en PNG</button>${visualButton('team',i)}</div></article>`
  }).join('')
  page.innerHTML=`<div class="row"><button class="pri" id="createObjective">+ Nouvel objectif</button><b>${complete} / ${S.albums.length} objectifs terminés</b></div><div class="goals">${cards||'<p>Choisis un trio de starters, une Dream Team Quest ou crée ta propre liste. Tes captures compteront automatiquement.</p>'}</div>`
  page.querySelector('#createObjective').onclick=()=>editAlbum(S.albums.length)

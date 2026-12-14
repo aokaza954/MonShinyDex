@@ -26,7 +26,7 @@ function openHuntRecap(capture){
  <div class="recap-target">${img(capture.sp,capture.form)}<div><h3>${esc(data.title)}</h3><p class="mut">${esc(data.context)}</p></div></div>
  <dl class="race-numbers recap-metrics"><div><dt>Rencontres au total</dt><dd>${data.count}</dd></div><div><dt>Temps de shasse</dt><dd>${data.time}</dd></div><div><dt>Phase de capture</dt><dd>${data.phase}</dd></div></dl>
  <ol class="recap-phases">${data.rows.map(row=>`<li class="${row.finish?'recap-finish':''}"><div><strong>${esc(row.label)}</strong><small>${esc(row.detail)}</small></div><span>${row.count} rencontres</span></li>`).join('')}</ol>
- <div class="row"><button id="exportHuntRecap" class="pri">Exporter en PNG</button><button data-a="open" data-v="${capture.sp}">Voir la fiche du shiny</button></div>
+ <div class="row"><button id="exportHuntRecap" class="pri">Exporter en PNG</button>${visualButton('recap',capture.id)}<button data-a="open" data-v="${capture.sp}">Voir la fiche du shiny</button></div>
  </section>`)
  dlg.scrollTop=0
  const button=$('#exportHuntRecap')

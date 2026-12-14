@@ -33,7 +33,7 @@ form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));ga
 .gen-options input{min-height:0;accent-color:var(--cyan)}
 .card.pinned-card{border-color:var(--gold);scroll-margin-top:80px}
 .pin-badge{color:var(--gold);font-size:12px;font-weight:650;margin-bottom:4px}
-</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=bilan-1"></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=visuel-1"></head><body>
 <div id="update" hidden role="status">Nouvelle version disponible <button class="pri" id="reloadApp">Recharger</button></div>
 <header><h1><em>✦</em> Mon<span>Shiny</span>Dex</h1><button id="more" aria-controls="nav">☰ Menu</button><nav id="nav"></nav><button id="installApp">Installer MonShinyDex</button></header>
 <section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle shasse</button></div></div><div id="prog"></div>
@@ -94,6 +94,7 @@ const sections=[
  ['vit','Vitrine','M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h.1'],
  ['hunt','Shasses','M12 3a9 9 0 1 0 .01 0 M12 8a4 4 0 1 0 .01 0 M12 12L22 2'],
  ['stats','Statistiques','M4 20V10 M12 20V4 M20 20v-7'],
+ ['visual','Visuel','M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h.1'],
  ['albums','Collection et Objectif','M2 6h8l2 2h10v12H2z'],
  ['forms','Formes','M12 2l10 6-10 6L2 8z M2 13l10 6 10-6'],
  ['rivals','Rivalités','M3 3l15 15 M14 18l4-4 M17 17l4 4 M21 3L6 18 M6 14l4 4 M7 17l-4 4'],
@@ -104,7 +105,7 @@ function glyph(path){
 }
 function navigation(){
  return sections.map(([key,label,path])=>{
-  const attrs=key==='rivals'?'data-rivals':['dex','vit','hunt','stats','albums'].includes(key)?`data-a="tab" data-v="${key}"`:`data-tool="${key}"`
+  const attrs=key==='rivals'?'data-rivals':['dex','vit','hunt','stats','albums','visual'].includes(key)?`data-a="tab" data-v="${key}"`:`data-tool="${key}"`
   const badge=key==='hunt'?S.hunts.length:0
   return `<button ${attrs} ${tab===key?'aria-current="page"':''}>${glyph(path)}${label}${badge?`<b>${badge}</b>`:''}</button>`
  }).join('')+`<button data-a="spoil" aria-pressed="${S.spoil}">${glyph('M2 12Q12 -3 22 12Q12 27 2 12 M3 3l18 18')}No spoil <i></i></button>`
@@ -211,7 +212,7 @@ function render(){
     <div class="bar"><i style="width:${100*n/pool.length}%"></i></div>
     <span>${n} / ${pool.length} espèces</span><span>${pool.length-n} manquantes</span></div>
     <div class="team" aria-hidden="true">${S.spoil?'✦':pool.slice(0,9).filter((_,i)=>i%3===0).map(([id])=>img(id)).join('')}</div>`
-  $('#prog').hidden=['rivals','albums'].includes(tab)
+  $('#prog').hidden=['rivals','albums','visual'].includes(tab)
   $('#nav').innerHTML=navigation()
   const m=$('#main');
   updateBackupReminder();
@@ -223,6 +224,9 @@ function render(){
   }else if(tab=='vit'){
     const list=visible=S.catches.filter(c=>(!party||c.party===party)&&(!F.game||c.game==F.game)&&(matchesGen(BY.get(c.sp)[2]))).sort((a,b)=>Number(Boolean(b.pin))-Number(Boolean(a.pin))||(F.sort=='num'?a.sp-b.sp:F.sort=='enc'?b.n-a.n:String(b.date||'').localeCompare(String(a.date||''))));
     m.innerHTML=warn+`<div class="row"><button class="pri" data-tool="poster">Créer mon image</button><select id="party">${opts(parties(),party,"Toutes les parties")}</select><select data-f="game">${opts(GAMES,F.game,'Tous les jeux')}</select>${generationFilter()}<select data-f="sort">${opts([['date','Date (récentes)'],['num','Numéro'],['enc','Rencontres']],F.sort)}</select></div><div class="cards">${list.map(c=>`<div class="card${c.pin?' pinned-card':''}" data-capture="${esc(c.id)}">${c.pin?'<div class="pin-badge">★ Épinglé</div>':''}${img(c.sp,c.form)}<h3>${esc(c.nick||name(c.sp))} ${c.sex=='F'?'♀':c.sex=='M'?'♂':''}</h3>${decorationBadges(c,2)}<div class="mut">${[c.nick&&name(c.sp),c.form,c.party,c.game,c.place,c.date&&c.date.split('-').reverse().join('/'),c.ball,c.ability,c.method].filter(Boolean).map(esc).join(' · ')}</div><div>${c.n?c.n+' rencontres':''} ${c.time?'· '+dur(c.time):''}</div>${huntSummaryDetails(c.huntSummary)}${huntRecapButton(c)}<p class="mut">${esc(c.notes)}</p><div class="row"><button data-tool="pin" data-id="${c.id}">${c.pin?"Désépingler":"☆ Épingler"}</button><button data-a="edit" data-v="${c.id}">Modifier</button><button class="danger" data-a="delc" data-v="${c.id}">Supprimer</button></div></div>`).join('')}</div>${list.length?'':'<p class="mut">Aucune capture ici. Clique un Pokémon dans le Pokédex pour en ajouter une.</p>'}`;
+  }else if(tab==='visual'){
+    m.innerHTML=warn+'<section id="visualStudio"></section>';
+    renderVisual($('#visualStudio'));
   }else if(tab=='albums'){
     m.innerHTML=warn+'<section id="objectives"></section>';
     renderAlbums($('#objectives'));
@@ -321,6 +325,7 @@ document.addEventListener('click',e=>{
   else if(a=='spoil'){S.spoil=!S.spoil;save();render()}
   else if(a=='open')openSpecies(+v);
   else if(a=='close')dlg.close();
+  else if(a==='visual'){if(dlg.open)dlg.close();openVisual(b.dataset.model,v)}
   else if(a=='huntRecap')openHuntRecap(S.catches.find(c=>c.id===v));
   else if(a=='new')catchForm({id:uid(),sp:+v,date:new Date().toLocaleDateString('sv'),n:0,time:0});
   else if(a=='hunt')huntForm(+v);
@@ -585,7 +590,7 @@ async function importFile(file){
 
 setInterval(()=>tickHuntClocks(),1000);
 addEventListener('pagehide',save);
-</script><script src="./captures.js?v=stats-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js"></script><script src="./hunt-widget.js?v=race-1"></script><script src="./hunt-recap.js"></script><script src="./capture-sheet.js?v=bilan-1"></script><script src="./dex.js?v=touches-1"></script><script src="./race-battle.js"></script><script src="./rivals.js?v=session-1"></script><script src="./mobile.js"></script><script>
+</script><script src="./captures.js?v=stats-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js"></script><script src="./hunt-widget.js?v=race-1"></script><script src="./hunt-recap.js?v=visuel-1"></script><script src="./capture-sheet.js?v=visuel-1"></script><script src="./visual-studio.js"></script><script src="./dex.js?v=visuel-1"></script><script src="./race-battle.js"></script><script src="./rivals.js?v=session-1"></script><script src="./mobile.js"></script><script>
 if('serviceWorker' in navigator){
   const check=()=>navigator.serviceWorker.ready.then(r=>r.active?.postMessage('check')).catch(()=>{})
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update')document.querySelector('#update').hidden=false})
