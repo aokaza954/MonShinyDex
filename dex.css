@@ -120,3 +120,13 @@ td:last-child{color:var(--cyan);font-weight:bold}
 .targets .owned img{filter:drop-shadow(0 3px 7px #57dffe44)}
 .goal .row{justify-content:space-between}
 #goalEdit{position:sticky;top:-20px;background:#192633;padding:8px 0;z-index:2}
+#installApp[hidden]{display:none}
+@media(max-width:980px){
+ #installApp{display:none}
+ .expanded #installApp:not([hidden]){display:block;width:100%;margin-top:8px;color:var(--cyan)}
+ header{overflow:auto;padding-top:max(9px,env(safe-area-inset-top))}
+ body{padding-bottom:env(safe-area-inset-bottom)}
+ button{touch-action:manipulation;min-height:44px}
+ .card .plus{min-height:68px;font-size:26px}
+ dialog .f{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+}
