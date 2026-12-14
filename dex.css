@@ -32,7 +32,7 @@ nav b,nav i{margin-left:auto;background:#274054;border-radius:14px;padding:1px 8
 nav i{width:28px;height:16px;padding:3px}
 nav i:after{content:'';display:block;width:10px;height:10px;border-radius:50%;background:var(--mut)}
 nav [aria-pressed=true] i:after{margin-left:auto;background:var(--cyan)}
-nav button:nth-child(6),nav button:nth-child(9){margin-top:16px}
+nav [data-tool=forms],nav [data-tool=backup]{margin-top:16px}
 #more{display:none}
 main,.top{max-width:1536px;margin:auto;padding:22px clamp(18px,3vw,54px)}
 .top{padding-bottom:0}
@@ -203,3 +203,25 @@ td:last-child{color:var(--cyan);font-weight:bold}
 .stat-families{margin-top:12px}
 .capture-badges{justify-content:center;margin:8px 0}
 .capture-badges span{font-size:.82rem;padding:3px 8px;border:1px solid var(--line);border-radius:8px;color:var(--gold)}
+
+.hunt-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.hunt-widget{text-align:left;min-width:0;padding:16px}
+.hunt-widget.hunt-selected{border-color:var(--cyan)}
+.hunt-header,.hunt-target{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.hunt-target img{width:64px;height:64px;flex-shrink:0}
+.hunt-target h3{margin:0;overflow-wrap:anywhere}
+.hunt-header>.row{flex-wrap:nowrap;margin:0}
+.hunt-counter{text-align:center;padding:16px 0 18px}
+.hunt-counter strong{display:block;color:var(--cyan);font-size:clamp(2rem,7vw,3.8rem);line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hunt-actions,.hunt-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hunt-actions button{min-height:44px}
+.hunt-actions button:nth-child(-n+2){min-height:60px;font-size:1.6rem}
+.hunt-metrics{grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.hunt-metrics div{background:var(--bg);border-radius:8px;padding:7px 4px;overflow-wrap:anywhere}
+.hunt-metrics dt{font-size:.77rem;color:var(--mut)}
+.hunt-metrics dd{margin:0;font-weight:700}
+.card .hunt-tools{justify-content:flex-start}
+.hunt-summary{margin:12px 0;text-align:left}
+.hunt-summary summary{cursor:pointer}
+.hunt-popup{padding:10px}
+.compact-hint{text-align:center}

@@ -33,7 +33,7 @@ form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));ga
 .gen-options input{min-height:0;accent-color:var(--cyan)}
 .card.pinned-card{border-color:var(--gold);scroll-margin-top:80px}
 .pin-badge{color:var(--gold);font-size:12px;font-weight:650;margin-bottom:4px}
-</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=stats-1"></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=phases-1"></head><body>
 <div id="update" hidden role="status">Nouvelle version disponible <button class="pri" id="reloadApp">Recharger</button></div>
 <header><h1><em>✦</em> Mon<span>Shiny</span>Dex</h1><button id="more" aria-controls="nav">☰ Menu</button><nav id="nav"></nav><button id="installApp">Installer MonShinyDex</button></header>
 <section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle shasse</button></div></div><div id="prog"></div>
@@ -96,7 +96,6 @@ const sections=[
  ['stats','Statistiques','M4 20V10 M12 20V4 M20 20v-7'],
  ['albums','Collection et Objectif','M2 6h8l2 2h10v12H2z'],
  ['forms','Formes','M12 2l10 6-10 6L2 8z M2 13l10 6 10-6'],
- ['history','Journal','M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l4 2'],
  ['rivals','Rivalités','M3 3l15 15 M14 18l4-4 M17 17l4 4 M21 3L6 18 M6 14l4 4 M7 17l-4 4'],
  ['backup','Sauvegardes','M7 18H6a4 4 0 0 1 0-8A6 6 0 0 1 18 9a5 5 0 0 1 0 10 M12 21V10 M8 14l4-4 4 4']
 ]
@@ -203,6 +202,7 @@ function paged(box,rows,tile,filters,empty){
   box._more.observe(end)
 }
 function render(){
+  syncHuntWindows();
   if(tab!==lastTab){pageMemory={key:'',count:60};lastTab=tab}
   const g=tab==='dex'?dexOwned():got(),pool=SPECIES.filter(s=>matchesGen(s[2])),n=pool.filter(s=>g.has(s[0])).length;
   $('#pageTitle').textContent=sections.find(([key])=>key===tab)[1]
@@ -222,7 +222,7 @@ function render(){
     grid();
   }else if(tab=='vit'){
     const list=visible=S.catches.filter(c=>(!party||c.party===party)&&(!F.game||c.game==F.game)&&(matchesGen(BY.get(c.sp)[2]))).sort((a,b)=>Number(Boolean(b.pin))-Number(Boolean(a.pin))||(F.sort=='num'?a.sp-b.sp:F.sort=='enc'?b.n-a.n:String(b.date||'').localeCompare(String(a.date||''))));
-    m.innerHTML=warn+`<div class="row"><button class="pri" data-tool="poster">Créer mon image</button><select id="party">${opts(parties(),party,"Toutes les parties")}</select><select data-f="game">${opts(GAMES,F.game,'Tous les jeux')}</select>${generationFilter()}<select data-f="sort">${opts([['date','Date (récentes)'],['num','Numéro'],['enc','Rencontres']],F.sort)}</select></div><div class="cards">${list.map(c=>`<div class="card${c.pin?' pinned-card':''}" data-capture="${esc(c.id)}">${c.pin?'<div class="pin-badge">★ Épinglé</div>':''}${img(c.sp,c.form)}<h3>${esc(c.nick||name(c.sp))} ${c.sex=='F'?'♀':c.sex=='M'?'♂':''}</h3>${decorationBadges(c,2)}<div class="mut">${[c.nick&&name(c.sp),c.form,c.party,c.game,c.place,c.date&&c.date.split('-').reverse().join('/'),c.ball,c.ability,c.method].filter(Boolean).map(esc).join(' · ')}</div><div>${c.n?c.n+' rencontres':''} ${c.time?'· '+dur(c.time):''}</div><p class="mut">${esc(c.notes)}</p><div class="row"><button data-tool="pin" data-id="${c.id}">${c.pin?"Désépingler":"☆ Épingler"}</button><button data-a="edit" data-v="${c.id}">Modifier</button><button class="danger" data-a="delc" data-v="${c.id}">Supprimer</button></div></div>`).join('')}</div>${list.length?'':'<p class="mut">Aucune capture ici. Clique un Pokémon dans le Pokédex pour en ajouter une.</p>'}`;
+    m.innerHTML=warn+`<div class="row"><button class="pri" data-tool="poster">Créer mon image</button><select id="party">${opts(parties(),party,"Toutes les parties")}</select><select data-f="game">${opts(GAMES,F.game,'Tous les jeux')}</select>${generationFilter()}<select data-f="sort">${opts([['date','Date (récentes)'],['num','Numéro'],['enc','Rencontres']],F.sort)}</select></div><div class="cards">${list.map(c=>`<div class="card${c.pin?' pinned-card':''}" data-capture="${esc(c.id)}">${c.pin?'<div class="pin-badge">★ Épinglé</div>':''}${img(c.sp,c.form)}<h3>${esc(c.nick||name(c.sp))} ${c.sex=='F'?'♀':c.sex=='M'?'♂':''}</h3>${decorationBadges(c,2)}<div class="mut">${[c.nick&&name(c.sp),c.form,c.party,c.game,c.place,c.date&&c.date.split('-').reverse().join('/'),c.ball,c.ability,c.method].filter(Boolean).map(esc).join(' · ')}</div><div>${c.n?c.n+' rencontres':''} ${c.time?'· '+dur(c.time):''}</div>${huntSummaryDetails(c.huntSummary)}<p class="mut">${esc(c.notes)}</p><div class="row"><button data-tool="pin" data-id="${c.id}">${c.pin?"Désépingler":"☆ Épingler"}</button><button data-a="edit" data-v="${c.id}">Modifier</button><button class="danger" data-a="delc" data-v="${c.id}">Supprimer</button></div></div>`).join('')}</div>${list.length?'':'<p class="mut">Aucune capture ici. Clique un Pokémon dans le Pokédex pour en ajouter une.</p>'}`;
   }else if(tab=='albums'){
     m.innerHTML=warn+'<section id="objectives"></section>';
     renderAlbums($('#objectives'));
@@ -230,7 +230,7 @@ function render(){
     m.innerHTML=warn+'<section id="rivals"></section>';
     window.renderRivals?.();
   }else if(tab=='hunt'){
-    m.innerHTML=warn+(S.hunts.length?`<p class="mut">Espace ou + : ajouter · − : retirer (shasse encadrée)</p>`:'<p class="mut">Aucune shasse. Clique un Pokémon dans le Pokédex puis « Shasser ».</p>')+`<div class="cards">${S.hunts.map(h=>`<div class="card" style="${h.id==active?'border-color:var(--gold)':''}" data-h="${h.id}">${img(h.sp)}<h3>${esc(name(h.sp))}</h3><div class="mut">${esc(h.game)} · ${esc(h.method)}</div>${h.place?`<strong style="display:block;overflow-wrap:anywhere">${esc(h.place)}</strong>`:''}<div class="count">${h.n}</div><div>Chance cumulée : ${luck(h.n,h.odds)} (1/${h.odds})</div><div class="mut">Phases : ${h.phases} · total ${h.total+h.n}</div><div id="t${h.id}">${dur(elapsed(h))}</div><button class="pri plus" data-a="inc" data-v="${h.id}">+${h.step}</button><div class="row"><button data-a="dec" data-v="${h.id}">−${h.step}</button><button data-a="timer" data-v="${h.id}">${h.run?'Pause':'Chrono'}</button><label>Pas<input type="number" min="1" style="width:70px" value="${h.step}" data-step="${h.id}"></label><label>Taux 1/<input type="number" min="1" style="width:90px" value="${h.odds}" data-odds="${h.id}"></label></div><div class="row"><button data-a="editHunt" data-v="${h.id}">Modifier</button><button data-a="phase" data-v="${h.id}">Phase / Échec</button><button class="pri" data-a="found" data-v="${h.id}">Capturé !</button><button class="danger" data-a="delh" data-v="${h.id}">Abandonner</button></div></div>`).join('')}</div>`;
+    m.innerHTML=warn+(S.hunts.length?`<p class="mut">Raccourcis · Espace ou + pour ajouter, − pour retirer.</p><div class="cards hunt-cards">${S.hunts.map(h=>huntCard(h)).join('')}</div>`:'<p class="mut">Aucune shasse en cours. Utilise « Nouvelle shasse » pour en démarrer une.</p>');
   }else{
     m.innerHTML=warn+renderCollectionStats();
   }
@@ -255,7 +255,7 @@ function openSpecies(id){
   const canEvolve=evolutionChoices(id).length>0
   const rows=mine.map((c,i)=>`<article class="entry capture-sheet">
     ${img(c.sp,c.form)}<div><h3>${esc(c.nick||s[1])} <small class="mut">· Exemplaire ${i+1}</small></h3>
-    <p class="mut">${captureTraits(c)||'Aucun détail renseigné'}</p>${decorationBadges(c)}${c.notes?`<p>${esc(c.notes)}</p>`:''}
+    <p class="mut">${captureTraits(c)||'Aucun détail renseigné'}</p>${decorationBadges(c)}${huntSummaryDetails(c.huntSummary)}${c.notes?`<p>${esc(c.notes)}</p>`:''}
     <div class="row"><button data-a="edit" data-v="${esc(c.id)}">Modifier</button>
     ${canEvolve?`<button data-a="evolve" data-v="${esc(c.id)}">A-t-il évolué ?</button>`:''}
     <button class="danger" data-a="delc" data-v="${esc(c.id)}">Supprimer</button></div></div></article>`).join('')
@@ -265,7 +265,7 @@ function openSpecies(id){
 }
 function catchForm(c,hunt){
   const isNew=!S.catches.some(x=>x.id==c.id);
-  dlg.innerHTML=`<form><h2>${isNew?'Nouvelle capture':'Modifier'} : ${esc(name(c.sp))}</h2><div class="f">${sel('Jeu *','game',GAMES,c.game,'Choisir')}${field('Surnom','nick',c.nick)}${formFields(c)}${sel('Sexe','sex',[['M','Mâle'],['F','Femelle']],c.sex,'—')}${placeField(c.place)}${field('Date','date',c.date,'date')}${sel('Poké Ball','ball',BALLS,c.ball,'—')}${field('Talent','ability',c.ability)}${sel('Nature','nature',natures,c.nature,'—')}${pidField(capturePID(c))}${sel('Méthode','method',METHODS,c.method,'—')}${field('Rencontres','n',c.n||'','number')}${field('Temps (minutes)','min',c.time?Math.round(c.time/60):'','number')}<label class="full">Notes<textarea name="notes">${esc(c.notes)}</textarea></label><label class="full">Rubans et insignes (un par ligne)<textarea name="distinctions">${esc((Array.isArray(c.distinctions)?c.distinctions:[]).join('\n'))}</textarea></label><label class="row"><input type="checkbox" name="leafCrown" ${c.leafCrown===true?'checked':''}>Couronne de Feuilles (HGSS)</label></div><details><summary>IV du spécimen</summary><div class="f">${ivFields(c.ivs)}</div></details><p class="row"><button class="pri">Enregistrer</button><button type="button" data-a="close">Annuler</button></p></form>`;
+  dlg.innerHTML=`<form><h2>${isNew?'Nouvelle capture':'Modifier'} : ${esc(name(c.sp))}</h2><div class="f">${sel('Jeu *','game',GAMES,c.game,'Choisir')}${field('Surnom','nick',c.nick)}${formFields(c)}${sel('Sexe','sex',[['M','Mâle'],['F','Femelle']],c.sex,'—')}${placeField(c.place)}${field('Date','date',c.date,'date')}${sel('Poké Ball','ball',BALLS,c.ball,'—')}${field('Talent','ability',c.ability)}${sel('Nature','nature',natures,c.nature,'—')}${pidField(capturePID(c))}${sel('Méthode','method',METHODS,c.method,'—')}${hunt?`<label>Rencontres de la dernière phase<input name="n" type="number" readonly value="${c.n}"></label>`:field('Rencontres','n',c.n||'','number')}${field('Temps (minutes)','min',c.time?Math.round(c.time/60):'','number')}<label class="full">Notes<textarea name="notes">${esc(c.notes)}</textarea></label><label class="full">Rubans et insignes (un par ligne)<textarea name="distinctions">${esc((Array.isArray(c.distinctions)?c.distinctions:[]).join('\n'))}</textarea></label><label class="row"><input type="checkbox" name="leafCrown" ${c.leafCrown===true?'checked':''}>Couronne de Feuilles (HGSS)</label></div><details><summary>IV du spécimen</summary><div class="f">${ivFields(c.ivs)}</div></details>${huntSummaryDetails(c.huntSummary,!!hunt)}<p class="row"><button class="pri">Enregistrer</button><button type="button" data-a="close">Annuler</button></p></form>`;
   const pidInput=dlg.querySelector('[name=pid]');
   pidInput.oninput=()=>validatePID(pidInput);
   dlg.querySelector('form').onsubmit=e=>{
@@ -278,28 +278,31 @@ function catchForm(c,hunt){
     d.leafCrown=data.has('leafCrown');
     const rec={...c,...d,ivs,n:num(d.n),time:c.time&&Math.round(c.time/60)==min?c.time:min*60};
     S.catches=S.catches.filter(x=>x.id!=c.id).concat(rec);
-    if(hunt){record({...S.hunts.find(x=>x.id===hunt),place:rec.place,game:rec.game,method:rec.method},c.sp,'Cible capturée',rec.n);S.hunts=S.hunts.filter(x=>x.id!=hunt)}
+    if(hunt){record({...S.hunts.find(x=>x.id===hunt),place:rec.place,game:rec.game,method:rec.method},c.sp,'Cible capturée',rec.huntSummary.total);S.hunts=S.hunts.filter(x=>x.id!=hunt)}
     save();dlg.close();render();
   };
   dlg.open||dlg.showModal();
 }
 function huntForm(id,current){
   if(!dlg.open)dlg.showModal()
-  const rates=[[8192,'1/8192 (gén. 2 à 5)'],[4096,'1/4096 (gén. 6+)'],[2731,'1/2731 (gén. 5, charme chroma)'],[1365,'1/1365 (charme chroma, gén. 6+)'],[683,'1/683 (Masuda, gén. 6+)'],[512,'1/512 (Masuda + charme)']]
-  if(current&&!rates.some(([n])=>n===current.odds))rates.push([current.odds,'1/'+current.odds])
 
-  dlg.innerHTML=`<form><h2>Shasser ${hidden(id,got())?'#'+id:esc(name(id))}</h2><div class="f">${sel('Jeu *','game',GAMES,current?.game,'Choisir')}${placeField(current?.place)}${sel('Méthode','method',METHODS,current?.method||METHODS[0])}<label>Taux<select name="odds">${opts(rates,current?.odds||4096)}</select></label></div><details><summary>Nature et IV à reporter sur la capture</summary><div class="f">${sel('Nature','nature',natures,current?.nature,'—')}${ivFields(current?.ivs)}</div></details><p class="mut">Choisis le taux adapté à ton jeu et à tes bonus. La méthode ne le change pas automatiquement.</p><p class="row"><button class="pri">${current?'Enregistrer':'Démarrer'}</button><button type="button" data-a="close">Annuler</button></p></form>`;
+  dlg.innerHTML=`<form><h2>Shasser ${hidden(id,got())?'#'+id:esc(name(id))}</h2><div class="f">${sel('Jeu *','game',GAMES,current?.game,'Choisir')}${placeField(current?.place)}${sel('Méthode','method',METHODS,current?.method||METHODS[0])}<label>Taux de base (1 sur)<input name="odds" type="number" min="1" max="1000000000" required value="${current?.odds||4096}"></label><label>Rencontres par clic<input name="step" type="number" min="1" max="1000000000" required value="${current?.step||1}"></label></div><details><summary>Nature et IV à reporter sur la capture</summary><div class="f">${sel('Nature','nature',natures,current?.nature,'—')}${ivFields(current?.ivs)}</div></details><p class="mut">Choisis le taux adapté à ton jeu et à tes bonus. La méthode ne le change pas automatiquement.</p><p class="row"><button class="pri">${current?'Enregistrer':'Démarrer'}</button>${current?`<button type="button" class="danger" data-a="delh" data-v="${esc(current.id)}">Abandonner la shasse</button>`:''}<button type="button" data-a="close">Annuler</button></p></form>`;
   dlg.querySelector('form').onsubmit=e=>{
     e.preventDefault();
     const data=new FormData(e.target),d=Object.fromEntries(data);
-    const settings={nature:d.nature,ivs:readIVFields(data),game:d.game,place:d.place.trim(),method:d.method,odds:num(d.odds)};
+    const settings={nature:d.nature,ivs:readIVFields(data),game:d.game,place:d.place.trim(),method:d.method,odds:num(d.odds),step:num(d.step)};
     if(current){Object.assign(current,settings);save();dlg.close();render();return}
-    const h={id:uid(),sp:id,...settings,n:0,step:1,time:0,run:0,phases:0,total:0};
+    const h={id:uid(),sp:id,...settings,n:0,time:0,run:0,phases:0,total:0};
     S.hunts.push(h);active=h.id;tab='hunt';save();dlg.close();render();
   };
 }
 const hunt=id=>S.hunts.find(h=>h.id==id);
-function bump(h,d){h.n=Math.max(0,h.n+d*h.step);active=h.id;save();render()}
+function bump(h,d){
+  const button=document.activeElement
+  const action=button?.dataset.v===h.id?button.dataset.a:''
+  h.n=Math.max(0,h.n+d*h.step);active=h.id;save();render()
+  if(action)document.querySelector(`[data-h="${CSS.escape(h.id)}"] [data-a="${action}"]`)?.focus({preventScroll:true})
+}
 document.addEventListener('click',e=>{
   const card=e.target.closest('[data-h]'),b=e.target.closest('[data-a]');
   if(card&&!b&&!e.target.closest('input')){active=card.dataset.h;render()}
@@ -323,13 +326,10 @@ document.addEventListener('click',e=>{
     render();
     if(dlg.open)openSpecies(capture.sp);
   }
-  else if(a=='inc')bump(h,1);
-  else if(a=='dec')bump(h,-1);
-  else if(a=='timer'){if(h.run){h.time=elapsed(h);h.run=0}else h.run=Date.now();active=h.id;save();render()}
-  else if(a=='editHunt')huntForm(h.sp,h);
-  else if(a=='phase')phase(h);
-  else if(a=='found')catchForm({id:uid(),sp:h.sp,game:h.game,method:h.method,place:h.place,n:h.total+h.n,time:elapsed(h),date:new Date().toLocaleDateString('sv'),nature:h.nature,ivs:h.ivs},h.id);
-  else if(a=='delh'&&confirm('Abandonner cette shasse ?')){S.hunts=S.hunts.filter(x=>x.id!=v);save();render()}
+  else if(['inc','dec','timer','editHunt','phase','found','popHunt'].includes(a))runHuntAction(a,h);
+  else if(a=='delh'&&h&&confirm('Abandonner cette shasse ?')){
+    S.hunts=S.hunts.filter(x=>x.id!==v);save();dlg.close();render();
+  }
   else if(a=='export')exportDex();
   else if(a=='backupLater')setBackupDate('later');
   else if(a=='import'){
@@ -344,8 +344,6 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='dexMode'){S.dexMode=t.value;save();render();return}
   if(t.dataset.f){F[t.dataset.f]=t.value;render()}
-  const h=hunt(t.dataset.step||t.dataset.odds);
-  if(h){h[t.dataset.step?'step':'odds']=num(t.value)||1;save();render()}
 });
 document.addEventListener('input',e=>{if(e.target.id=='q'){F.q=e.target.value;grid()}});
 document.addEventListener('keydown',e=>{
@@ -574,9 +572,9 @@ async function importFile(file){
   proposeShinies(all);
 }
 
-setInterval(()=>S.hunts.forEach(h=>{const el=$('#t'+h.id);if(h.run&&el)el.textContent=dur(elapsed(h))}),1000);
+setInterval(()=>tickHuntClocks(),1000);
 addEventListener('pagehide',save);
-</script><script src="./captures.js?v=stats-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js"></script><script src="./dex.js?v=stats-1"></script><script src="./rivals.js?v=paquets-1"></script><script src="./mobile.js"></script><script>
+</script><script src="./captures.js?v=stats-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js"></script><script src="./hunt-widget.js"></script><script src="./dex.js?v=phases-1"></script><script src="./rivals.js?v=paquets-1"></script><script src="./mobile.js"></script><script>
 if('serviceWorker' in navigator){
   const check=()=>navigator.serviceWorker.ready.then(r=>r.active?.postMessage('check')).catch(()=>{})
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update')document.querySelector('#update').hidden=false})

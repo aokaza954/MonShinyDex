@@ -30,22 +30,29 @@ function record(h,sp,result,total){
  S.journal.unshift({target:h.sp,game:h.game,place:h.place,method:h.method,sp,result,n:h.n,total,date:new Date().toLocaleDateString('fr-FR')})
 }
 function phase(h){
- panel('Fin de phase',`<form>${sel('Pokémon rencontré','sp',SPECIES.map(([i,n])=>[i,n]),h.sp)}
- ${sel('Résultat','result',['Shiny raté','Parasite capturé','Parasite raté'])}
- <p>${h.n} rencontres seront ajoutées au total. Le compteur de phase repartira à zéro.</p><button class="pri">Valider la phase</button></form>`)
- dlg.querySelector('form').onsubmit=e=>{
+ const choices=SPECIES.filter(([id])=>id!==h.sp).map(([id,label])=>[id,hidden(id,got())?'#'+id:label])
+ panel('Terminer la phase '+(h.phases+1),`<form>${sel('Shiny hors cible','sp',choices,'','Choisir un Pokémon')}
+ <label class="row"><input type="checkbox" name="missed">Shiny raté / non capturé</label>
+ <p>${encounterCount(h.n)} rencontres seront conservées dans le cumul. La phase suivante commencera à 0.</p>
+ <div class="row"><button class="pri">Valider la phase</button><button type="button" data-a="close">Annuler</button></div></form>`)
+ const form=dlg.querySelector('form'),species=form.elements.sp,missed=form.elements.missed
+ species.required=true
+ missed.onchange=()=>{species.required=!missed.checked}
+ form.onsubmit=e=>{
   e.preventDefault()
-  const data=new FormData(e.target),sp=Number(data.get('sp')),result=data.get('result')
-  record(h,sp,result)
-  if(result==='Parasite capturé')S.catches.push({id:uid(),sp,game:h.game,method:h.method,place:h.place,date:new Date().toLocaleDateString('sv'),n:0,time:0,notes:`Phase de ${h.n} rencontres comptée avec ${name(h.sp)}`})
+  const sp=Number(species.value)||null
+  const result=missed.checked?'Shiny raté':'Shiny hors cible capturé'
+  const entry={number:h.phases+1,sp,n:h.n,result}
+  h.phaseLog=[...(Array.isArray(h.phaseLog)?h.phaseLog:[]),entry]
+  if(!missed.checked&&sp)S.catches.push({
+   id:uid(),sp,game:h.game,method:h.method,place:h.place,date:new Date().toLocaleDateString('sv'),
+   n:h.n,time:0,notes:`Phase ${entry.number} · shasse de ${name(h.sp)}`
+  })
   h.phases++
   h.total+=h.n
   h.n=0
   save();dlg.close();render()
  }
-}
-function historyView(){
- panel('Journal des shasses',S.journal.map(j=>`<p class="entry">${esc(j.date)} · ${[j.game,j.place,j.method].filter(Boolean).map(esc).join(' · ')} · Cible : ${esc(name(j.target))}<br><b>${esc(name(j.sp))} · ${esc(j.result)}</b> · ${num(j.n)} rencontres</p>`).join('')||'Aucune phase enregistrée.')
 }
 function forms(){
  const rows=[]
@@ -234,7 +241,7 @@ document.addEventListener('click',e=>{
   const card=document.querySelector('[data-capture="'+CSS.escape(c.id)+'"]')
   card?.querySelector('[data-tool="pin"]')?.focus({preventScroll:true})
   card?.scrollIntoView({block:'nearest'})
- }else if(d.tool)({albums,forms,history:historyView,backup,poster})[d.tool]()
+ }else if(d.tool)({albums,forms,backup,poster})[d.tool]()
 })
 function loadScript(src){
  return new Promise((resolve,reject)=>{
