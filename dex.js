@@ -59,26 +59,118 @@ function forms(){
  }
  panel('Formes régionales',`<p>${rows.filter(x=>x.includes('✓')).length} / ${rows.length} formes · Cliquez pour ajouter une capture</p><div class="row">${rows.join('')}</div>`)
 }
+const goalModels={
+ ...Object.fromEntries([1,152,252,387,495,650,722,810,906].map((n,i)=>['Starters '+(i+1)+'G',[n,n+3,n+6]])),
+ 'Oiseaux légendaires':[144,145,146],
+ 'Fauves légendaires':[243,244,245],
+ 'Golems de Hoenn':[377,378,379],
+ 'Trio météo':[382,383,384],
+ 'Gardiens des lacs':[480,481,482],
+ 'Trio de la création':[483,484,487],
+ 'Trio des dragons d’Unys':[643,644,646],
+ 'Dream Team Quest':[]
+}
+function goalMembers(a,owned){
+ const caught=new Map(S.catches.filter(c=>!a.game||c.game===a.game).map(c=>[c.sp,c]))
+ return a.ids.map(id=>({id,c:caught.get(id),mask:hidden(id,owned),label:hidden(id,owned)?'#'+id:name(id)}))
+}
 function albums(){
  const owned=got()
- panel('Collections',`<button id="create">Nouvelle collection</button>`+S.albums.map((a,i)=>{
-  const count=a.ids.filter(id=>owned.has(id)).length
-  return `<div class="entry"><b>${esc(a.title)} · ${count} / ${a.ids.length}</b><progress value="${count}" max="${a.ids.length}"></progress><button data-album="${i}">Voir / modifier</button></div>`
- }).join(''))
+ let complete=0
+ const cards=S.albums.map((a,i)=>{
+  const members=goalMembers(a,owned),count=members.filter(m=>m.c).length
+  const done=count===members.length
+  if(done)complete++
+  return `<article class="goal"><h3>${esc(a.title)}</h3><div class="row"><small class="mut">${esc(a.game||'Tous les jeux')}</small><strong>${done?'✦ Terminé · ':''}${count} / ${members.length}</strong></div>
+  <progress aria-label="Progression" value="${count}" max="${members.length}"></progress>
+  <div class="targets">${members.map(({id,c,mask,label})=>`<button class="${c?'owned':'missing'}" data-member="${id}" data-index="${i}">${mask?'<span>?</span>':img(id,c?.form)}${esc(label)}<small>${c?'✓ Voir':'＋ Shasser'}</small></button>`).join('')}</div>
+  <div class="row"><button data-album="${i}">Modifier</button><button data-png="${i}">Exporter en PNG</button></div></article>`
+ }).join('')
+ panel('Collection et Objectif',`<div class="row"><button class="pri" id="create">+ Nouvel objectif</button><b>${complete} / ${S.albums.length} objectifs terminés</b></div><div class="goals">${cards||'<p>Choisis un trio de starters, une Dream Team Quest ou crée ta propre liste. Tes captures compteront automatiquement.</p>'}</div>`)
+ dlg.scrollTop=0
  $('#create').onclick=()=>editAlbum(S.albums.length)
+ dlg.querySelectorAll('[data-member]').forEach(b=>b.onclick=()=>{
+  const id=+b.dataset.member,a=S.albums[b.dataset.index]
+  if(b.classList.contains('owned'))openSpecies(id)
+  else{
+   huntForm(id)
+   if(a.game)dlg.querySelector('[name=game]').value=a.game
+  }
+  dlg.insertAdjacentHTML('beforeend','<button data-tool="albums">← Mes objectifs</button>')
+ })
+ dlg.querySelectorAll('[data-png]').forEach(b=>b.onclick=async()=>{
+  b.disabled=true;b.textContent='Création…'
+  try{await goalImage(S.albums[b.dataset.png])}
+  catch{alert('Export impossible. Vérifie ta connexion pour charger les sprites puis réessaie.')}
+  finally{b.disabled=false;b.textContent='Exporter en PNG'}
+ })
+}
+async function goalImage(a){
+ const members=goalMembers(a,got()),cols=Math.min(members.length,members.length<=6?3:6)
+ const canvas=document.createElement('canvas'),tile=document.createElement('canvas')
+ canvas.width=Math.max(600,cols*190+30)
+ for(let start=0;start<members.length;start+=60){
+  const page=members.slice(start,start+60)
+  canvas.height=130+Math.ceil(page.length/cols)*200
+  const ctx=canvas.getContext('2d'),mid=canvas.width/2
+  ctx.fillStyle='#101923';ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.textAlign='center';ctx.fillStyle='#62e7f5';ctx.font='bold 30px system-ui'
+  ctx.fillText(a.title,mid,48,canvas.width-50)
+  ctx.fillStyle='#bfd0df';ctx.font='17px system-ui'
+  ctx.fillText(`MonShinyDex · ${a.game||'Tous les jeux'} · ${members.filter(m=>m.c).length} / ${members.length}`,mid,84,canvas.width-32)
+  for(let i=0;i<page.length;i+=cols){
+   const row=page.slice(i,i+cols)
+   const pics=await Promise.all(row.map(async m=>{
+    if(m.mask)return null
+    const pic=new Image()
+    pic.crossOrigin='anonymous';pic.src=sprite(formSprite(m.id,m.c?.form))
+    await pic.decode()
+    return pic
+   }))
+   row.forEach(({c,label,mask},j)=>{
+    let pic=pics[j]
+    if(pic&&!c){
+     const shade=document.createElement('canvas')
+     shade.width=shade.height=96
+     const g=shade.getContext('2d')
+     g.drawImage(pic,0,0,96,96);g.globalCompositeOperation='source-in';g.fillStyle='#101923';g.fillRect(0,0,96,96)
+     pic=shade
+    }
+    posterCard(tile,pic,(c?'✓ ':mask?'? ':'')+label)
+    ctx.drawImage(tile,mid-row.length*95+j*190+3,108+i/cols*200)
+   })
+  }
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve))
+  if(!blob)throw Error()
+  download(blob,'MonShinyDex-objectif-'+(start/60+1)+'.png')
+ }
 }
 function editAlbum(i){
  const a=S.albums[i]||{ids:[],title:''},ids=new Set(a.ids),owned=got()
- panel('Objectif de collection',`${field('Titre','title',a.title)}<div class="row"><input id="search" placeholder="Nom ou numéro"><button id="only">Sélection</button><button class="pri" id="commit"></button>${S.albums[i]?'<button id="remove">Supprimer</button>':''}</div><div class="grid" id="choices"></div>`)
- let only=!!S.albums[i]
+ let team=!!a.team,only=!!S.albums[i]
+ panel('Mon objectif',`<div class="f">${!S.albums[i]?sel('Modèle','model',Object.keys(goalModels),'','Personnalisé'):''}${field('Titre','title',a.title)}${sel('Jeux pris en compte','scope',GAMES,a.game,'Tous les jeux')}</div>
+ <div id="goalEdit" class="row"><input id="search" placeholder="Nom ou numéro"><button id="only"></button><button class="pri" id="commit"></button><button data-tool="albums">Retour</button>${S.albums[i]?'<button class="danger" id="remove">Supprimer</button>':''}</div><div class="grid" id="choices"></div>`)
+ dlg.scrollTop=0
+ const model=dlg.querySelector('[name=model]'),titleInput=dlg.querySelector('[name=title]'),scope=dlg.querySelector('[name=scope]')
+ if(model)model.onchange=()=>{
+  ids.clear()
+  for(const id of goalModels[model.value]||[])ids.add(id)
+  team=model.value==='Dream Team Quest'
+  titleInput.value=model.value
+  only=!!ids.size;$('#search').value='';draw()
+ }
+ scope.onchange=draw
  function draw(){
-  $('#commit').textContent='Enregistrer ('+ids.size+')'
+  const collected=new Set(S.catches.filter(c=>!scope.value||c.game===scope.value).map(c=>c.sp))
+  $('#only').textContent=only?'Toutes les espèces':'Ma sélection'
+  $('#commit').textContent='Enregistrer ('+ids.size+(team?'/6':'')+')'
   $('#only').classList.toggle('on',only)
   const q=$('#search').value.toLowerCase()
-  $('#choices').innerHTML=SPECIES.filter(([id,n])=>(!only||ids.has(id))&&(String(id).includes(q)||(!hidden(id,owned)&&n.toLowerCase().includes(q)))).map(([id,n])=>`<button data-choice="${id}" class="${ids.has(id)?'on':''}">${owned.has(id)?'✓ ':''}${hidden(id,owned)?'#'+id:esc(n)}</button>`).join('')
+  $('#choices').innerHTML=SPECIES.filter(([id,n])=>(!only||ids.has(id))&&(String(id).includes(q)||(!hidden(id,owned)&&n.toLowerCase().includes(q)))).map(([id,n])=>`<button data-choice="${id}" class="${ids.has(id)?'on':''}">${collected.has(id)?'✓ ':''}${hidden(id,owned)?'#'+id:esc(n)}</button>`).join('')
  }
  $('#choices').onclick=e=>{
   const id=Number(e.target.dataset.choice)
+  if(team&&ids.size>=6&&!ids.has(id))return alert('Retire un Pokémon pour le remplacer.')
   if(id){ids.has(id)?ids.delete(id):ids.add(id);draw()}
  }
  $('#only').onclick=()=>{only=!only;draw()}
@@ -86,7 +178,8 @@ function editAlbum(i){
  $('#commit').onclick=()=>{
   const title=dlg.querySelector('[name=title]').value.trim()
   if(!title||!ids.size)return alert('Choisis un titre et au moins une espèce.')
-  S.albums[i]={title,ids:[...ids]};save();albums()
+  if(team&&ids.size!==6)return alert('Choisis six Pokémon pour ta Dream Team Quest.')
+  S.albums[i]={title,ids:[...ids],game:scope.value,team};save();albums()
  }
  if($('#remove'))$('#remove').onclick=()=>{if(confirm('Supprimer cet objectif ?')){S.albums.splice(i,1);save();albums()}}
  draw()
