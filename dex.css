@@ -269,3 +269,14 @@ td:last-child{color:var(--cyan);font-weight:bold}
  .capture-portrait .capture-ball{width:22px}
  .capture-actions button{flex:1 1 auto}
 }
+
+.rival-capture-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rival-capture-column{min-width:0}
+.rival-capture-column>h3{margin:0 0 8px;overflow-wrap:anywhere}
+.rival-capture-column .capture-sheet{margin-top:8px}
+.rival-capture-column .capture-overview{grid-template-columns:1fr;gap:4px}
+.rival-capture-column .capture-portrait{width:96px;min-height:84px;padding:6px}
+.rival-capture-column .capture-ball{width:22px}
+@media(max-width:600px){
+ .rival-capture-columns{grid-template-columns:1fr}
+}

@@ -29,13 +29,13 @@ function captureBars(values,labels,limit,title){
  return `<section class="capture-stat-block"><h4>${title}</h4>${score?`<p class="mut">${score}</p>`:''}
  ${known.map(([label,value])=>`<div class="capture-stat${value===limit?' capture-perfect':''}"><span>${esc(label)}</span><strong>${value} / ${limit}</strong><progress value="${value}" max="${limit}" aria-label="${esc(label)}"></progress></div>`).join('')}</section>`
 }
-function captureCard(c,index,canEvolve){
+function captureCard(c,index,canEvolve,{readOnly=false}={}){
  const title=c.nick||name(c.sp)
  const imported=String(c.notes||'').trim()==='Importé depuis une sauvegarde'
  const source=c.huntSummary?`Shasse · Phase ${num(c.huntSummary.number)}`:imported||c.sig?'Import sauvegarde':''
  const date=/^\d{4}-\d{2}-\d{2}$/.test(c.date||'')?c.date.split('-').reverse().join('/'):c.date
  const overview=capturePairs([
-  ['Jeu',c.game],['Poké Ball',c.ball],['Méthode',c.method],['Date',date],['Rencontres',c.n>0?encounterCount(c.n):'']
+  ['Jeu',c.game],['Poké Ball',c.ball],['Méthode',c.method],['Date',date],['Rencontres',c.n>0?(c.approx?'≈ ':'')+encounterCount(c.n):'']
  ].filter(([,value])=>value))
  const rows=[
   ['Espèce',c.nick?name(c.sp):''],['Forme',c.form],['Sexe',c.sex==='M'?'Mâle':c.sex==='F'?'Femelle':c.sex],
@@ -50,7 +50,7 @@ function captureCard(c,index,canEvolve){
  <div class="capture-overview"><div class="capture-portrait">${img(c.sp,c.form)}${captureBall(c.ball)}</div>${overview}</div>
  ${details?`<details class="capture-details"><summary>Détails de la capture</summary><div>${details}</div></details>`:''}
  ${huntSummaryDetails(c.huntSummary)}
- <div class="row capture-actions"><button data-a="edit" data-v="${esc(c.id)}">Modifier</button>
+ ${readOnly?'':`<div class="row capture-actions"><button data-a="edit" data-v="${esc(c.id)}">Modifier</button>
  ${canEvolve?`<button data-a="evolve" data-v="${esc(c.id)}">Faire évoluer</button>`:''}
- <button class="danger" data-a="delc" data-v="${esc(c.id)}">Supprimer</button></div></article>`
+ <button class="danger" data-a="delc" data-v="${esc(c.id)}">Supprimer</button></div>`}</article>`
 }

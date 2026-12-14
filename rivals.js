@@ -283,9 +283,19 @@ function drawDuo(duel){
  },[duel.id,duo.filter,duo.q,duo.gen].join('|'),'<p class="mut">Aucun Pokémon pour ces filtres.</p>')
 }
 function duoDetail(duel,id){
- const r=duoData(duel).find(x=>x.id===id),secret=hidden(id,got())
- const column=(title,rows)=>`<section><h4>${esc(title)}</h4>${rows.length?rows.map(s=>`<p><b>${s.n?(s.approx?'≈ ':'')+esc(s.n.toLocaleString('fr-FR'))+' rencontres':'Compteur inconnu'}</b><br>${[s.game,s.method,s.date].filter(Boolean).map(esc).join(' · ')}</p>`).join(''):'<p class="mut">Aucune capture</p>'}</section>`
- panel(secret?'#'+id:r.label,`<div class="duo-columns">${column(profile.name,r.me)}${column(duel.name,r.rival)}</div>`)
+ const r=duoData(duel).find(row=>row.id===id)
+ if(!r)return
+ if(hidden(id,got())){
+  panel('#'+id,'<p class="mut">Fiche masquée par le mode No spoil.</p>')
+  return
+ }
+ const local=S.catches.filter(capture=>capture.sp===id)
+ const fromScore=score=>({sp:id,game:score.game,method:score.method,date:score.date,n:score.n,approx:score.approx})
+ const column=(title,rows,empty)=>`<section class="rival-capture-column"><h3>${esc(title)}</h3>
+ ${rows.length?rows.map((capture,index)=>captureCard(capture,index,false,{readOnly:true})).join(''):`<p class="mut">${empty}</p>`}</section>`
+ panel(r.label,`<p class="mut capture-meta">#${String(id).padStart(3,'0')}</p><div class="rival-capture-columns">
+ ${column(profile.name,local.length?local:r.me.map(fromScore),'Aucune capture enregistrée')}
+ ${column(duel.name,r.rival.map(fromScore),'Aucune capture partagée')}</div>`)
 }
 function mountDuo(){
  const accepted=profile.duels.filter(d=>d.accepted),box=$('#duo')
