@@ -97,12 +97,96 @@ function compare(left,right,names){
  $('#rSearch').oninput=draw
  draw()
 }
-async function request(path,data){
+const rivalSessionKey='monshinydex.rival.session'
+let refreshToken='',expiresAt=0,rememberId='',renewing=null,authGeneration=0
+function storedRivalSession(){
+ try{return JSON.parse(localStorage.getItem(rivalSessionKey)||'null')}catch{return null}
+}
+function persistRivalSession(){
+ if(!rememberId||!refreshToken)return
+ try{localStorage.setItem(rivalSessionKey,JSON.stringify({id:rememberId,session,refreshToken,expiresAt}))}
+ catch{rememberId='';alert('Ce navigateur ne permet pas de mémoriser la connexion.')}
+}
+function clearRivalSession(){
+ authGeneration++
+ session='';refreshToken='';expiresAt=0;rememberId='';profile={}
+ try{localStorage.removeItem(rivalSessionKey)}catch{}
+}
+function acceptRivalSession(result,remember){
+ authGeneration++
+ session=result.access_token
+ refreshToken=result.refresh_token||''
+ expiresAt=Date.now()+1000*(Number(result.expires_in)||3600)
+ rememberId=remember&&refreshToken?crypto.randomUUID():''
+ if(rememberId)persistRivalSession()
+ else try{localStorage.removeItem(rivalSessionKey)}catch{}
+}
+async function renewRivalSession(force=false){
+ if(!refreshToken||(!force&&Date.now()+60000<expiresAt))return
+ if(renewing)return renewing
+ const generation=authGeneration
+ const renew=async()=>{
+  if(generation!==authGeneration)return
+  const cached=rememberId&&storedRivalSession()
+  if(cached?.id===rememberId&&cached.refreshToken!==refreshToken){
+   session=cached.session;refreshToken=cached.refreshToken;expiresAt=cached.expiresAt
+   if(Date.now()+60000<expiresAt)return
+  }
+  if(rememberId&&cached?.id!==rememberId){clearRivalMemory();throw Error('La session a été fermée sur cet appareil.')}
+  const response=await fetch(server+'/auth/v1/token?grant_type=refresh_token',{
+   method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refreshToken})
+  })
+  if(generation!==authGeneration)return
+  if(!response.ok){
+   if([400,401,403].includes(response.status)){
+    clearRivalSession()
+    if(tab==='rivals')home()
+    throw Error('Ta session a expiré. Reconnecte-toi à Rivalités.')
+   }
+   throw Error('Impossible de renouveler la connexion pour le moment.')
+  }
+  const result=await response.json()
+  if(generation!==authGeneration)return
+  session=result.access_token;refreshToken=result.refresh_token||refreshToken
+  expiresAt=Date.now()+1000*(Number(result.expires_in)||3600)
+  persistRivalSession()
+ }
+ renewing=(rememberId&&navigator.locks?navigator.locks.request(rivalSessionKey,renew):renew()).finally(()=>{renewing=null})
+ return renewing
+}
+function clearRivalMemory(){
+ authGeneration++
+ session='';refreshToken='';expiresAt=0;rememberId='';profile={}
+}
+async function restoreRivalSession(){
+ if(!session){
+  const stored=storedRivalSession()
+  if(!stored?.session||!stored.refreshToken||!stored.id)return
+  session=stored.session;refreshToken=stored.refreshToken;expiresAt=stored.expiresAt;rememberId=stored.id
+ }
+ await refresh()
+}
+window.addEventListener('storage',event=>{
+ if(event.key!==rivalSessionKey||!rememberId)return
+ const stored=storedRivalSession()
+ if(stored?.id!==rememberId){
+  clearRivalMemory()
+  if(tab==='rivals')home()
+ }
+})
+
+async function request(path,data,retry=true){
+ if(path.startsWith('/rest/')&&session)await renewRivalSession()
+
  const headers={apikey:key,'Content-Type':'application/json'}
  if(session)headers.Authorization='Bearer '+session
  const response=await fetch(server+path,{method:'POST',headers,body:JSON.stringify(data)})
  const result=await response.json()
- if(response.status===401){session='';profile={};home()}
+ if(response.status===401&&path.startsWith('/rest/')){
+  if(retry&&refreshToken){await renewRivalSession(true);return request(path,data,false)}
+  clearRivalSession()
+  if(tab==='rivals')home()
+ }
  if(result.code==='PGRST202')throw Error('La base Rivalités est en attente de configuration.')
  if(result.error_code==='email_not_confirmed')throw Error('Adresse à confirmer. Clique sur « Renvoyer le mail de confirmation ».')
  if(response.status===429)throw Error('Trop de demandes. Patiente avant de réessayer.')
@@ -189,7 +273,7 @@ async function googleLogin(container){
      provider:'google',id_token:credential,nonce
     })
     if(!result.access_token)throw Error('Connexion Google impossible.')
-    session=result.access_token
+    acceptRivalSession(result,$('#rememberRivals')?.checked)
     await refresh()
    }finally{
     if(container.isConnected)home()
@@ -392,7 +476,7 @@ function duelCard(duel){
 function home(){
  let body='<p class="mut">Invitations en attente de configuration Supabase.</p>'
  if(server&&key){
-  if(!session)body='<div id="googleLogin"></div><form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button> <button type="button" id="resend">Renvoyer le mail de confirmation</button></form>'
+  if(!session)body='<label class="row"><input type="checkbox" id="rememberRivals">Rester connecté sur cet appareil</label><div id="googleLogin"></div><form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button> <button type="button" id="resend">Renvoyer le mail de confirmation</button></form>'
   else if(!profile.code)body='<form id="profile"><label>Pseudo<input name="nickname" required maxlength="28"></label><button>Créer mon profil</button></form>'
   else body=`<section class="rival-card" id="raceBattle"></section><div id="duo"></div>
   <div class="row rival-heading"><strong>Mes rivalités</strong><button type="button" id="reload">Actualiser</button></div>
@@ -432,7 +516,7 @@ function home(){
   run(async()=>{
    const result=await request('/auth/v1/'+(signup?'signup'+redirect:'token?grant_type=password'),credentials)
    if(!result.access_token)return alert('Vérifie ton e-mail, puis connecte-toi.')
-   session=result.access_token
+   acceptRivalSession(result,$('#rememberRivals')?.checked)
    await refresh()
   })
  }
@@ -440,7 +524,12 @@ function home(){
   const form=$('#'+id)
   if(form)form.onsubmit=e=>{e.preventDefault();run(()=>refresh(id,form.elements[0].value))}
  }
- if($('#leave'))$('#leave').onclick=()=>{if(!busy){session='';profile={};shareNote='';clearTimeout(shareTimer);home()}}
+ if($('#leave'))$('#leave').onclick=()=>{
+  if(busy)return
+  const token=session
+  clearRivalSession();shareNote='';clearTimeout(shareTimer);home()
+  if(token)fetch(server+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token}}).catch(()=>{})
+ }
  if($('#reload'))$('#reload').onclick=()=>run(()=>refresh())
  document.querySelectorAll('#rivals [data-duel] button').forEach(button=>button.onclick=()=>{
   const id=button.closest('[data-duel]').dataset.duel
@@ -526,7 +615,7 @@ setInterval(()=>{
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-rivals]')){
   tab='rivals';render();window.scrollTo(0,0)
-  if(session)run(()=>refresh())
+  if(session||storedRivalSession())run(restoreRivalSession)
  }
 })
 if(incoming!==null&&!validLink(incoming))alert('Lien d’invitation invalide.')
@@ -539,5 +628,5 @@ if(callback.has('access_token')||callback.has('error_code')){
   ? 'Lien invalide ou expiré. Essaie de te connecter ou demande un nouveau mail.'
   : 'Retour de confirmation. Connecte-toi pour accéder à Rivalités.'
  $('#rivals').prepend(notice)
-}else if(pending)home()
+}else if(pending){home();if(storedRivalSession())run(restoreRivalSession)}
 })()
