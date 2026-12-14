@@ -64,9 +64,10 @@ function openHuntWindow(h){
   runHuntAction(action,hunt(h.id))
  }
  doc.onkeydown=e=>{
-  if(e.ctrlKey||e.metaKey||dlg.open||e.target.closest('button,input,select,textarea'))return
+  if(dlg.open)return
   const current=hunt(h.id)
-  if(current&&[' ','+','-'].includes(e.key)){e.preventDefault();bump(current,e.key==='-'?-1:1)}
+  const direction=huntKeyDirection(e,current)
+  if(direction){e.preventDefault();bump(current,direction)}
  }
  huntWindows.set(h.id,popup)
  syncHuntWindows()
@@ -102,3 +103,87 @@ window.addEventListener('pagehide',()=>{
  for(const popup of huntWindows.values())if(!popup.closed)popup.close()
  huntWindows.clear()
 })
+
+function huntKeyLabel(key){
+ return key===' '?'Espace':({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'}[key]||key)
+}
+function huntKey(event){
+ return event.key.length===1?event.key.toLocaleLowerCase('fr'):event.key
+}
+function huntKeyDirection(event,h){
+ if(!h||event.defaultPrevented||event.repeat||event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return 0
+ if(event.target.closest?.('input,select,textarea,[contenteditable="true"]'))return 0
+ const key=huntKey(event)
+ if((key===' '||key==='Enter')&&event.target.closest?.('button,summary,a'))return 0
+ if(h.keys?.inc?key===h.keys.inc:key===' '||key==='+')return 1
+ return (h.keys?.dec?key===h.keys.dec:key==='-')?-1:0
+}
+function bindHuntKeys(form,keys){
+ const selected={...keys}
+ let listening=''
+ const status=form.querySelector('#keyStatus')
+ const buttons=form.querySelectorAll('[data-bind]')
+ function draw(){
+  for(const button of buttons){
+   const action=button.dataset.bind
+   const fallback=action==='inc'?'Espace ou +':'−'
+   button.textContent=(action==='inc'?'Ajouter · ':'Retirer · ')+(listening===action?'Appuie sur une touche':huntKeyLabel(selected[action])||fallback)
+   button.setAttribute('aria-pressed',String(listening===action))
+  }
+ }
+ for(const button of buttons)button.onclick=()=>{
+  listening=listening===button.dataset.bind?'':button.dataset.bind
+  status.textContent=''
+  draw()
+ }
+ form.querySelector('#resetHuntKeys').onclick=()=>{
+  delete selected.inc;delete selected.dec;listening='';status.textContent='Touches par défaut rétablies.';draw()
+ }
+ form.addEventListener('focusout',e=>{
+  if(listening&&e.target.dataset.bind===listening){listening='';draw()}
+ })
+ form.addEventListener('keydown',e=>{
+  if(!listening||e.key==='Tab')return
+  e.preventDefault()
+  const key=huntKey(e)
+  if(key==='Escape'){listening='';draw();return}
+  if(e.ctrlKey||e.altKey||e.metaKey||!(/^[^\s]$/u.test(key)||key===' '||/^(Arrow(Up|Down|Left|Right)|F([1-9]|1[0-2])|Home|End|PageUp|PageDown|Insert|Delete|Backspace|Enter)$/.test(key))){
+   status.textContent='Cette touche ne peut pas être utilisée seule comme raccourci.'
+   return
+  }
+  const other=listening==='inc'?'dec':'inc'
+  const otherKeys=selected[other]?[selected[other]]:other==='inc'?[' ','+']:['-']
+  if(otherKeys.includes(key)){status.textContent='Cette touche est déjà utilisée pour l’autre action.';return}
+  selected[listening]=key
+  listening='';status.textContent='Touche choisie.';draw()
+ })
+ draw()
+ return selected
+}
+
+let huntJournalOpen=false
+function renderHuntJournal(){
+ const results=['Cible capturée','Shiny hors cible capturé','Parasite capturé','Shiny raté','Parasite raté']
+ const rows=S.journal.filter(entry=>results.includes(entry.result)).slice(0,5)
+ // Les anciens récapitulatifs n'ont pas d'horodatage par phase.
+ const earlier=[...S.hunts.map(h=>({game:h.game,phases:h.phaseLog})),
+  ...S.catches.map(c=>({game:c.game,phases:c.huntSummary?.phases}))]
+ if(rows.length<5){
+  const legacy=earlier.flatMap(item=>Array.isArray(item.phases)?item.phases.filter(entry=>
+   entry&&!entry.journaled&&entry.result!=='Cible capturée'&&results.includes(entry.result)
+  ).map(entry=>({...entry,game:item.game})).reverse():[])
+  rows.push(...legacy.slice(0,5-rows.length))
+ }
+ const owned=got()
+ return `<details class="hunt-journal" ${huntJournalOpen?'open':''}><summary>Journal</summary>
+ <div class="hunt-journal-list">${rows.map(entry=>{
+  const missed=entry.result.endsWith('raté')
+  const known=BY.has(entry.sp)&&!hidden(entry.sp,owned)
+  const label=known?name(entry.sp):'?'
+  const capture=entry.captureId?S.catches.find(c=>c.id===entry.captureId):null
+  const nickname=known?(capture?capture.nick:entry.nick)||label:label
+  return `<div class="hunt-journal-row" aria-label="${missed?'Shiny raté':'Shiny capturé'}">${known?img(entry.sp):'<span class="hunt-journal-placeholder">?</span>'}
+   <div>${missed?'':`<strong>${esc(nickname)}</strong><small>${esc(entry.game)}</small>`}
+   <span>${encounterCount(entry.n)} rencontres</span></div></div>`
+ }).join('')||'<p class="mut">Aucune phase enregistrée.</p>'}</div></details>`
+}

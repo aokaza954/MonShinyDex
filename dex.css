@@ -225,3 +225,18 @@ td:last-child{color:var(--cyan);font-weight:bold}
 .hunt-summary summary{cursor:pointer}
 .hunt-popup{padding:10px}
 .compact-hint{text-align:center}
+
+.hunt-count-setting{margin:12px 0}
+.hunt-count-setting input{width:min(100%,260px)}
+.hunt-key-settings{margin-top:12px}
+#keyStatus:empty{display:none}
+.hunt-journal{position:fixed;right:clamp(12px,3vw,54px);bottom:max(12px,env(safe-area-inset-bottom));z-index:3}
+.hunt-journal>summary{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 18px;font-weight:700}
+.hunt-journal-list{position:absolute;bottom:calc(100% + 6px);right:0;width:min(330px,calc(100vw - 24px));max-height:55dvh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;box-shadow:0 12px 30px #0007}
+.hunt-journal-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.hunt-journal-row:last-child{border-bottom:0}
+.hunt-journal-row img,.hunt-journal-placeholder{width:48px;height:48px;flex-shrink:0;object-fit:contain;image-rendering:pixelated}
+.hunt-journal-placeholder{display:grid;place-items:center}
+.hunt-journal-row div>*{display:block}
+.hunt-journal-row small{color:var(--mut)}
+#main:has(.hunt-journal){padding-bottom:72px}

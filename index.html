@@ -33,7 +33,7 @@ form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));ga
 .gen-options input{min-height:0;accent-color:var(--cyan)}
 .card.pinned-card{border-color:var(--gold);scroll-margin-top:80px}
 .pin-badge{color:var(--gold);font-size:12px;font-weight:650;margin-bottom:4px}
-</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=phases-1"></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=touches-1"></head><body>
 <div id="update" hidden role="status">Nouvelle version disponible <button class="pri" id="reloadApp">Recharger</button></div>
 <header><h1><em>✦</em> Mon<span>Shiny</span>Dex</h1><button id="more" aria-controls="nav">☰ Menu</button><nav id="nav"></nav><button id="installApp">Installer MonShinyDex</button></header>
 <section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle shasse</button></div></div><div id="prog"></div>
@@ -230,7 +230,10 @@ function render(){
     m.innerHTML=warn+'<section id="rivals"></section>';
     window.renderRivals?.();
   }else if(tab=='hunt'){
-    m.innerHTML=warn+(S.hunts.length?`<p class="mut">Raccourcis · Espace ou + pour ajouter, − pour retirer.</p><div class="cards hunt-cards">${S.hunts.map(h=>huntCard(h)).join('')}</div>`:'<p class="mut">Aucune shasse en cours. Utilise « Nouvelle shasse » pour en démarrer une.</p>');
+    m.innerHTML=warn+(S.hunts.length?`<p class="mut">Raccourcis configurables dans les paramètres de la shasse active.</p><div class="cards hunt-cards">${S.hunts.map(h=>huntCard(h)).join('')}</div>`:'<p class="mut">Aucune shasse en cours. Utilise « Nouvelle shasse » pour en démarrer une.</p>');
+    m.insertAdjacentHTML('beforeend',renderHuntJournal());
+    const journal=m.querySelector('.hunt-journal');
+    journal.ontoggle=()=>{if(journal.isConnected)huntJournalOpen=journal.open};
   }else{
     m.innerHTML=warn+renderCollectionStats();
   }
@@ -278,7 +281,7 @@ function catchForm(c,hunt){
     d.leafCrown=data.has('leafCrown');
     const rec={...c,...d,ivs,n:num(d.n),time:c.time&&Math.round(c.time/60)==min?c.time:min*60};
     S.catches=S.catches.filter(x=>x.id!=c.id).concat(rec);
-    if(hunt){record({...S.hunts.find(x=>x.id===hunt),place:rec.place,game:rec.game,method:rec.method},c.sp,'Cible capturée',rec.huntSummary.total);S.hunts=S.hunts.filter(x=>x.id!=hunt)}
+    if(hunt){record({...S.hunts.find(x=>x.id===hunt),place:rec.place,game:rec.game,method:rec.method},c.sp,'Cible capturée',rec.huntSummary.total,rec.nick,rec.id);S.hunts=S.hunts.filter(x=>x.id!=hunt)}
     save();dlg.close();render();
   };
   dlg.open||dlg.showModal();
@@ -286,12 +289,13 @@ function catchForm(c,hunt){
 function huntForm(id,current){
   if(!dlg.open)dlg.showModal()
 
-  dlg.innerHTML=`<form><h2>Shasser ${hidden(id,got())?'#'+id:esc(name(id))}</h2><div class="f">${sel('Jeu *','game',GAMES,current?.game,'Choisir')}${placeField(current?.place)}${sel('Méthode','method',METHODS,current?.method||METHODS[0])}<label>Taux de base (1 sur)<input name="odds" type="number" min="1" max="1000000000" required value="${current?.odds||4096}"></label><label>Rencontres par clic<input name="step" type="number" min="1" max="1000000000" required value="${current?.step||1}"></label></div><details><summary>Nature et IV à reporter sur la capture</summary><div class="f">${sel('Nature','nature',natures,current?.nature,'—')}${ivFields(current?.ivs)}</div></details><p class="mut">Choisis le taux adapté à ton jeu et à tes bonus. La méthode ne le change pas automatiquement.</p><p class="row"><button class="pri">${current?'Enregistrer':'Démarrer'}</button>${current?`<button type="button" class="danger" data-a="delh" data-v="${esc(current.id)}">Abandonner la shasse</button>`:''}<button type="button" data-a="close">Annuler</button></p></form>`;
-  dlg.querySelector('form').onsubmit=e=>{
+  dlg.innerHTML=`<form><h2>Shasser ${hidden(id,got())?'#'+id:esc(name(id))}</h2><div class="f">${sel('Jeu *','game',GAMES,current?.game,'Choisir')}${placeField(current?.place)}${sel('Méthode','method',METHODS,current?.method||METHODS[0])}<label>Taux de base (1 sur)<input name="odds" type="number" min="1" max="1000000000" required value="${current?.odds||4096}"></label><label>Rencontres par clic<input name="step" type="number" min="1" max="1000000000" required value="${current?.step||1}"></label></div>${current?`<label class="hunt-count-setting">Total des rencontres<input name="encounters" type="number" min="${current.total}" max="${Number.MAX_SAFE_INTEGER}" required value="${current.total+current.n}"><small class="mut">La correction s’applique à la phase active. Phases clôturées · ${encounterCount(current.total)} rencontres.</small></label>`:''}<div class="row hunt-key-settings"><button type="button" data-bind="inc"></button><button type="button" data-bind="dec"></button><button type="button" id="resetHuntKeys">Touches par défaut</button></div><p id="keyStatus" class="mut" role="status"></p><details><summary>Nature et IV à reporter sur la capture</summary><div class="f">${sel('Nature','nature',natures,current?.nature,'—')}${ivFields(current?.ivs)}</div></details><p class="mut">Choisis le taux adapté à ton jeu et à tes bonus. La méthode ne le change pas automatiquement.</p><p class="row"><button class="pri">${current?'Enregistrer':'Démarrer'}</button>${current?`<button type="button" class="danger" data-a="delh" data-v="${esc(current.id)}">Abandonner la shasse</button>`:''}<button type="button" data-a="close">Annuler</button></p></form>`;
+  const form=dlg.querySelector('form'),keys=bindHuntKeys(form,current?.keys);
+  form.onsubmit=e=>{
     e.preventDefault();
     const data=new FormData(e.target),d=Object.fromEntries(data);
-    const settings={nature:d.nature,ivs:readIVFields(data),game:d.game,place:d.place.trim(),method:d.method,odds:num(d.odds),step:num(d.step)};
-    if(current){Object.assign(current,settings);save();dlg.close();render();return}
+    const settings={keys,nature:d.nature,ivs:readIVFields(data),game:d.game,place:d.place.trim(),method:d.method,odds:num(d.odds),step:num(d.step)};
+    if(current){Object.assign(current,settings,{n:Number(d.encounters)-current.total});active=current.id;save();dlg.close();render();return}
     const h={id:uid(),sp:id,...settings,n:0,time:0,run:0,phases:0,total:0};
     S.hunts.push(h);active=h.id;tab='hunt';save();dlg.close();render();
   };
@@ -347,9 +351,10 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id=='q'){F.q=e.target.value;grid()}});
 document.addEventListener('keydown',e=>{
-  if(tab!='hunt'||dlg.open||e.ctrlKey||e.metaKey||/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName))return;
-  const h=hunt(active)||S.hunts[0];if(!h)return;
-  if(e.key==' '||e.key=='+'){e.preventDefault();bump(h,1)}else if(e.key=='-')bump(h,-1);
+  if(tab!=='hunt'||dlg.open)return
+  const h=hunt(active)||S.hunts[0]
+  const direction=huntKeyDirection(e,h)
+  if(direction){e.preventDefault();bump(h,direction)}
 });
 /* ---- Lecture des sauvegardes (rien n'est envoyé, tout reste dans le navigateur) ---- */
 const HOENN=[252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,290,291,292,276,277,285,286,327,278,279,283,284,320,321,300,301,352,343,344,299,324,302,339,340,370,341,342,349,350,318,319,328,329,330,296,297,309,310,322,323,363,364,365,331,332,361,362,337,338,298,325,326,311,312,303,307,308,333,334,360,355,356,315,287,288,289,316,317,357,293,294,295,366,367,368,359,353,354,336,335,369,304,305,306,351,313,314,345,346,347,348,280,281,282,371,372,373,374,375,376,377,378,379,382,383,384,380,381,385,386,358];
@@ -574,7 +579,7 @@ async function importFile(file){
 
 setInterval(()=>tickHuntClocks(),1000);
 addEventListener('pagehide',save);
-</script><script src="./captures.js?v=stats-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js"></script><script src="./hunt-widget.js"></script><script src="./dex.js?v=phases-1"></script><script src="./rivals.js?v=paquets-1"></script><script src="./mobile.js"></script><script>
+</script><script src="./captures.js?v=stats-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js"></script><script src="./hunt-widget.js?v=touches-1"></script><script src="./dex.js?v=touches-1"></script><script src="./rivals.js?v=paquets-1"></script><script src="./mobile.js"></script><script>
 if('serviceWorker' in navigator){
   const check=()=>navigator.serviceWorker.ready.then(r=>r.active?.postMessage('check')).catch(()=>{})
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update')document.querySelector('#update').hidden=false})

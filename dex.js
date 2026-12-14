@@ -26,26 +26,30 @@ function panel(title,body){
  dlg.innerHTML=`<div class="row heading"><h2>${esc(title)}</h2><button data-a="close">Fermer</button></div>${body}`
  if(!dlg.open)dlg.showModal()
 }
-function record(h,sp,result,total){
- S.journal.unshift({target:h.sp,game:h.game,place:h.place,method:h.method,sp,result,n:h.n,total,date:new Date().toLocaleDateString('fr-FR')})
+function record(h,sp,result,total,nick,captureId){
+ S.journal.unshift({target:h.sp,game:h.game,place:h.place,method:h.method,sp,result,n:h.n,total,nick,captureId,date:new Date().toLocaleDateString('fr-FR')})
 }
 function phase(h){
  const choices=SPECIES.filter(([id])=>id!==h.sp).map(([id,label])=>[id,hidden(id,got())?'#'+id:label])
  panel('Terminer la phase '+(h.phases+1),`<form>${sel('Shiny hors cible','sp',choices,'','Choisir un Pokémon')}
  <label class="row"><input type="checkbox" name="missed">Shiny raté / non capturé</label>
+ ${field('Surnom (facultatif)','nick','')}
  <p>${encounterCount(h.n)} rencontres seront conservées dans le cumul. La phase suivante commencera à 0.</p>
  <div class="row"><button class="pri">Valider la phase</button><button type="button" data-a="close">Annuler</button></div></form>`)
  const form=dlg.querySelector('form'),species=form.elements.sp,missed=form.elements.missed
  species.required=true
- missed.onchange=()=>{species.required=!missed.checked}
+ missed.onchange=()=>{species.required=!missed.checked;form.elements.nick.disabled=missed.checked}
  form.onsubmit=e=>{
   e.preventDefault()
   const sp=Number(species.value)||null
   const result=missed.checked?'Shiny raté':'Shiny hors cible capturé'
-  const entry={number:h.phases+1,sp,n:h.n,result}
+  const nick=missed.checked?'':form.elements.nick.value.trim()
+  const captureId=missed.checked?undefined:uid()
+  const entry={number:h.phases+1,sp,n:h.n,result,nick,journaled:true}
+  record(h,sp,result,undefined,nick,captureId)
   h.phaseLog=[...(Array.isArray(h.phaseLog)?h.phaseLog:[]),entry]
   if(!missed.checked&&sp)S.catches.push({
-   id:uid(),sp,game:h.game,method:h.method,place:h.place,date:new Date().toLocaleDateString('sv'),
+   id:captureId,sp,nick,game:h.game,method:h.method,place:h.place,date:new Date().toLocaleDateString('sv'),
    n:h.n,time:0,notes:`Phase ${entry.number} · shasse de ${name(h.sp)}`
   })
   h.phases++
@@ -200,7 +204,7 @@ function snapshot(){
 }
 function restore(raw){
  const next=clean(raw)
- if(next.catches.length!==raw.catches.length||next.hunts.length!==raw.hunts.length||next.albums.some(a=>!Array.isArray(a.ids)||a.ids.some(id=>!BY.has(id)))||next.journal.some(j=>!BY.has(j.sp)||!BY.has(j.target)))throw Error('Données invalides')
+ if(next.catches.length!==raw.catches.length||next.hunts.length!==raw.hunts.length||next.albums.some(a=>!Array.isArray(a.ids)||a.ids.some(id=>!BY.has(id)))||next.journal.some(j=>(!BY.has(j.sp)&&!(j.sp===null&&j.result==='Shiny raté'))||!BY.has(j.target)))throw Error('Données invalides')
  const summary=d=>`${d.catches.length} captures, ${d.hunts.length} shasses, ${d.albums.length} collections`
  if(!confirm(`Sur cet appareil : ${summary(S)}\nSauvegarde : ${summary(next)}\nRemplacer les données locales ?`))return
  const previous=broken?localStorage.getItem(KEY):JSON.stringify(snapshot())
