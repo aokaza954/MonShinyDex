@@ -476,7 +476,7 @@ function duelCard(duel){
 function home(){
  let body='<p class="mut">Invitations en attente de configuration Supabase.</p>'
  if(server&&key){
-  if(!session)body='<label class="row"><input type="checkbox" id="rememberRivals">Rester connecté sur cet appareil</label><div id="googleLogin"></div><form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button> <button type="button" id="resend">Renvoyer le mail de confirmation</button></form>'
+  if(!session)body='<label class="inline-check"><input type="checkbox" id="rememberRivals">Rester connecté sur cet appareil</label><div id="googleLogin"></div><form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button> <button type="button" id="resend">Renvoyer le mail de confirmation</button></form>'
   else if(!profile.code)body='<form id="profile"><label>Pseudo<input name="nickname" required maxlength="28"></label><button>Créer mon profil</button></form>'
   else body=`<section class="rival-card" id="raceBattle"></section><div id="duo"></div>
   <div class="row rival-heading"><strong>Mes rivalités</strong><button type="button" id="reload">Actualiser</button></div>

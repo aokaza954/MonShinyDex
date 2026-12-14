@@ -1,13 +1,14 @@
 const huntWindows=new Map()
 const encounterCount=n=>statNumber.format(num(n))
-function huntCard(h,compact=false){
+function huntCard(h,compact=false,focus=false){
  const target=hidden(h.sp,got())?'#'+h.sp:name(h.sp)
  const attrs=action=>`data-a="${action}" data-v="${esc(h.id)}"`
  return `<article class="card hunt-widget${active===h.id?' hunt-selected':''}" data-h="${esc(h.id)}">
  <div class="hunt-header"><div class="hunt-target">${hidden(h.sp,got())?'':img(h.sp)}<div><h3>${esc(target)}</h3>${h.raceId?`<small class="mut">${h.raceClosed?'Race Battle terminée':'Race Battle'}</small><br>`:''}<span class="mut">${[h.game,h.method,h.place].filter(Boolean).map(esc).join(' · ')}</span></div></div>
- <div class="row"><button ${attrs('editHunt')} aria-label="Paramètres de la shasse" title="Paramètres">⚙</button>${compact?'':`<button ${attrs('popHunt')} aria-label="Ouvrir en fenêtre compacte" title="Fenêtre compacte">↗</button>`}</div></div>
+ <div class="row"><button ${attrs('editHunt')} aria-label="Paramètres de la shasse" title="Paramètres">⚙</button>${compact?'':`<button class="hunt-mobile-entry" ${attrs('mobileHunt')}>Mode Shasse</button><button ${attrs('popHunt')} aria-label="Ouvrir en fenêtre compacte" title="Fenêtre compacte">↗</button>`}</div></div>
  <div class="hunt-counter"><span class="mut">Phase ${h.phases+1}</span><strong>${encounterCount(h.n)}</strong></div>
  <div class="hunt-actions"><button class="pri hunt-increment" ${attrs('inc')}>+${h.step}</button><button ${attrs('dec')}>−${h.step}</button>
+ ${focus?`<button class="hunt-undo" ${attrs('undoHunt')} ${canUndoClick(h)?'':'disabled'}>Annuler le dernier clic</button>`:''}
  <button ${attrs('found')}>Capturé !</button><button ${attrs('phase')}>Phase</button></div>
  <dl class="hunt-metrics"><div><dt>Taux de base</dt><dd>1/${h.odds}</dd></div><div><dt>Chance sur la phase</dt><dd>${h.n?luck(h.n,h.odds):'0 %'}</dd></div><div><dt>Cumul</dt><dd>${encounterCount(h.total+h.n)}</dd></div></dl>
  <div class="row hunt-tools"><button ${attrs('timer')}>${h.run?'Pause':'Chrono'}</button><span data-hunt-clock="${esc(h.id)}">${dur(elapsed(h))}</span></div>
@@ -30,7 +31,7 @@ function runHuntAction(action,h){
 function buildHuntSummary(h){
  const phases=Array.isArray(h.phaseLog)?h.phaseLog:[]
  return {
-  number:h.phases+1,encounters:h.n,total:h.total+h.n,
+  number:h.phases+1,encounters:h.n,total:h.total+h.n,odds:h.odds,
   previousCount:Math.max(0,h.phases-phases.length),
   previousTotal:Math.max(0,h.total-phases.reduce((sum,p)=>sum+num(p.n),0)),
   phases:[...phases,{number:h.phases+1,sp:h.sp,n:h.n,result:'Cible capturée'}]

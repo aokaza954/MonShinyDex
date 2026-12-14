@@ -40,22 +40,23 @@ function visualSettings(root){
  const check=(key,label)=>`<label class="row"><input type="checkbox" name="${key}" ${visual.fields[key]?'checked':''}>${label}</label>`
  root.innerHTML=`
  <div class="visual-layout">
- <div class="visual-controls">
+ <div class="visual-controls visual-source">
  <label>Modèle<select name="model">${opts(Object.entries(visualModels),visual.model)}</select></label>
  ${team?`<label>Source<select name="goal">${opts(S.albums.map((a,i)=>[String(i),a.title]),visual.goal,'Équipe personnalisée')}</select></label>
  ${visual.goal===''?`<div class="visual-slots">${Array.from({length:6},(_,i)=>`<label>Place ${i+1}<select name="slot${i}">${opts(names,visual.team[i]||'','À trouver')}</select></label>`).join('')}</div>`:''}`
  :`<label>Exemplaire<select name="capture">${opts(names,visual.capture,'Choisir une capture')}</select></label>
  ${!choices.length?'<p class="mut">Aucune capture disponible pour ce modèle.</p>':''}`}
+ </div><div class="visual-controls visual-custom">
  <details open><summary>Personnaliser</summary>
  <label>Titre<input name="title" maxlength="70" value="${esc(visual.title)}" placeholder="Titre du modèle"></label>
  <label>Pseudo<input name="author" maxlength="40" value="${esc(visual.author)}" placeholder="Facultatif"></label>
  <label>Format<select name="format">${opts([['square','Carré · 1080 × 1080'],['portrait','Portrait · 1080 × 1350']],visual.format)}</select></label>
  <div class="row"><label>Accent<input name="accent" type="color" value="${esc(visual.accent)}"></label><label>Fond<input name="background" type="color" value="${esc(visual.background)}"></label></div>
- <label class="row"><input name="transparent" type="checkbox" ${visual.transparent?'checked':''}>Fond transparent</label>
+ <label class="inline-check"><input name="transparent" type="checkbox" ${visual.transparent?'checked':''}>Fond transparent</label>
  </details>
  <details><summary>Informations affichées</summary>${team?check('missing','Emplacements manquants'):check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('date','Date')+check('count','Rencontres')+(visual.model==='recap'?check('phases','Phases et durée'):'')}</details>
  </div><div class="visual-output"><canvas id="visualCanvas" aria-label="Aperçu de la carte"></canvas>
- <p id="visualStatus" class="mut" role="status"></p><button class="pri" id="visualDownload" disabled>Exporter en PNG</button></div>
+ <p id="visualStatus" class="mut" role="status"></p><button type="button" class="pri" id="visualDownload" disabled>Exporter en PNG</button></div>
  </div>`
 }
 function renderVisual(root){
