@@ -64,24 +64,29 @@ main>.row>*{min-width:0;max-width:100%}
 .types{display:flex;gap:4px;min-height:20px}
 .types i{font:500 11px/20px system-ui;background:#afc1d31a;color:#c3d4e5;padding:0 7px;border-radius:6px}
 /* Couleurs relevées dans le tableau de référence. */
-.types [data-type="Normal"]{background:#a8a679;color:#000}
-.types [data-type="Feu"]{background:#ef8130;color:#000}
-.types [data-type="Eau"]{background:#6391f1;color:#000}
-.types [data-type="Plante"]{background:#7ac74b;color:#000}
-.types [data-type="Électrik"]{background:#e3b81c;color:#000}
-.types [data-type="Glace"]{background:#66c6c1;color:#000}
-.types [data-type="Combat"]{background:#c12f27;color:#fff}
-.types [data-type="Poison"]{background:#a33ea2;color:#fff}
-.types [data-type="Sol"]{background:#d3a94c;color:#000}
-.types [data-type="Vol"]{background:#8e76e0;color:#000}
-.types [data-type="Psy"]{background:#f85588;color:#000}
-.types [data-type="Insecte"]{background:#97a81a;color:#000}
-.types [data-type="Roche"]{background:#b6a136;color:#000}
-.types [data-type="Spectre"]{background:#735797;color:#fff}
-.types [data-type="Dragon"]{background:#6f35fd;color:#fff}
-.types [data-type="Ténèbres"]{background:#705847;color:#fff}
-.types [data-type="Acier"]{background:#9a9ab5;color:#000}
-.types [data-type="Fée"]{background:#d785ae;color:#000}
+.types [data-type="Normal"]{--type-color:#a8a679;background:var(--type-color);color:#000}
+.types [data-type="Feu"]{--type-color:#ef8130;background:var(--type-color);color:#000}
+.types [data-type="Eau"]{--type-color:#6391f1;background:var(--type-color);color:#000}
+.types [data-type="Plante"]{--type-color:#7ac74b;background:var(--type-color);color:#000}
+.types [data-type="Électrik"]{--type-color:#e3b81c;background:var(--type-color);color:#000}
+.types [data-type="Glace"]{--type-color:#66c6c1;background:var(--type-color);color:#000}
+.types [data-type="Combat"]{--type-color:#c12f27;background:var(--type-color);color:#fff}
+.types [data-type="Poison"]{--type-color:#a33ea2;background:var(--type-color);color:#fff}
+.types [data-type="Sol"]{--type-color:#d3a94c;background:var(--type-color);color:#000}
+.types [data-type="Vol"]{--type-color:#8e76e0;background:var(--type-color);color:#000}
+.types [data-type="Psy"]{--type-color:#f85588;background:var(--type-color);color:#000}
+.types [data-type="Insecte"]{--type-color:#97a81a;background:var(--type-color);color:#000}
+.types [data-type="Roche"]{--type-color:#b6a136;background:var(--type-color);color:#000}
+.types [data-type="Spectre"]{--type-color:#735797;background:var(--type-color);color:#fff}
+.types [data-type="Dragon"]{--type-color:#6f35fd;background:var(--type-color);color:#fff}
+.types [data-type="Ténèbres"]{--type-color:#705847;background:var(--type-color);color:#fff}
+.types [data-type="Acier"]{--type-color:#9a9ab5;background:var(--type-color);color:#000}
+.types [data-type="Fée"]{--type-color:#d785ae;background:var(--type-color);color:#000}
+/* Atténuer le fond des types manquants sans assombrir le texte. */
+#grid .tile.miss .types [data-type]{
+ background:color-mix(in srgb,var(--type-color,#afc1d3) 34%,#172431);
+ color:#f0f5fb;
+}
 .card,dialog,table{border-radius:18px;background:var(--card);padding:20px}
 .card h3{margin:4px 0;font-size:19px}
 .card button:not(.pri),dialog input,dialog select,dialog textarea{background:var(--bg)}
