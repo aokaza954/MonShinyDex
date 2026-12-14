@@ -60,11 +60,15 @@ function compare(left,right,names){
  left=left.filter(valid)
  right=right.filter(valid)
  const all=[...left,...right]
+ if(!all.length){
+  $('#comparison').innerHTML='<h3>Comparaison des scores</h3><div class="rival-card"><h3>Comparaison des scores</h3><p>Aucun score partagé. Utilisez « Choisir mes scores » pour commencer.</p></div>'
+  return
+ }
  const filters=['game','gen','method'].map((field,i)=>{
   const choices=[...new Set(all.map(s=>s[field]).filter(Boolean))].sort()
   return '<select data-filter="'+field+'">'+opts(choices,'',['Tous les jeux','Toutes générations','Toutes méthodes'][i])+'</select>'
  })
- $('#comparison').innerHTML='<div class="row">'+filters.join('')+'<input type="search" placeholder="Pokémon" id="rSearch"></div><div id="ranking"></div>'
+ $('#comparison').innerHTML='<h3>Comparaison des scores</h3><div class="row">'+filters.join('')+'<input type="search" placeholder="Pokémon" id="rSearch"></div><div id="ranking"></div>'
  function draw(){
   const groups=new Map()
   const filters=Array.from(dlg.querySelectorAll('[data-filter]'))
@@ -148,7 +152,7 @@ async function copyInvite(){
 }
 function inviteUI(){
  if($('#invite')){
-  $('#invite').insertAdjacentHTML('beforebegin','<button class="pri" id="copyLink">Copier mon lien d’invitation</button><p class="mut" id="copyStatus" role="status"></p>')
+  $('#inviteLink').insertAdjacentHTML('afterbegin','<button class="pri" id="copyLink">Copier mon lien d’invitation</button><p class="mut" id="copyStatus" role="status"></p>')
   $('#copyLink').onclick=()=>run(copyInvite)
  }
  if(!pending)return
@@ -195,19 +199,38 @@ async function googleLogin(container){
   theme:'filled_black',size:'large',text:'continue_with',locale:'fr',shape:'pill'
  })
 }
+function duelCard(duel){
+ const status=duel.accepted
+  ? `Toi · ${duel.mine.length} score(s) partagé(s) / ${esc(duel.name)} · ${duel.other.length}`
+  : duel.incoming?'Invitation reçue':'Invitation envoyée'
+ const actions=duel.accepted
+  ? '<button class="pri" value="compare">Comparer les scores</button><button value="share">Choisir mes scores</button>'
+  : duel.incoming?'<button class="pri" value="accept">Accepter</button>':''
+ const remove='<button class="danger" value="remove">'+(duel.accepted?'Terminer la rivalité':duel.incoming?'Refuser':'Annuler')+'</button>'
+ return `<article class="rival-card" data-duel="${esc(duel.id)}"><h3>${esc(duel.name)}</h3><p class="mut">${status}</p>
+ <div class="row">${actions}${duel.accepted?'':remove}</div>${duel.accepted?`<details><summary>Gérer la rivalité</summary>${remove}</details>`:''}</article>`
+}
 function home(){
  let body='<p class="mut">Invitations en attente de configuration Supabase.</p>'
  if(server&&key){
   if(!session)body='<div id="googleLogin"></div><form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button> <button type="button" id="resend">Renvoyer le mail de confirmation</button></form>'
   else if(!profile.code)body='<form id="profile"><label>Pseudo<input name="nickname" required maxlength="28"></label><button>Créer mon profil</button></form>'
-  else body='<p>'+esc(profile.name)+' · Code ami <strong>'+esc(profile.code)+'</strong></p><form class="row" id="invite"><input name="code" required placeholder="Code ami"><button class="pri">Inviter</button><button type="button" id="reload">Actualiser</button></form>'+profile.duels.map(d=>
-   '<div class="entry row" data-duel="'+esc(d.id)+'"><b>'+esc(d.name)+'</b>'+(d.accepted?'<button value="compare">Comparer</button><button value="share">Choisir mes scores</button>':d.incoming?'<button value="accept">Accepter</button>':'Invitation envoyée')+'<button value="remove">'+(d.accepted?'Terminer':d.incoming?'Refuser':'Annuler')+'</button></div>').join('')
-  if(session)body+='<p><button id="leave">Déconnexion</button></p>'
+  else body=`<div class="row rival-heading"><strong>Mes rivalités</strong><button type="button" id="reload">Actualiser</button></div>
+  ${profile.duels.map(duelCard).join('')||'<p class="mut">Invite un ami pour comparer vos shasses.</p>'}
+  <section id="comparison"></section>
+  <section class="rival-card"><h3>Inviter un ami</h3><div id="inviteLink"></div>
+  <details><summary>Utiliser un code ami</summary><p>Ton code · <strong>${esc(profile.code)}</strong></p>
+  <form class="row" id="invite"><input name="code" required placeholder="Code de ton ami" aria-label="Code de ton ami"><button>Inviter</button></form></details></section>
+  <details class="rival-card"><summary>Mon compte · ${esc(profile.name)}</summary><button id="leave">Déconnexion</button></details>`
+  if(session&&!profile.code)body+='<p><button id="leave">Déconnexion</button></p>'
  }
- panel('Rivalités','<section id="rivals">'+body+'<h3>Historique Excel</h3><label>Ouvrir Shasse All Stars sur cet appareil<input type="file" id="book" accept=".xlsx"></label><div id="review"></div><div id="comparison"></div></section>')
+ if(!session||!profile.code)body+='<section id="comparison"></section>'
+ body+=`<details class="rival-card"><summary>Importer l’historique Excel</summary><label>Fichier Shasse All Stars<input type="file" id="book" accept=".xlsx"></label><div id="review"></div></details>`
+ panel('Rivalités','<section id="rivals">'+body+'</section>')
+
  inviteUI()
- $('#book').onchange=e=>run(async()=>{await readWorkbook(e.target.files[0]);showArchive()})
- if(archive.length&&players.length===2)showArchive()
+ if($('#book'))$('#book').onchange=e=>run(async()=>{await readWorkbook(e.target.files[0]);showArchive()})
+ if($('#review')&&archive.length&&players.length===2)showArchive()
  const googleBox=$('#googleLogin')
  if(googleBox)googleLogin(googleBox).catch(()=>{
   googleBox.textContent='Connexion Google indisponible. Réessaie ou utilise ton e-mail.'
@@ -274,7 +297,7 @@ function selectScores(duel){
    }
   }
  }
- panel('Partager avec '+duel.name,'<div id="rivals"><p>Cette sélection remplacera tes scores partagés avec ce rival. Une sélection vide retire le partage.</p><button id="allScores">Tout sélectionner</button> <button id="clearScores">Tout retirer</button><div id="picks"></div><button class="pri" id="publish">Enregistrer le partage</button></div>')
+ panel('Partager avec '+duel.name,'<div id="rivals"><p>Choisis les scores que ton rival pourra voir. Pour retirer le partage, décoche tout et enregistre.</p><div class="row"><input type="search" id="scoreSearch" aria-label="Rechercher un score" placeholder="Pokémon, jeu ou méthode"><button id="allScores">Cocher les résultats</button><button id="clearScores">Décocher les résultats</button></div><div id="picks"></div><div class="row rival-share"><span id="scoreCount" role="status"></span><button id="shareBack">Retour</button><button class="pri" id="publish">Enregistrer le partage</button></div></div>')
  const previous=duel.mine.map(s=>JSON.stringify(s,Object.keys(s).sort()))
  $('#picks').innerHTML=rows.map(s=>{
   const index=previous.indexOf(JSON.stringify(s,Object.keys(s).sort()))
@@ -282,8 +305,19 @@ function selectScores(duel){
   return '<label class="row" style="flex-direction:row"><input type="checkbox" '+(index>=0?'checked':'')+'>'+[s.pokemon,s.game,s.method,s.date,s.approx?'≈ '+s.n:s.n||'Compteur inconnu'].filter(Boolean).map(esc).join(' · ')+'</label>'
  }).join('')
  const checks=Array.from($('#picks').querySelectorAll('input'))
- $('#allScores').onclick=()=>checks.forEach(c=>c.checked=true)
- $('#clearScores').onclick=()=>checks.forEach(c=>c.checked=false)
+ const count=()=>{$('#scoreCount').textContent=checks.filter(c=>c.checked).length+' sélectionné(s)'}
+ const search=$('#scoreSearch')
+ search.oninput=()=>{
+  const query=cleanName(search.value)
+  checks.forEach(c=>{c.parentElement.hidden=!cleanName(c.parentElement.textContent).includes(query)})
+ }
+ $('#picks').onchange=count
+ for(const [id,checked] of [['allScores',true],['clearScores',false]]){
+  $('#'+id).onclick=()=>{checks.filter(c=>!c.parentElement.hidden).forEach(c=>{c.checked=checked});count()}
+ }
+ $('#shareBack').onclick=home
+ if(!checks.length)$('#picks').textContent='Ajoute une capture à ta collection pour partager un premier score.'
+ count()
  $('#publish').onclick=()=>run(()=>refresh('share',duel.id,rows.filter((_,i)=>checks[i].checked)))
 }
 setInterval(()=>{

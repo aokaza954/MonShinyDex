@@ -137,3 +137,19 @@ td:last-child{color:var(--cyan);font-weight:bold}
  .gen-options label{min-height:44px}
  main>.row>#resetFilters{flex:0 0 100%}
 }
+
+#rivals{display:grid;gap:14px}
+.rival-heading{justify-content:space-between}
+.rival-card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0;overflow-wrap:anywhere}
+.rival-card h3{margin:0}
+.rival-card p{margin:8px 0}
+.rival-card summary{cursor:pointer;padding:8px 0}
+.rival-card article details,.rival-card>.row+details{margin-top:8px}
+#comparison:empty,#copyStatus:empty{display:none}
+#picks{max-height:42dvh;overflow:auto}
+#picks label{min-height:44px;padding:8px;border-bottom:1px solid var(--line)}
+#picks label[hidden]{display:none}
+.rival-share{padding-top:8px}
+@media(max-width:650px){
+ .rival-card [value=compare],.rival-card [value=share],#scoreSearch,.rival-share span{flex-basis:100%}
+}
