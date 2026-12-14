@@ -136,6 +136,57 @@ function download(blob,file){
  a.href=URL.createObjectURL(blob);a.download=file;a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
+const cardWidth=184,cardHeight=194,cardGap=14
+function cardShape(ctx,x,y,w,h,r){
+ ctx.beginPath()
+ ctx.roundRect(x,y,w,h,r)
+}
+function posterCard(canvas,pic,label,count){
+ canvas.width=cardWidth;canvas.height=cardHeight
+ const ctx=canvas.getContext('2d')
+ const center=cardWidth/2
+ const fill=ctx.createRadialGradient(center,83,4,center,83,103)
+ fill.addColorStop(0,'#2c5065')
+ fill.addColorStop(1,'#192633')
+ cardShape(ctx,7,7,170,180,15)
+ ctx.fillStyle=fill
+ ctx.shadowColor='#030b14'
+ ctx.shadowBlur=10
+ ctx.shadowOffsetY=4
+ ctx.fill()
+ ctx.shadowOffsetY=0
+ ctx.shadowColor='#62e7f4aa'
+ ctx.shadowBlur=10
+ ctx.strokeStyle='#62e7f4'
+ ctx.lineWidth=1.5
+ ctx.stroke()
+ ctx.shadowBlur=0
+ if(count>0){
+  cardShape(ctx,38,16,108,23,11)
+  ctx.fillStyle='#111923';ctx.fill()
+  ctx.strokeStyle='#ffd27b80';ctx.stroke()
+  ctx.fillStyle='#ffd27b';ctx.textAlign='center';ctx.font='600 12px system-ui'
+  ctx.fillText(count.toLocaleString('fr-FR')+' rencontres',center,32,100)
+ }
+ if(pic){
+  ctx.imageSmoothingEnabled=false
+  const halo=document.createElement('canvas')
+  halo.width=cardWidth;halo.height=cardHeight
+  const layer=halo.getContext('2d')
+  layer.imageSmoothingEnabled=false
+  for(const [dx,dy] of [[-2,0],[2,0],[0,-2],[0,2],[-1,-1],[-1,1],[1,-1],[1,1]])
+   layer.drawImage(pic,35+dx,35+dy,114,114)
+  layer.globalCompositeOperation='source-in'
+  layer.fillStyle='#eaf1f7'
+  layer.fillRect(0,0,cardWidth,cardHeight)
+  ctx.shadowColor='#09111d';ctx.shadowBlur=7;ctx.shadowOffsetY=4
+  ctx.drawImage(halo,0,0)
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0
+  ctx.drawImage(pic,35,35,114,114)
+ }
+ ctx.fillStyle='#eaf1f7';ctx.textAlign='center';ctx.font='700 16px system-ui'
+ ctx.fillText(label,center,170,150)
+}
 function poster(){
  if(!visible.length)return alert('Aucune capture visible.')
  const saved=JSON.parse(localStorage.getItem(KEY+'.poster')||'null')
@@ -164,9 +215,28 @@ function poster(){
   const rows=list.filter(c=>selected.has(c.id))
   panel('Aperçu',`<div class="row"><button id="back">Modifier le choix</button><input id="title" maxlength="60" value="${esc(title)}"><label><input id="nick" type="checkbox" ${nick?'checked':''}>Surnoms</label><button class="pri" id="png">Télécharger ${rows.length>96?'le ZIP':'le PNG'}</button></div><p>Glisse une capture ou touche deux cartes pour les permuter.</p><div id="sheet"></div>`)
   $('#back').onclick=choose
+  const sprites=new Map()
+  function getSprite(sp){
+   if(!sprites.has(sp)){
+    const pic=new Image()
+    pic.crossOrigin='anonymous';pic.src=sprite(sp)
+    sprites.set(sp,pic.decode().then(()=>pic).catch(error=>{sprites.delete(sp);throw error}))
+   }
+   return sprites.get(sp)
+  }
+  const label=c=>nick&&c.nick||name(c.sp)
+  const summary=()=>new Set(rows.map(c=>c.sp)).size+' espèces · '+rows.length+' shiny'
   function draw(){
    localStorage.setItem(KEY+'.poster',JSON.stringify(rows.map(c=>c.id)))
-   $('#sheet').innerHTML=`<h2>${esc(title)}</h2>${new Set(rows.map(c=>c.sp)).size} espèces · ${rows.length} shiny<div class="grid">${rows.map((c,i)=>`<button draggable="true" data-pos="${i}" class="tile">${img(c.sp)}${esc(nick&&c.nick||name(c.sp))}</button>`).join('')}</div>`
+   $('#sheet').style.background='#111923'
+   $('#sheet').innerHTML=`<h2 style="color:#62e7f4">${esc(title)}</h2><p class="mut">${summary()}</p><div class="grid">${rows.map((c,i)=>`<button draggable="true" data-pos="${i}" aria-label="${esc(label(c))}" class="tile" style="padding:0;background:none;border-color:transparent"><canvas style="width:100%;height:auto"></canvas></button>`).join('')}</div>`
+   $('#sheet').querySelectorAll('canvas').forEach((canvas,i)=>{
+    const capture=rows[i]
+    posterCard(canvas,null,label(capture),capture.n)
+    getSprite(capture.sp).then(pic=>{
+     if(canvas.isConnected)posterCard(canvas,pic,label(capture),capture.n)
+    }).catch(()=>{})
+   })
   }
   $('#title').oninput=e=>{title=e.target.value;draw()}
   $('#nick').onchange=e=>{nick=e.target.checked;draw()}
@@ -191,24 +261,33 @@ function poster(){
    button.disabled=true
    try{
     const files=[]
-    for(let i=0;i<rows.length;i+=96){
-     const page=rows.slice(i,i+96),cols=Math.min(8,Math.max(4,page.length))
+    const selection=rows.slice(),heading=title||'MonShinyDex',subtitle=summary()
+    const labels=selection.map(label)
+    const pageSize=96
+    for(let i=0;i<selection.length;i+=pageSize){
+     const page=selection.slice(i,i+pageSize),cols=Math.min(8,Math.max(3,Math.ceil(Math.sqrt(page.length*1.6))))
+     const stepX=cardWidth+cardGap,stepY=cardHeight+cardGap
      const canvas=document.createElement('canvas')
-     canvas.width=cols*160;canvas.height=120+Math.ceil(page.length/cols)*152
+     canvas.width=cols*stepX+34;canvas.height=126+Math.ceil(page.length/cols)*stepY
      const ctx=canvas.getContext('2d')
-     ctx.fillStyle='#14161f';ctx.fillRect(0,0,canvas.width,canvas.height)
-     ctx.textAlign='center';ctx.fillStyle='#ffd257';ctx.font='bold 34px sans-serif'
-     ctx.fillText(title,canvas.width/2,48,canvas.width-40)
-     ctx.font='20px sans-serif';ctx.fillStyle='white'
-     ctx.fillText(`${new Set(rows.map(c=>c.sp)).size} espèces · ${rows.length} shiny`,canvas.width/2,88)
-     ctx.imageSmoothingEnabled=false
-     await Promise.all(page.map(async(c,j)=>{
-      const pic=new Image()
-      pic.crossOrigin='anonymous';pic.src=sprite(c.sp);await pic.decode()
-      const x=j%cols*160+80,y=110+Math.floor(j/cols)*152
-      ctx.drawImage(pic,x-60,y,120,120);ctx.fillText(nick&&c.nick||name(c.sp),x,y+132,148)
-     }))
-     files.push(await new Promise(resolve=>canvas.toBlob(resolve)))
+     const background=ctx.createLinearGradient(0,0,canvas.width,canvas.height)
+     background.addColorStop(0,'#203d52');background.addColorStop(.6,'#111923');background.addColorStop(1,'#192633')
+     ctx.fillStyle=background;ctx.fillRect(0,0,canvas.width,canvas.height)
+     ctx.textAlign='center';ctx.fillStyle='#62e7f4';ctx.font='bold 34px system-ui'
+     ctx.fillText(heading,canvas.width/2,49,canvas.width-40)
+     ctx.font='16px system-ui';ctx.fillStyle='#afc1d3'
+     const pagination=selection.length>pageSize?' · '+(1+i/pageSize)+' / '+Math.ceil(selection.length/pageSize):''
+     ctx.fillText(subtitle+pagination,canvas.width/2,81)
+     const pics=await Promise.all(page.map(c=>getSprite(c.sp)))
+     const tile=document.createElement('canvas')
+     page.forEach((c,j)=>{
+      const row=Math.floor(j/cols),rowCount=Math.min(cols,page.length-row*cols)
+      const rowWidth=rowCount*stepX-cardGap
+      const x=Math.round((canvas.width-rowWidth)/2)+j%cols*stepX
+      posterCard(tile,pics[j],labels[i+j],c.n)
+      ctx.drawImage(tile,x,102+row*stepY)
+     })
+     files.push(await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG indisponible')))))
     }
     if(files.length===1)return download(files[0],'MonShinyDex.png')
     if(!window.JSZip)await loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js')
