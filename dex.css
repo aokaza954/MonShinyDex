@@ -153,3 +153,10 @@ td:last-child{color:var(--cyan);font-weight:bold}
 @media(max-width:650px){
  .rival-card [value=compare],.rival-card [value=share],#scoreSearch,.rival-share span{flex-basis:100%}
 }
+
+.duo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;max-height:52dvh;overflow:auto;margin-top:12px}
+.duo-tile,.duo-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow-wrap:anywhere}
+.duo-tile strong{grid-column:1/-1}
+.duo-owned{color:var(--cyan)}
+#duoDetail{margin-top:12px}
+.duo-columns h4{margin-bottom:4px}

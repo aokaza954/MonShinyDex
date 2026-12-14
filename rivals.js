@@ -199,12 +199,63 @@ async function googleLogin(container){
   theme:'filled_black',size:'large',text:'continue_with',locale:'fr',shape:'pill'
  })
 }
+function compareDex(duel){
+ const view=$('#comparison')
+ const owners=[profile.name,duel.name]
+ const shared=[duel.mine,duel.other].map(rows=>{
+  const byName=new Map()
+  for(const score of rows){
+   const key=cleanName(score.pokemon)
+   if(!byName.has(key))byName.set(key,[])
+   byName.get(key).push(score)
+  }
+  return byName
+ })
+ const disclosed=SPECIES.filter(([,label])=>shared.some(map=>map.has(cleanName(label)))).length
+ view.innerHTML=`<h3>Pokédex côte à côte</h3>
+ <div class="row"><input type="search" id="duoSearch" placeholder="Nom ou numéro" aria-label="Rechercher un Pokémon">
+ <select id="duoFilter" aria-label="Captures partagées"><option value="shared">Au moins une capture partagée</option><option value="all">Toutes les espèces</option><option value="both">Partagées par les deux</option><option value="one">Partagées par un seul</option></select></div>
+ <div id="duoDetail" class="rival-card" hidden></div>
+ <div class="duo-grid" id="duoList"></div>`
+ const search=$('#duoSearch'),filter=$('#duoFilter'),list=$('#duoList'),detail=$('#duoDetail')
+ filter.value=disclosed?'shared':'all'
+ function draw(){
+  const query=cleanName(search.value).replace(/^#/,'')
+  const rows=SPECIES.filter(([id,label])=>{
+   const count=shared.filter(map=>map.has(cleanName(label))).length
+   const matches=String(id).includes(query)||(!hidden(id,got())&&cleanName(label).includes(query))
+   return matches&&(filter.value==='all'||(filter.value==='shared'&&count>0)||(filter.value==='both'&&count===2)||(filter.value==='one'&&count===1))
+  })
+  list.innerHTML=rows.map(([id,label])=>{
+   const display=hidden(id,got())?'#'+id:esc(label)
+   return `<button class="duo-tile" data-species="${id}"><strong>${display}</strong>${shared.map((map,i)=>{
+    const count=map.get(cleanName(label))?.length||0
+    return `<span class="${count?'duo-owned':'mut'}">${esc(owners[i])} · ${count?'✓ '+count:'—'}</span>`
+   }).join('')}</button>`
+  }).join('')||'<p>Aucun Pokémon pour ces filtres.</p>'
+ }
+ search.oninput=filter.onchange=draw
+ list.onclick=e=>{
+  const button=e.target.closest('[data-species]')
+  if(!button)return
+  const id=Number(button.dataset.species),label=name(id)
+  detail.hidden=false
+  detail.innerHTML=`<div class="row rival-heading"><h3>${hidden(id,got())?'#'+id:esc(label)}</h3><button id="duoClose">Fermer la fiche</button></div><div class="duo-columns">${shared.map((map,i)=>{
+   const rows=map.get(cleanName(label))||[]
+   return `<section><h4>${esc(owners[i])}</h4>${rows.length?rows.map(s=>`<p><b>${s.n?esc((s.approx?'≈ ':'')+s.n.toLocaleString('fr-FR')+' rencontres'):'Compteur inconnu'}</b><br>${[s.game,s.method,s.date].filter(Boolean).map(esc).join(' · ')}</p>`).join(''):'<p class="mut">Aucune capture partagée</p>'}</section>`
+  }).join('')}</div>`
+  $('#duoClose').onclick=()=>{detail.hidden=true;button.focus()}
+  $('#duoClose').focus({preventScroll:true})
+  detail.scrollIntoView({block:'center'})
+ }
+ draw()
+}
 function duelCard(duel){
  const status=duel.accepted
   ? `Toi · ${duel.mine.length} score(s) partagé(s) / ${esc(duel.name)} · ${duel.other.length}`
   : duel.incoming?'Invitation reçue':'Invitation envoyée'
  const actions=duel.accepted
-  ? '<button class="pri" value="compare">Comparer les scores</button><button value="share">Choisir mes scores</button>'
+  ? '<button class="pri" value="dex">Comparer les Pokédex</button><button value="compare">Comparer les scores</button><button value="share">Choisir mes scores</button>'
   : duel.incoming?'<button class="pri" value="accept">Accepter</button>':''
  const remove='<button class="danger" value="remove">'+(duel.accepted?'Terminer la rivalité':duel.incoming?'Refuser':'Annuler')+'</button>'
  return `<article class="rival-card" data-duel="${esc(duel.id)}"><h3>${esc(duel.name)}</h3><p class="mut">${status}</p>
@@ -261,6 +312,12 @@ function home(){
  dlg.querySelectorAll('[data-duel] button').forEach(button=>button.onclick=()=>{
   const id=button.closest('[data-duel]').dataset.duel
   const duel=profile.duels.find(d=>d.id===id)
+  if(button.value==='dex'){
+   delete $('#comparison').dataset.active
+   compareDex(duel)
+   $('#comparison').scrollIntoView()
+   return
+  }
   if(button.value==='compare'){
    $('#comparison').dataset.active=id
    compare(duel.mine,duel.other,[profile.name,duel.name])
