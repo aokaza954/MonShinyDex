@@ -4,7 +4,22 @@ const regions={Alola:'19 20 26 27 28 37 38 50 51 52 53 74 75 76 88 89 103 105',G
 function regional(sp){
  return Object.keys(regions).filter(r=>regions[r].split(' ').includes(String(sp)))
 }
+const displayForms={
+ 487:[['Alternative',487],['Origine',10007]]
+}
+const normalizeForm=value=>String(value??'').trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/^forme\s+/,'')
+function formSprite(id,form){
+ const key=normalizeForm(form)
+ return displayForms[id]?.find(([label])=>normalizeForm(label)===key)?.[1]??id
+}
 function formFields(c){
+ const forms=displayForms[c.sp]
+ if(forms){
+  const current=forms.find(([label])=>normalizeForm(label)===normalizeForm(c.form))?.[0]
+  const choices=forms.map(([label])=>label)
+  if(c.form&&!current)choices.push(c.form)
+  return `<label>Forme<select name="form">${opts(choices,current||c.form||choices[0])}</select></label>${field('Partie','party',c.party)}`
+ }
  return `<label>Forme<input name="form" list="variants" value="${esc(c.form)}"><datalist id="variants">${opts(regional(c.sp))}</datalist></label>${field('Partie','party',c.party)}`
 }
 function panel(title,body){
@@ -172,7 +187,7 @@ function poster(){
  function choose(){
   panel('Créer mon image',`<div class="row"><button id="all">Tout choisir</button><button id="none">Tout retirer</button><button id="unique">Un par espèce</button><button id="pins">Épinglés</button><button id="num">Ordre du Pokédex</button><button id="preview" class="pri"></button></div><div class="grid" id="tiles"></div>`)
   function draw(){
-   $('#tiles').innerHTML=list.map(c=>`<button class="tile ${selected.has(c.id)?'on':''}" data-pick="${c.id}">${img(c.sp)}${esc(c.nick||name(c.sp))}<small>${esc(c.game)}</small></button>`).join('')
+   $('#tiles').innerHTML=list.map(c=>`<button class="tile ${selected.has(c.id)?'on':''}" data-pick="${c.id}">${img(c.sp,c.form)}${esc(c.nick||name(c.sp))}<small>${esc(c.game)}</small></button>`).join('')
    $('#preview').textContent='Aperçu · '+list.filter(c=>selected.has(c.id)).length
   }
   $('#tiles').onclick=e=>{
@@ -210,7 +225,7 @@ function poster(){
    $('#sheet').querySelectorAll('canvas').forEach((canvas,i)=>{
     const capture=rows[i]
     posterCard(canvas,null,label(capture))
-    getSprite(capture.sp).then(pic=>{
+    getSprite(formSprite(capture.sp,capture.form)).then(pic=>{
      if(canvas.isConnected)posterCard(canvas,pic,label(capture))
     }).catch(()=>{})
    })
@@ -255,7 +270,7 @@ function poster(){
      ctx.font='16px system-ui';ctx.fillStyle='#afc1d3'
      const pagination=selection.length>pageSize?' · '+(1+i/pageSize)+' / '+Math.ceil(selection.length/pageSize):''
      ctx.fillText(subtitle+pagination,canvas.width/2,81)
-     const pics=await Promise.all(page.map(c=>getSprite(c.sp)))
+     const pics=await Promise.all(page.map(c=>getSprite(formSprite(c.sp,c.form))))
      const tile=document.createElement('canvas')
      page.forEach((c,j)=>{
       const row=Math.floor(j/cols),rowCount=Math.min(cols,page.length-row*cols)
