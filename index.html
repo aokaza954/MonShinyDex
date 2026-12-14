@@ -24,6 +24,13 @@ main{padding:16px;max-width:1200px;margin:auto}
 dialog{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw)}dialog::backdrop{background:#000a}
 form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px}
 .full{grid-column:1/-1}.pick{border-bottom:1px solid var(--line);padding:8px 0}.pick .head{flex-direction:row;align-items:center;gap:10px;color:var(--txt)}.pick .f{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.pick img{width:64px;height:64px;image-rendering:pixelated}table{width:100%;border-collapse:collapse;margin-top:12px}td{padding:6px;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
+
+.gen-filter{position:relative}
+.gen-filter summary{box-sizing:border-box;cursor:pointer;min-height:42px;padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.gen-options{position:absolute;z-index:5;inset-inline-start:0;top:calc(100% + 4px);min-width:100%;width:max-content;max-height:min(65vh,380px);overflow:auto;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 12px 30px #0007}
+.gen-options button{width:100%;margin-bottom:4px}
+.gen-options label{display:flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer;padding:0 6px;min-height:36px;color:var(--txt)}
+.gen-options input{min-height:0;accent-color:var(--cyan)}
 </style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css"></head><body>
 <header><h1><em>✦</em> Mon<span>Shiny</span>Dex</h1><button id="more" aria-controls="nav">☰ Menu</button><nav id="nav"></nav></header>
 <section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle shasse</button></div></div><div id="prog"></div></section>
@@ -55,7 +62,7 @@ function save(){
   const out={...S,hunts:S.hunts.map(h=>({...h,time:elapsed(h),run:0}))};
   try{localStorage.setItem(KEY,JSON.stringify(out));scheduleSync()}catch(e){broken=true;alert('Sauvegarde impossible dans ce navigateur. Exporte tes données.')}
 }
-let tab='dex',F={q:'',gen:'',type:'',st:'',game:'',sort:'date'},active=null;
+let tab='dex',F={q:'',gen:[],type:'',st:'',game:'',sort:'date'},active=null;
 const sprite=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${id}.png`;
 const img=id=>`<img crossorigin="anonymous" loading="lazy" src="${sprite(id)}" alt="">`;
 const got=()=>new Set(S.catches.map(c=>c.sp));
@@ -110,15 +117,56 @@ document.addEventListener('click',event=>{
   if(button.dataset.a==='tab')window.scrollTo(0,0)
  }
  if(button.id==='resetFilters'){
-  F.q=F.gen=F.type=F.st=F.game=party=''
+  F.gen=[];F.q=F.type=F.st=F.game=party=''
   render()
  }
 })
+const generations=[...new Set(SPECIES.map(s=>s[2]))].sort((a,b)=>a-b);
+const matchesGen=gen=>!F.gen.length||F.gen.includes(gen);
+function generationLabel(){
+  if(!F.gen.length)return 'Toutes générations';
+  return (F.gen.length===1?'Génération ':'Générations ')+F.gen.join(' + ');
+}
+function generationFilter(){
+  return `<details class="gen-filter"><summary>${generationLabel()}</summary><div class="gen-options">
+    <button type="button" data-gen-clear>Toutes générations</button>
+    ${generations.map(gen=>`<label><input type="checkbox" data-generation="${gen}" ${F.gen.includes(gen)?'checked':''}> Génération ${gen}</label>`).join('')}
+  </div></details>`;
+}
+function refreshGenerationFilter(selector){
+  render();
+  const menu=$('.gen-filter');
+  menu.open=true;
+  menu.querySelector(selector)?.focus();
+}
+document.addEventListener('change',event=>{
+  const {generation}=event.target.dataset;
+  if(generation===undefined)return;
+  const gen=Number(generation);
+  F.gen=generations.filter(value=>value===gen?event.target.checked:F.gen.includes(value));
+  refreshGenerationFilter('[data-generation="'+gen+'"]');
+});
+document.addEventListener('click',event=>{
+  const menu=$('.gen-filter[open]');
+  if(event.target.closest('[data-gen-clear]')){
+    F.gen=[];
+    refreshGenerationFilter('[data-gen-clear]');
+  }else if(menu&&!menu.contains(event.target)){
+    menu.open=false;
+  }
+});
+document.addEventListener('keydown',event=>{
+  const menu=$('.gen-filter[open]');
+  if(event.key==='Escape'&&menu?.contains(event.target)){
+    menu.open=false;
+    menu.querySelector('summary').focus();
+  }
+});
 function render(){
-  const g=got(),pool=SPECIES.filter(s=>!F.gen||s[2]==F.gen),n=pool.filter(s=>g.has(s[0])).length;
+  const g=got(),pool=SPECIES.filter(s=>matchesGen(s[2])),n=pool.filter(s=>g.has(s[0])).length;
   $('#pageTitle').textContent=sections.find(([key])=>key===tab)[1]
   const percent=(100*n/pool.length).toLocaleString('fr-FR',{maximumFractionDigits:1})
-  $('#prog').innerHTML=`<div class="progressInfo"><strong>${F.gen?'Génération '+F.gen:'Pokédex national'}</strong><b>${percent} %</b>
+  $('#prog').innerHTML=`<div class="progressInfo"><strong>${F.gen.length?generationLabel():'Pokédex national'}</strong><b>${percent} %</b>
     <div class="bar"><i style="width:${100*n/pool.length}%"></i></div>
     <span>${n} / ${pool.length} espèces</span><span>${pool.length-n} manquantes</span></div>
     <div class="team" aria-hidden="true">${S.spoil?'✦':pool.slice(0,9).filter((_,i)=>i%3===0).map(([id])=>img(id)).join('')}</div>`
@@ -126,11 +174,11 @@ function render(){
   const m=$('#main');
   const warn=broken?'<p style="color:var(--red)">La sauvegarde locale est illisible ou indisponible : rien ne sera écrit. Exporte tes données avant de fermer.</p>':'';
   if(tab=='dex'){
-    m.innerHTML=warn+`<div class="row"><input type="search" aria-label="Rechercher un Pokémon" id="q" placeholder="Rechercher par nom ou numéro" value="${esc(F.q)}"><select data-f="gen">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),F.gen,'Toutes générations')}</select><select data-f="type">${opts([...new Set(SPECIES.flatMap(s=>s[3]))].sort(),F.type,'Tous types')}</select><select data-f="st">${opts([['got','Obtenus'],['miss','Manquants']],F.st,'Tous statuts')}</select><button id="resetFilters">Effacer les filtres</button></div><div id="results"></div><div class="grid" id="grid"></div>`;
+    m.innerHTML=warn+`<div class="row"><input type="search" aria-label="Rechercher un Pokémon" id="q" placeholder="Rechercher par nom ou numéro" value="${esc(F.q)}">${generationFilter()}<select data-f="type">${opts([...new Set(SPECIES.flatMap(s=>s[3]))].sort(),F.type,'Tous types')}</select><select data-f="st">${opts([['got','Obtenus'],['miss','Manquants']],F.st,'Tous statuts')}</select><button id="resetFilters">Effacer les filtres</button></div><div id="results"></div><div class="grid" id="grid"></div>`;
     grid();
   }else if(tab=='vit'){
-    const list=visible=S.catches.filter(c=>(!party||c.party===party)&&(!F.game||c.game==F.game)&&(!F.gen||BY.get(c.sp)[2]==F.gen)).sort((a,b)=>F.sort=='num'?a.sp-b.sp:F.sort=='enc'?b.n-a.n:String(b.date||'').localeCompare(String(a.date||'')));
-    m.innerHTML=warn+`<div class="row"><button class="pri" data-tool="poster">Créer mon image</button><select id="party">${opts(parties(),party,"Toutes les parties")}</select><select data-f="game">${opts(GAMES,F.game,'Tous les jeux')}</select><select data-f="gen">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),F.gen,'Toutes générations')}</select><select data-f="sort">${opts([['date','Date (récentes)'],['num','Numéro'],['enc','Rencontres']],F.sort)}</select></div><div class="cards">${list.map(c=>`<div class="card">${img(c.sp)}<h3>${esc(c.nick||name(c.sp))} ${c.sex=='F'?'♀':c.sex=='M'?'♂':''}</h3><div class="mut">${[c.nick&&name(c.sp),c.form,c.party,c.game,c.place,c.date&&c.date.split('-').reverse().join('/'),c.ball,c.ability,c.method].filter(Boolean).map(esc).join(' · ')}</div><div>${c.n?c.n+' rencontres':''} ${c.time?'· '+dur(c.time):''}</div><p class="mut">${esc(c.notes)}</p><div class="row"><button data-tool="pin" data-id="${c.id}">${c.pin?"★ Épinglé":"☆ Épingler"}</button><button data-a="edit" data-v="${c.id}">Modifier</button><button class="danger" data-a="delc" data-v="${c.id}">Supprimer</button></div></div>`).join('')}</div>${list.length?'':'<p class="mut">Aucune capture ici. Clique un Pokémon dans le Pokédex pour en ajouter une.</p>'}`;
+    const list=visible=S.catches.filter(c=>(!party||c.party===party)&&(!F.game||c.game==F.game)&&(matchesGen(BY.get(c.sp)[2]))).sort((a,b)=>F.sort=='num'?a.sp-b.sp:F.sort=='enc'?b.n-a.n:String(b.date||'').localeCompare(String(a.date||'')));
+    m.innerHTML=warn+`<div class="row"><button class="pri" data-tool="poster">Créer mon image</button><select id="party">${opts(parties(),party,"Toutes les parties")}</select><select data-f="game">${opts(GAMES,F.game,'Tous les jeux')}</select>${generationFilter()}<select data-f="sort">${opts([['date','Date (récentes)'],['num','Numéro'],['enc','Rencontres']],F.sort)}</select></div><div class="cards">${list.map(c=>`<div class="card">${img(c.sp)}<h3>${esc(c.nick||name(c.sp))} ${c.sex=='F'?'♀':c.sex=='M'?'♂':''}</h3><div class="mut">${[c.nick&&name(c.sp),c.form,c.party,c.game,c.place,c.date&&c.date.split('-').reverse().join('/'),c.ball,c.ability,c.method].filter(Boolean).map(esc).join(' · ')}</div><div>${c.n?c.n+' rencontres':''} ${c.time?'· '+dur(c.time):''}</div><p class="mut">${esc(c.notes)}</p><div class="row"><button data-tool="pin" data-id="${c.id}">${c.pin?"★ Épinglé":"☆ Épingler"}</button><button data-a="edit" data-v="${c.id}">Modifier</button><button class="danger" data-a="delc" data-v="${c.id}">Supprimer</button></div></div>`).join('')}</div>${list.length?'':'<p class="mut">Aucune capture ici. Clique un Pokémon dans le Pokédex pour en ajouter une.</p>'}`;
   }else if(tab=='hunt'){
     m.innerHTML=warn+(S.hunts.length?`<p class="mut">Espace ou + : ajouter · − : retirer (shasse encadrée)</p>`:'<p class="mut">Aucune shasse. Clique un Pokémon dans le Pokédex puis « Shasser ».</p>')+`<div class="cards">${S.hunts.map(h=>`<div class="card" style="${h.id==active?'border-color:var(--gold)':''}" data-h="${h.id}">${img(h.sp)}<h3>${esc(name(h.sp))}</h3><div class="mut">${esc(h.game)} · ${esc(h.method)}</div><div class="count">${h.n}</div><div>Chance cumulée : ${luck(h.n,h.odds)} (1/${h.odds})</div><div class="mut">Phases : ${h.phases} · total ${h.total+h.n}</div><div id="t${h.id}">${dur(elapsed(h))}</div><button class="pri plus" data-a="inc" data-v="${h.id}">+${h.step}</button><div class="row"><button data-a="dec" data-v="${h.id}">−${h.step}</button><button data-a="timer" data-v="${h.id}">${h.run?'Pause':'Chrono'}</button><label>Pas<input type="number" min="1" style="width:70px" value="${h.step}" data-step="${h.id}"></label><label>Taux 1/<input type="number" min="1" style="width:90px" value="${h.odds}" data-odds="${h.id}"></label></div><div class="row"><button data-a="phase" data-v="${h.id}">Phase / Échec</button><button class="pri" data-a="found" data-v="${h.id}">Trouvé !</button><button class="danger" data-a="delh" data-v="${h.id}">Abandonner</button></div></div>`).join('')}</div>`;
   }else{
@@ -145,7 +193,7 @@ function grid(){
   const g=got(),q=F.q.trim().toLowerCase(),norm=t=>t.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
   const list=SPECIES.filter(([id,nm,gen,ty])=>{
     const h=hidden(id,g);
-    return (!F.gen||gen==F.gen)&&(!F.type||(!h&&ty.includes(F.type)))&&(!F.st||(F.st=='got')==g.has(id))&&(!q||String(id)==q||(!h&&norm(nm).includes(norm(q))));
+    return matchesGen(gen)&&(!F.type||(!h&&ty.includes(F.type)))&&(!F.st||(F.st=='got')==g.has(id))&&(!q||String(id)==q||(!h&&norm(nm).includes(norm(q))));
   });
   $('#results').textContent=list.length+' Pokémon'
   $('#grid').innerHTML=list.map(([id,nm,gen,types])=>{const h=hidden(id,g);return`<button class="tile ${g.has(id)?'got':'miss'}" data-a="open" data-v="${id}">${h?'<span class="ph">?</span>':img(id)}<small>#${String(id).padStart(4,'0')}</small><strong>${h?'???':esc(nm)}</strong><span class="types">${h?'':types.map(type=>`<i data-type="${esc(type)}">${esc(type)}</i>`).join('')}</span>${g.has(id)?'<b class="spark">✦</b>':''}</button>`}).join('')||'<p class="mut">Rien à afficher.</p>';
@@ -194,7 +242,7 @@ document.addEventListener('click',e=>{
   if(card&&!b&&!e.target.closest('input')){active=card.dataset.h;render()}
   if(!b)return;
   const a=b.dataset.a,v=b.dataset.v,h=hunt(v);
-  if(a=='tab'){tab=v;party='';F.q=F.gen=F.type=F.st=F.game='';render()}
+  if(a=='tab'){tab=v;party='';F.gen=[];F.q=F.type=F.st=F.game='';render()}
   else if(a=='spoil'){S.spoil=!S.spoil;save();render()}
   else if(a=='open')openSpecies(+v);
   else if(a=='close')dlg.close();
