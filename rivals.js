@@ -203,7 +203,7 @@ async function googleLogin(container){
 
 /* ---- Partage automatique : réglages propres à chaque compte, sur cet appareil ---- */
 const shareStore='monshinydex.v1.rivalshare'
-let shareAll={},shareTimer,sharing=false,shareNote='',sent={}
+let shareAll={},shareTimer,sharing=false,shareNote=''
 try{shareAll=JSON.parse(localStorage.getItem(shareStore))||{}}catch{}
 const shareConfig=()=>shareAll[profile.code]||{auto:false,excluded:[]}
 function setShareConfig(value){
@@ -240,6 +240,14 @@ function shareDetailsOption(checked){
  <p class="mut">Surnom, Ball, forme, sexe, nature, talent, IV/DV et distinctions. Le PID et les notes restent privés.</p>`
 }
 const signature=rows=>rows.map(s=>JSON.stringify(s,Object.keys(s).sort())).sort().join()
+function verifySharedScores(result,duelId,scores){
+ const stored=result.duels?.find(duel=>duel.id===duelId)?.mine
+ if(!stored||signature(stored)!==signature(scores))throw Error('Le serveur n’a pas confirmé les données envoyées. Réessaie puis actualise Rivalités.')
+}
+function shareReceipt(scores){
+ const count=scores.filter(s=>Object.keys(shareableDetails(s)).length).length
+ return count?count+' capture(s) envoyée(s) avec leurs détails.':scores.length+' score(s) envoyé(s), sans détail supplémentaire.'
+}
 function scheduleShare(){
  clearTimeout(shareTimer)
  if(session&&profile.code&&shareConfig().auto)shareTimer=setTimeout(autoShare,1500)
@@ -254,11 +262,13 @@ async function autoShare(){
  let changed=false
  try{
   for(const duel of profile.duels.filter(d=>d.accepted)){
-   if(signature(duel.mine)===mark||sent[duel.id]===mark)continue
+   if(signature(duel.mine)===mark)continue
    profile=await request('/rest/v1/rpc/dex_rivals',{op:'share',argument:duel.id,scores})
-   sent[duel.id]=mark;changed=true
+   verifySharedScores(profile,duel.id,scores)
+   changed=true
   }
-  if(shareNote){shareNote='';changed=true}
+  const receipt=shareReceipt(scores)
+  if(shareNote!==receipt){shareNote=receipt;changed=true}
  }catch(error){shareNote='Partage non envoyé : '+error.message;changed=true}
  finally{sharing=false}
  if(changed&&tab==='rivals')home()
@@ -282,7 +292,7 @@ function chooseShared(){
  $('#shareList').onchange=count
  $('#shareSave').onclick=()=>{
   setShareConfig({auto:true,details:$('#shareDetails').checked,excluded:checks.filter(c=>!c.checked).map(c=>c.value)})
-  sent={};dlg.close();home()
+  shareNote=S.catches.length?'Envoi des captures en cours…':'';dlg.close();home()
  }
  count()
 }
@@ -321,11 +331,28 @@ function duoDetail(duel,id){
  }
  const local=S.catches.filter(capture=>capture.sp===id)
  const fromScore=score=>({...shareableDetails(score),sp:id,game:score.game,method:score.method,date:score.date,n:score.n,approx:score.approx})
- const column=(title,rows,empty)=>`<section class="rival-capture-column"><h3>${esc(title)}</h3>
- ${rows.length?rows.map((capture,index)=>captureCard(capture,index,false,{readOnly:true})).join(''):`<p class="mut">${empty}</p>`}</section>`
- panel(r.label,`<p class="mut capture-meta">#${String(id).padStart(3,'0')}</p><div class="rival-capture-columns">
+ const column=(title,rows,empty,remote=false)=>`<section class="rival-capture-column"><h3>${esc(title)}</h3>
+ ${rows.length?rows.map((capture,index)=>captureCard(capture,index,false,{readOnly:true})+(remote&&!Object.keys(shareableDetails(capture)).length?'<p class="mut">Aucun détail supplémentaire partagé pour cet exemplaire.</p>':'')).join(''):`<p class="mut">${empty}</p>`}</section>`
+ panel(r.label,`<p id="rivalDetailStatus" class="mut" role="status" style="margin:0"></p><p class="mut capture-meta">#${String(id).padStart(3,'0')}</p><div class="rival-capture-columns">
  ${column(profile.name,local.length?local:r.me.map(fromScore),'Aucune capture enregistrée')}
- ${column(duel.name,r.rival.map(fromScore),'Aucune capture partagée')}</div>`)
+ ${column(duel.name,r.rival.map(fromScore),'Aucune capture partagée',true)}</div>`)
+}
+async function openFreshRivalCapture(duel,id){
+ duoDetail(duel,id)
+ const status=$('#rivalDetailStatus')
+ if(!status)return
+ const token=session
+ status.textContent='Vérification des dernières données partagées…'
+ try{
+  const fresh=await request('/rest/v1/rpc/dex_rivals',{op:'list'})
+  if(!dlg.open||!status.isConnected||session!==token)return
+  const updated=fresh.duels?.find(item=>item.id===duel.id&&item.accepted)
+  if(!updated){status.textContent='Cette rivalité n’est plus disponible.';return}
+  profile=fresh
+  duoDetail(updated,id)
+ }catch{
+  if(status.isConnected)status.textContent='Impossible d’actualiser. Dernières données connues affichées.'
+ }
 }
 function mountDuo(){
  const accepted=profile.duels.filter(d=>d.accepted),box=$('#duo')
@@ -348,7 +375,7 @@ function mountDuo(){
  $('#duoSearch').oninput=e=>{duo.q=e.target.value;drawDuo(duel)}
  $('#duoGen').onchange=e=>{duo.gen=e.target.value;drawDuo(duel)}
  $('#duoChips').onclick=e=>{const b=e.target.closest('[data-duo]');if(b){duo.filter=b.dataset.duo;drawDuo(duel)}}
- $('#duoList').onclick=e=>{const b=e.target.closest('[data-species]');if(b)duoDetail(duel,Number(b.dataset.species))}
+ $('#duoList').onclick=e=>{const b=e.target.closest('[data-species]');if(b)openFreshRivalCapture(duel,Number(b.dataset.species))}
  drawDuo(duel)
 }
 function duelCard(duel){
@@ -413,7 +440,7 @@ function home(){
   const form=$('#'+id)
   if(form)form.onsubmit=e=>{e.preventDefault();run(()=>refresh(id,form.elements[0].value))}
  }
- if($('#leave'))$('#leave').onclick=()=>{if(!busy){session='';profile={};sent={};shareNote='';clearTimeout(shareTimer);home()}}
+ if($('#leave'))$('#leave').onclick=()=>{if(!busy){session='';profile={};shareNote='';clearTimeout(shareTimer);home()}}
  if($('#reload'))$('#reload').onclick=()=>run(()=>refresh())
  document.querySelectorAll('#rivals [data-duel] button').forEach(button=>button.onclick=()=>{
   const id=button.closest('[data-duel]').dataset.duel
@@ -480,8 +507,12 @@ function selectScores(duel){
  $('#publish').onclick=()=>run(async()=>{const details=$('#shareDetails').checked
   const selected=rows.flatMap((score,i)=>checks[i].checked
    ?[{...score,...(details&&captures[i]?shareableDetails(captures[i]):{})}]:[])
-  await refresh('share',duel.id,selected)
-  dlg.close()})
+  const updated=await request('/rest/v1/rpc/dex_rivals',{op:'share',argument:duel.id,scores:selected})
+  verifySharedScores(updated,duel.id,selected)
+  profile=updated
+  dlg.close()
+  home()
+  $('#duo')?.insertAdjacentHTML('afterbegin',`<p class="mut" role="status">${esc(shareReceipt(selected))}</p>`)})
 }
 window.renderRivals=home
 setInterval(()=>{
