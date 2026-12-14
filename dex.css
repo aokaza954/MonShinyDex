@@ -183,3 +183,11 @@ td:last-child{color:var(--cyan);font-weight:bold}
 .more-end{grid-column:1/-1;height:1px}
 #update{position:fixed;z-index:20;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 24px);padding:10px 14px;background:var(--card);border:1px solid var(--cyan);border-radius:14px}
 #update[hidden]{display:none}
+
+.capture-sheet{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;overflow-wrap:anywhere}
+.capture-sheet img{max-width:64px}
+.capture-sheet h3{margin:0}
+.capture-sheet p{margin:6px 0}
+.evolution-grid{margin:12px 0}
+.evolution-grid button{display:grid;justify-items:center;align-content:center;min-height:110px}
+.evolution-grid img{width:72px;height:72px;image-rendering:pixelated}
