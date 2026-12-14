@@ -105,13 +105,13 @@ function evolutionPanel(c){
  const source=c.sp
  const choices=evolutionChoices(source)
  panel('Évolution de '+(c.nick||name(source)),`<p>Choisis le stade atteint par cet exemplaire.</p><div class="grid evolution-grid">${choices.map(([id,label])=>`<button data-target="${id}">${hidden(id,got())?'':img(id)}<strong>${hidden(id,got())?'#'+id:esc(label)}</strong></button>`).join('')}</div><button id="evolutionBack">Retour à la fiche</button>`)
- $('#evolutionBack').onclick=()=>openSpecies(source)
+ $('#evolutionBack').onclick=()=>tab==='vit'?openCapture(c.id):openSpecies(source)
  dlg.querySelectorAll('[data-target]').forEach(button=>button.onclick=()=>{
   const target=Number(button.dataset.target)
   evolveCapture(c,target)
   save()
   render()
-  openSpecies(target)
+  tab==='vit'?openCapture(c.id):openSpecies(target)
  })
 }
 function dexOwned(){

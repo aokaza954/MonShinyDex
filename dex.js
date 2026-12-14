@@ -236,16 +236,7 @@ document.addEventListener('click',e=>{
   input.onchange=()=>importFile(input.files[0])
   input.click()
  }
- if(d.tool==='pin'){
-  const c=S.catches.find(x=>x.id===d.id)
-  if(!c)return
-  c.pin=!c.pin
-  save()
-  render()
-  const card=document.querySelector('[data-capture="'+CSS.escape(c.id)+'"]')
-  card?.querySelector('[data-tool="pin"]')?.focus({preventScroll:true})
-  card?.scrollIntoView({block:'nearest'})
- }else if(d.tool)({albums,forms,backup,poster})[d.tool]()
+ if(d.tool)({albums,forms,backup,poster})[d.tool]()
 })
 function loadScript(src){
  return new Promise((resolve,reject)=>{
@@ -293,7 +284,7 @@ function poster(){
  let list=visible.slice(),selected=new Set(saved||list.map(c=>c.id)),title='MonShinyDex',nick=true
  if(saved)list.sort((a,b)=>saved.indexOf(a.id)-saved.indexOf(b.id))
  function choose(){
-  panel('Créer mon image',`<div class="row"><button id="all">Tout choisir</button><button id="none">Tout retirer</button><button id="unique">Un par espèce</button><button id="pins">Épinglés</button><button id="num">Ordre du Pokédex</button><button id="preview" class="pri"></button></div><div class="grid" id="tiles"></div>`)
+  panel('Créer mon image',`<div class="row"><button id="all">Tout choisir</button><button id="none">Tout retirer</button><button id="unique">Un par espèce</button><button id="pins">Favoris</button><button id="num">Ordre du Pokédex</button><button id="preview" class="pri"></button></div><div class="grid" id="tiles"></div>`)
   function draw(){
    $('#tiles').innerHTML=list.map(c=>`<button class="tile ${selected.has(c.id)?'on':''}" data-pick="${c.id}">${img(c.sp,c.form)}${esc(c.nick||name(c.sp))}<small>${esc(c.game)}</small></button>`).join('')
    $('#preview').textContent='Aperçu · '+list.filter(c=>selected.has(c.id)).length

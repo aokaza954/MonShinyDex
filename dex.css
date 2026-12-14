@@ -333,3 +333,47 @@ td:last-child{color:var(--cyan);font-weight:bold}
 #visualStatus:empty{display:none}
 #visualDownload{margin-top:10px}
 @media(max-width:730px){.visual-layout{grid-template-columns:1fr}.visual-output{grid-row:1}}
+
+/* Vitrine */
+.fav-team{margin-bottom:18px;padding:16px;border:1px solid #b59252;border-radius:18px;background:radial-gradient(ellipse at 50% 0,#3a3322,var(--card) 72%)}
+.fav-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.fav-head h3{margin:0;color:var(--gold);font-size:17px}
+.fav-head h3 span{color:var(--mut);font-weight:500;margin-left:6px}
+.fav-team ol{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.team-slot{display:flex;flex-direction:column;gap:6px;min-width:0}
+.team-open,.team-slot.empty button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;padding:8px 4px;background:none;border-color:transparent;overflow-wrap:anywhere;line-height:1.35}
+.team-slot.empty button{min-height:150px;border:1px dashed var(--line);color:var(--mut)}
+.team-slot.empty span{font-size:28px;line-height:1}
+.pedestal{position:relative;display:grid;place-items:center;width:100%;max-width:130px;aspect-ratio:1/.9;margin-bottom:6px;border-bottom:4px solid #b59252;border-radius:0 0 50% 50%/0 0 16px 16px;background:radial-gradient(ellipse at 50% 100%,#ffd27b33,transparent 70%)}
+.pedestal img:not(.capture-ball){width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.pedestal .capture-ball{position:absolute;left:0;top:0;width:24px}
+.team-open small{color:var(--mut)}
+.team-tools{display:flex;justify-content:center;gap:4px}
+.team-tools button{min-width:34px;min-height:34px;padding:2px 6px}
+.team-tools button:disabled{opacity:.3;cursor:default}
+.starred{color:var(--gold)}
+.vit-bar{gap:10px}
+.vit-bar>input{flex:1 1 220px;min-width:0}
+.vit-filters{gap:10px;align-items:flex-start}
+.vit-filters[hidden]{display:none}
+#vitResults{margin:16px 0 10px;font-weight:600}
+.vit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.vit-grid>p,.vit-grid>.more-end{grid-column:1/-1}
+.vit-card{position:relative;display:flex;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 220px}
+.vit-open{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:14px 8px 12px;border-radius:15px;background:radial-gradient(circle at 50% 35%,#223749,var(--card) 72%);border:1px solid var(--line);overflow-wrap:anywhere}
+.is-fav .vit-open{border-color:#b59252;background:radial-gradient(circle at 50% 35%,#51402a,#222c33 72%)}
+.vit-open img:not(.capture-ball){width:96px;height:96px;object-fit:contain;image-rendering:pixelated}
+.vit-open .capture-ball{position:absolute;left:10px;top:10px;width:28px}
+.vit-open strong{font-size:16px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:4px}
+.chips i{font-style:normal;font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:12px;color:var(--mut)}
+.vit-star{position:absolute;top:6px;right:6px;min-width:40px;min-height:40px;padding:0;background:none;border-color:transparent;font-size:22px;color:var(--mut)}
+.vit-star.starred{color:var(--gold)}
+@media(max-width:1100px){.fav-team ol{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){
+ .fav-team{padding:12px 8px}
+ .fav-team ol{gap:12px 6px}
+ .vit-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .vit-bar>input{flex-basis:100%}
+ .vit-bar>button,.vit-bar>select{flex:1 1 auto}
+}
