@@ -312,3 +312,13 @@ td:last-child{color:var(--cyan);font-weight:bold}
 #raceStatus:empty{display:none}
 .race-controls button{flex:1 0 auto}
 .race-controls [data-race-action=inc],.race-controls [data-race-action=dec]{flex-basis:40%}
+
+.recap-target{display:flex;align-items:center;gap:14px}
+.recap-target img{width:96px;height:96px;image-rendering:pixelated}
+.recap-target h3,.recap-target p{margin:0;overflow-wrap:anywhere}
+.recap-metrics{padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.recap-metrics>div{flex:1 1 124px}
+.recap-phases{list-style:none;padding-left:12px;border-left:2px solid var(--line);display:grid;gap:6px}
+.recap-phases li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px;background:var(--bg);border-radius:8px}
+.recap-phases li.recap-finish{border:1px solid var(--cyan)}
+.recap-phases small{display:block;color:var(--mut)}
