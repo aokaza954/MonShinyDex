@@ -30,7 +30,7 @@ function phase(h){
  }
 }
 function historyView(){
- panel('Journal des chasses',S.journal.map(j=>`<p class="entry">${esc(j.date)} · ${esc(j.game)} · Cible : ${esc(name(j.target))}<br><b>${esc(name(j.sp))} · ${esc(j.result)}</b> · ${num(j.n)} rencontres</p>`).join('')||'Aucune phase enregistrée.')
+ panel('Journal des shasses',S.journal.map(j=>`<p class="entry">${esc(j.date)} · ${esc(j.game)} · Cible : ${esc(name(j.target))}<br><b>${esc(name(j.sp))} · ${esc(j.result)}</b> · ${num(j.n)} rencontres</p>`).join('')||'Aucune phase enregistrée.')
 }
 function forms(){
  const rows=[]
@@ -82,7 +82,7 @@ function snapshot(){
 function restore(raw){
  const next=clean(raw)
  if(next.catches.length!==raw.catches.length||next.hunts.length!==raw.hunts.length||next.albums.some(a=>!Array.isArray(a.ids)||a.ids.some(id=>!BY.has(id)))||next.journal.some(j=>!BY.has(j.sp)||!BY.has(j.target)))throw Error('Données invalides')
- const summary=d=>`${d.catches.length} captures, ${d.hunts.length} chasses, ${d.albums.length} collections`
+ const summary=d=>`${d.catches.length} captures, ${d.hunts.length} shasses, ${d.albums.length} collections`
  if(!confirm(`Sur cet appareil : ${summary(S)}\nSauvegarde : ${summary(next)}\nRemplacer les données locales ?`))return
  const previous=broken?localStorage.getItem(KEY):JSON.stringify(snapshot())
  try{
