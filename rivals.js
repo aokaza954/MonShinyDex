@@ -210,6 +210,34 @@ function setShareConfig(value){
  try{localStorage.setItem(shareStore,JSON.stringify(shareAll))}catch{alert('Réglage de partage non enregistré : stockage du navigateur indisponible.')}
 }
 const toScore=c=>({pokemon:name(c.sp),gen:BY.get(c.sp)[2],game:c.game||'Autre',method:c.method||'',n:num(c.n),date:c.date||''})
+const sharedTextFields=['nick','ball','form','sex','nature','ability']
+function shareableDetails(capture){
+ const details={}
+ for(const key of sharedTextFields){
+  const value=capture[key]
+  if(typeof value==='string'&&value.trim())details[key]=value.trim().slice(0,100)
+ }
+ for(const [key,length,max] of [['ivs',6,31],['dvs',5,15]]){
+  if(!Array.isArray(capture[key]))continue
+  const values=Array.from({length},(_,i)=>{
+   const value=capture[key][i]
+   return Number.isInteger(value)&&value>=0&&value<=max?value:null
+  })
+  if(values.some(value=>value!==null))details[key]=values
+ }
+ if(capture.leafCrown===true)details.leafCrown=true
+ if(Array.isArray(capture.distinctions)){
+  const labels=[...new Set(capture.distinctions.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,100)))].slice(0,160)
+  if(labels.length)details.distinctions=labels
+ }
+ return details
+}
+const sharedExtraKeys=[...sharedTextFields,'ivs','dvs','leafCrown','distinctions']
+const basicScore=score=>Object.fromEntries(Object.entries(score).filter(([key])=>!sharedExtraKeys.includes(key)))
+function shareDetailsOption(checked){
+ return `<label class="row"><input type="checkbox" id="shareDetails" ${checked?'checked':''}>Partager les détails de la capture</label>
+ <p class="mut">Surnom, Ball, forme, sexe, nature, talent, IV/DV et distinctions. Le PID et les notes restent privés.</p>`
+}
 const signature=rows=>rows.map(s=>JSON.stringify(s,Object.keys(s).sort())).sort().join()
 function scheduleShare(){
  clearTimeout(shareTimer)
@@ -221,7 +249,7 @@ async function autoShare(){
  if(sharing||busy)return scheduleShare()
  sharing=true
  const excluded=new Set(shareConfig().excluded)
- const scores=S.catches.filter(c=>!excluded.has(c.id)).map(toScore),mark=signature(scores)
+ const scores=S.catches.filter(c=>!excluded.has(c.id)).map(c=>({...toScore(c),...(shareConfig().details?shareableDetails(c):{})})),mark=signature(scores)
  let changed=false
  try{
   for(const duel of profile.duels.filter(d=>d.accepted)){
@@ -242,6 +270,7 @@ function chooseShared(){
  const rows=S.catches.slice().sort((a,b)=>a.sp-b.sp)
  panel(config.auto?'Ce que je partage':'Activer le partage automatique',`<p>Tout ce qui est coché est visible par <b>tous tes rivaux</b>. Décoche ce que tu veux garder pour toi. Les nouvelles captures seront partagées automatiquement.</p>
  ${config.auto?'':'<p class="mut">Ceci remplace ton partage actuel, y compris les scores Excel ajoutés à la main.</p>'}
+ ${shareDetailsOption(config.details)}
  <div class="row"><input type="search" id="shareSearch" placeholder="Pokémon, surnom ou jeu" aria-label="Rechercher une capture"><button id="shareYes">Tout cocher</button><button id="shareNo">Tout décocher</button></div>
  <div id="shareList">${rows.map(c=>`<label class="share-row"><input type="checkbox" value="${esc(c.id)}" ${excluded.has(c.id)?'':'checked'}>${img(c.sp,c.form)}<span><b>${esc(name(c.sp))}</b>${c.nick?' · '+esc(c.nick):''}<br><small class="mut">${esc([c.game,c.method,c.n?c.n+' rencontres':''].filter(Boolean).join(' · '))}</small></span></label>`).join('')||'<p>Aucune capture pour le moment.</p>'}</div>
  <div class="row rival-share"><span id="shareCount" role="status"></span><button class="pri" id="shareSave">${config.auto?'Enregistrer':'Activer le partage'}</button></div>`)
@@ -251,7 +280,7 @@ function chooseShared(){
  for(const [id,value] of [['shareYes',true],['shareNo',false]])$('#'+id).onclick=()=>{checks.filter(c=>!c.parentElement.hidden).forEach(c=>{c.checked=value});count()}
  $('#shareList').onchange=count
  $('#shareSave').onclick=()=>{
-  setShareConfig({auto:true,excluded:checks.filter(c=>!c.checked).map(c=>c.value)})
+  setShareConfig({auto:true,details:$('#shareDetails').checked,excluded:checks.filter(c=>!c.checked).map(c=>c.value)})
   sent={};dlg.close();home()
  }
  count()
@@ -290,7 +319,7 @@ function duoDetail(duel,id){
   return
  }
  const local=S.catches.filter(capture=>capture.sp===id)
- const fromScore=score=>({sp:id,game:score.game,method:score.method,date:score.date,n:score.n,approx:score.approx})
+ const fromScore=score=>({...shareableDetails(score),sp:id,game:score.game,method:score.method,date:score.date,n:score.n,approx:score.approx})
  const column=(title,rows,empty)=>`<section class="rival-capture-column"><h3>${esc(title)}</h3>
  ${rows.length?rows.map((capture,index)=>captureCard(capture,index,false,{readOnly:true})).join(''):`<p class="mut">${empty}</p>`}</section>`
  panel(r.label,`<p class="mut capture-meta">#${String(id).padStart(3,'0')}</p><div class="rival-capture-columns">
@@ -410,6 +439,7 @@ function showArchive(){
  update()
 }
 function selectScores(duel){
+ const captures=[...S.catches]
  const rows=localScores()
  if(players.length===2){
   const column=prompt('Inclure tes scores Excel ? Saisis ton pseudo du classeur ou laisse vide pour utiliser uniquement ta collection.')
@@ -424,7 +454,8 @@ function selectScores(duel){
   }
  }
  panel('Partager avec '+duel.name,'<div class="share-manual"><p>Choisis les scores que ton rival pourra voir. Pour retirer le partage, décoche tout et enregistre.</p><div class="row"><input type="search" id="scoreSearch" aria-label="Rechercher un score" placeholder="Pokémon, jeu ou méthode"><button id="allScores">Cocher les résultats</button><button id="clearScores">Décocher les résultats</button></div><div id="picks"></div><div class="row rival-share"><span id="scoreCount" role="status"></span><button id="shareBack">Retour</button><button class="pri" id="publish">Enregistrer le partage</button></div></div>')
- const previous=duel.mine.map(s=>JSON.stringify(s,Object.keys(s).sort()))
+ $('#picks').insertAdjacentHTML('beforebegin',shareDetailsOption(duel.mine.some(s=>Object.keys(shareableDetails(s)).length)))
+ const previous=duel.mine.map(basicScore).map(s=>JSON.stringify(s,Object.keys(s).sort()))
  $('#picks').innerHTML=rows.map(s=>{
   const index=previous.indexOf(JSON.stringify(s,Object.keys(s).sort()))
   if(index>=0)previous.splice(index,1)
@@ -444,7 +475,11 @@ function selectScores(duel){
  $('#shareBack').onclick=()=>{dlg.close();home()}
  if(!checks.length)$('#picks').textContent='Ajoute une capture à ta collection pour partager un premier score.'
  count()
- $('#publish').onclick=()=>run(async()=>{await refresh('share',duel.id,rows.filter((_,i)=>checks[i].checked));dlg.close()})
+ $('#publish').onclick=()=>run(async()=>{const details=$('#shareDetails').checked
+  const selected=rows.flatMap((score,i)=>checks[i].checked
+   ?[{...score,...(details&&captures[i]?shareableDetails(captures[i]):{})}]:[])
+  await refresh('share',duel.id,selected)
+  dlg.close()})
 }
 window.renderRivals=home
 setInterval(()=>{
