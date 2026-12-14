@@ -4,7 +4,7 @@ function huntCard(h,compact=false){
  const target=hidden(h.sp,got())?'#'+h.sp:name(h.sp)
  const attrs=action=>`data-a="${action}" data-v="${esc(h.id)}"`
  return `<article class="card hunt-widget${active===h.id?' hunt-selected':''}" data-h="${esc(h.id)}">
- <div class="hunt-header"><div class="hunt-target">${hidden(h.sp,got())?'':img(h.sp)}<div><h3>${esc(target)}</h3><span class="mut">${[h.game,h.method,h.place].filter(Boolean).map(esc).join(' · ')}</span></div></div>
+ <div class="hunt-header"><div class="hunt-target">${hidden(h.sp,got())?'':img(h.sp)}<div><h3>${esc(target)}</h3>${h.raceId?`<small class="mut">${h.raceClosed?'Race Battle terminée':'Race Battle'}</small><br>`:''}<span class="mut">${[h.game,h.method,h.place].filter(Boolean).map(esc).join(' · ')}</span></div></div>
  <div class="row"><button ${attrs('editHunt')} aria-label="Paramètres de la shasse" title="Paramètres">⚙</button>${compact?'':`<button ${attrs('popHunt')} aria-label="Ouvrir en fenêtre compacte" title="Fenêtre compacte">↗</button>`}</div></div>
  <div class="hunt-counter"><span class="mut">Phase ${h.phases+1}</span><strong>${encounterCount(h.n)}</strong></div>
  <div class="hunt-actions"><button class="pri hunt-increment" ${attrs('inc')}>+${h.step}</button><button ${attrs('dec')}>−${h.step}</button>

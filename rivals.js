@@ -3,6 +3,7 @@ const server='https://rkxjovarsezfugsoonkg.supabase.co'
 const key='sb_publishable_EyguyxTxEjng1u0T1gAkSQ_0FeSqaC5'
 const redirect='?redirect_to='+encodeURIComponent('https://aokaza954.github.io/MonShinyDex/')
 let session='',profile={},archive=[],players=[],busy=false
+const {mountRaceBattle,scheduleRace}=initRaceBattle({request,getSession:()=>session,getProfile:()=>profile})
 const cleanName=value=>String(value).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
 const gameIds={'orargentcristal':1,'pkm lffr':3,'pkm emeraude':2,'pkm pdpl':4,'pkm hgss':5,'pkm nb':6,'pkm n2b2':7,'usul':11}
 function parseRows(sheet,rows){
@@ -263,7 +264,7 @@ async function autoShare(){
  if(changed&&tab==='rivals')home()
 }
 const baseSave=save
-save=function(){baseSave();scheduleShare()}
+save=function(){baseSave();scheduleShare();scheduleRace()}
 
 function chooseShared(){
  const config=shareConfig(),excluded=new Set(config.excluded)
@@ -366,7 +367,7 @@ function home(){
  if(server&&key){
   if(!session)body='<div id="googleLogin"></div><form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button> <button type="button" id="resend">Renvoyer le mail de confirmation</button></form>'
   else if(!profile.code)body='<form id="profile"><label>Pseudo<input name="nickname" required maxlength="28"></label><button>Créer mon profil</button></form>'
-  else body=`<div id="duo"></div>
+  else body=`<section class="rival-card" id="raceBattle"></section><div id="duo"></div>
   <div class="row rival-heading"><strong>Mes rivalités</strong><button type="button" id="reload">Actualiser</button></div>
   ${profile.duels.map(duelCard).join('')||'<p class="mut">Invite un ami pour comparer vos shasses.</p>'}
   <section id="comparison"></section>
@@ -381,6 +382,7 @@ function home(){
  if(tab!=='rivals'){tab='rivals';return render()}
  $('#rivals').innerHTML=body
  if($('#duo'))mountDuo()
+ mountRaceBattle()
  scheduleShare()
 
  inviteUI()

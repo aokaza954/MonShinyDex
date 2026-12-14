@@ -33,7 +33,7 @@ form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));ga
 .gen-options input{min-height:0;accent-color:var(--cyan)}
 .card.pinned-card{border-color:var(--gold);scroll-margin-top:80px}
 .pin-badge{color:var(--gold);font-size:12px;font-weight:650;margin-bottom:4px}
-</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=types-2"></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=race-1"></head><body>
 <div id="update" hidden role="status">Nouvelle version disponible <button class="pri" id="reloadApp">Recharger</button></div>
 <header><h1><em>✦</em> Mon<span>Shiny</span>Dex</h1><button id="more" aria-controls="nav">☰ Menu</button><nav id="nav"></nav><button id="installApp">Installer MonShinyDex</button></header>
 <section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle shasse</button></div></div><div id="prog"></div>
@@ -276,7 +276,12 @@ function catchForm(c,hunt){
     d.leafCrown=data.has('leafCrown');
     const rec={...c,...d,ivs,n:num(d.n),time:c.time&&Math.round(c.time/60)==min?c.time:min*60};
     S.catches=S.catches.filter(x=>x.id!=c.id).concat(rec);
-    if(hunt){record({...S.hunts.find(x=>x.id===hunt),place:rec.place,game:rec.game,method:rec.method},c.sp,'Cible capturée',rec.huntSummary.total,rec.nick,rec.id);S.hunts=S.hunts.filter(x=>x.id!=hunt)}
+    if(hunt){
+     const completed=S.hunts.find(x=>x.id===hunt)
+     record({...completed,place:rec.place,game:rec.game,method:rec.method},c.sp,'Cible capturée',rec.huntSummary.total,rec.nick,rec.id)
+     if(completed&&!completed.raceClosed)raceFinish(completed,S.journal[0])
+     S.hunts=S.hunts.filter(x=>x.id!=hunt)
+    }
     save();dlg.close();render();
   };
   dlg.open||dlg.showModal();
@@ -286,10 +291,14 @@ function huntForm(id,current){
 
   dlg.innerHTML=`<form><h2>Shasser ${hidden(id,got())?'#'+id:esc(name(id))}</h2><div class="f">${sel('Jeu *','game',GAMES,current?.game,'Choisir')}${placeField(current?.place)}${sel('Méthode','method',METHODS,current?.method||METHODS[0])}<label>Taux de base (1 sur)<input name="odds" type="number" min="1" max="1000000000" required value="${current?.odds||4096}"></label><label>Rencontres par clic<input name="step" type="number" min="1" max="1000000000" required value="${current?.step||1}"></label></div>${current?`<label class="hunt-count-setting">Total des rencontres<input name="encounters" type="number" min="${current.total}" max="${Number.MAX_SAFE_INTEGER}" required value="${current.total+current.n}"><small class="mut">La correction s’applique à la phase active. Phases clôturées · ${encounterCount(current.total)} rencontres.</small></label>`:''}<div class="row hunt-key-settings"><button type="button" data-bind="inc"></button><button type="button" data-bind="dec"></button><button type="button" id="resetHuntKeys">Touches par défaut</button></div><p id="keyStatus" class="mut" role="status"></p><details><summary>Nature et IV à reporter sur la capture</summary><div class="f">${sel('Nature','nature',natures,current?.nature,'—')}${ivFields(current?.ivs)}</div></details><p class="mut">Choisis le taux adapté à ton jeu et à tes bonus. La méthode ne le change pas automatiquement.</p><p class="row"><button class="pri">${current?'Enregistrer':'Démarrer'}</button>${current?`<button type="button" class="danger" data-a="delh" data-v="${esc(current.id)}">Abandonner la shasse</button>`:''}<button type="button" data-a="close">Annuler</button></p></form>`;
   const form=dlg.querySelector('form'),keys=bindHuntKeys(form,current?.keys);
+  if(current?.raceId&&!current.raceClosed){
+    if(current.raceMethod)form.elements.method.disabled=true
+    if(current.raceOdds)form.elements.odds.readOnly=true
+  }
   form.onsubmit=e=>{
     e.preventDefault();
     const data=new FormData(e.target),d=Object.fromEntries(data);
-    const settings={keys,nature:d.nature,ivs:readIVFields(data),game:d.game,place:d.place.trim(),method:d.method,odds:num(d.odds),step:num(d.step)};
+    const settings={keys,nature:d.nature,ivs:readIVFields(data),game:d.game,place:d.place.trim(),method:current?.raceMethod&&!current.raceClosed?current.raceMethod:d.method,odds:current?.raceOdds&&!current.raceClosed?current.raceOdds:num(d.odds),step:num(d.step)};
     if(current){Object.assign(current,settings,{n:Number(d.encounters)-current.total});active=current.id;save();dlg.close();render();return}
     const h={id:uid(),sp:id,...settings,n:0,time:0,run:0,phases:0,total:0};
     S.hunts.push(h);active=h.id;tab='hunt';save();dlg.close();render();
@@ -574,7 +583,7 @@ async function importFile(file){
 
 setInterval(()=>tickHuntClocks(),1000);
 addEventListener('pagehide',save);
-</script><script src="./captures.js?v=stats-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js"></script><script src="./hunt-widget.js?v=touches-1"></script><script src="./capture-sheet.js?v=rivalites-1"></script><script src="./dex.js?v=touches-1"></script><script src="./rivals.js?v=details-partages-1"></script><script src="./mobile.js"></script><script>
+</script><script src="./captures.js?v=stats-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js"></script><script src="./hunt-widget.js?v=race-1"></script><script src="./capture-sheet.js?v=rivalites-1"></script><script src="./dex.js?v=touches-1"></script><script src="./race-battle.js"></script><script src="./rivals.js?v=race-1"></script><script src="./mobile.js"></script><script>
 if('serviceWorker' in navigator){
   const check=()=>navigator.serviceWorker.ready.then(r=>r.active?.postMessage('check')).catch(()=>{})
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update')document.querySelector('#update').hidden=false})

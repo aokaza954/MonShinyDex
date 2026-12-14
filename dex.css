@@ -300,3 +300,15 @@ td:last-child{color:var(--cyan);font-weight:bold}
 @media(max-width:600px){
  .rival-capture-columns{grid-template-columns:1fr}
 }
+
+#raceBattle>details>summary{cursor:pointer;font-size:1.15rem;font-weight:700}
+.race-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:12px 0}
+.race-setup form{display:grid;gap:8px;align-content:start}
+.race-heading{margin-top:12px}
+.race-lead{color:var(--cyan)}
+.race-numbers{display:flex;flex-wrap:wrap;gap:12px}
+.race-numbers dt{color:var(--mut)}
+.race-numbers dd{margin:0;font-size:1.25rem;font-weight:700}
+#raceStatus:empty{display:none}
+.race-controls button{flex:1 0 auto}
+.race-controls [data-race-action=inc],.race-controls [data-race-action=dec]{flex-basis:40%}
