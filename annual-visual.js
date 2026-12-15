@@ -93,6 +93,21 @@ async function periodVisualData(image,{period,captures,heroId,title,winter}){
  return {ready:!!hero,annual:true,period,winter,captures:captures.length,...data,heroImage,shortImage,longImage,ballImage,fields,
   title:visual.title||title}
 }
+function drawSnowflake(ctx,x,y,radius,angle){
+ ctx.save()
+ ctx.translate(x,y)
+ ctx.rotate(angle)
+ ctx.lineWidth=Math.max(.65,radius*.085)
+ ctx.lineCap='round'
+ for(let branch=0;branch<6;branch++){
+  ctx.beginPath()
+  ctx.moveTo(0,0);ctx.lineTo(0,-radius)
+  ctx.moveTo(-radius*.27,-radius*.68);ctx.lineTo(0,-radius*.45);ctx.lineTo(radius*.27,-radius*.68)
+  ctx.stroke()
+  ctx.rotate(Math.PI/3)
+ }
+ ctx.restore()
+}
 function drawAnnualVisual(canvas,data,layers){
  canvas.width=1080;canvas.height=1350
  const [back,frame,sprites,ctx]=visualContexts(canvas,2.25,layers)
@@ -112,13 +127,19 @@ function drawAnnualVisual(canvas,data,layers){
  const year=/^\d{4}$/.test(data.period)
  text(data.period,456,40,year?34:14,800,accent,year?120:240,'right')
  if(data.winter){
-  frame.globalAlpha=.32
-  frame.fillStyle=accent
-  for(const [x,y,size] of [[238,142,5],[266,159,3],[450,126,5],[452,236,4],[217,246,3],[428,108,3],[263,256,5]]){
-   frame.fillRect(x-size,y,size*2,1.3);frame.fillRect(x,y-size,1.3,size*2)
+  frame.save()
+  frame.strokeStyle=accent
+  const flakes=[
+   [243,143,10,.1,.48],[274,170,5,.3,.57],[454,128,12,.2,.4],
+   [447,238,8,.35,.53],[222,248,6,.1,.47],[425,106,5,.15,.55],[265,264,9,.2,.42]
+  ]
+  for(const [x,y,size,angle,opacity] of flakes){
+   frame.globalAlpha=opacity
+   drawSnowflake(frame,x,y,size,angle)
   }
-  frame.globalAlpha=1
+  frame.restore()
  }
+
  text(data.title,24,110,34,760,fg,280)
  text(encounterCount(data.captures),24,222,97,800,accent,242)
  text('shiny capturés',28,252,25,650)

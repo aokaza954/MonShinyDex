@@ -5,7 +5,7 @@ const visualThemes={
  gold:{label:'Doré',accent:'#f2c75e',background:'#2b241a'},
  master:{label:'Master Ball',accent:'#df96ff',background:'#26143b'},
  light:{label:'Clair',accent:'#146760',background:'#f0f7f6'},
- winter:{label:'Hiver',accent:'#a6e9ff',background:'#172c48'}
+ winter:{label:'Hiver',accent:'#d2f3ff',background:'#0a1a2e'}
 }
 const visualDefaults={model:'capture',format:'square',accent:'#65dfce',background:'#172431',transparent:false,
  title:'',author:'',capture:'',goal:'',year:'',yearHero:'',seasonKind:'winter',seasonPeriod:'',seasonHero:'',team:[],fields:{game:true,ball:true,method:true,date:true,count:true,phases:true,missing:true,time:true}}
@@ -16,6 +16,11 @@ if(!visual.theme)visual.theme=Object.keys(visualThemes).find(key=>{
  const theme=visualThemes[key]
  return theme.accent===visual.accent&&theme.background===visual.background
 })||'custom'
+if(visual.theme==='winter'&&visual.accent==='#a6e9ff'&&visual.background==='#172c48'){
+ visual.accent=visualThemes.winter.accent
+ visual.background=visualThemes.winter.background
+ saveVisualDraft()
+}
 function visualRgb(hex){
  return /^[#][0-9a-f]{6}$/i.test(hex)?[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)):[23,36,49]
 }
