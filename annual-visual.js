@@ -78,23 +78,26 @@ function annualStats(captures){
   game:most('game'),method:most('method'),ball:most('ball')}
 }
 async function annualVisualData(image){
- const year=annualYear(),captures=annualCaptures(year),fields={...visual.fields}
- const hero=captures.find(c=>c.id===visual.yearHero)||[...captures].sort((a,b)=>b.date.localeCompare(a.date))[0]
+ const year=annualYear()
+ return periodVisualData(image,{period:year,captures:annualCaptures(year),heroId:visual.yearHero,title:'Mon année shiny',winter:false})
+}
+async function periodVisualData(image,{period,captures,heroId,title,winter}){
+ const fields={...visual.fields}
+ const hero=captures.find(c=>c.id===heroId)||[...captures].sort((a,b)=>b.date.localeCompare(a.date))[0]
  const data=annualStats(captures)
  const ballUrl=fields.ball&&data.ball&&!data.ball.includes(' / ')?/src="([^"]+)"/.exec(captureBall(data.ball))?.[1]:null
  const [heroImage,shortImage,longImage,ballImage]=await Promise.all([
   image(hero),fields.count?image(data.shortest):null,fields.count?image(data.longest):null,
   ballUrl?loadVisualSprite(ballUrl).catch(()=>null):null
  ])
- return {ready:!!hero,annual:true,year,captures:captures.length,...data,heroImage,shortImage,longImage,ballImage,fields,
-  title:visual.title||'Mon année shiny'}
+ return {ready:!!hero,annual:true,period,winter,captures:captures.length,...data,heroImage,shortImage,longImage,ballImage,fields,
+  title:visual.title||title}
 }
-function drawAnnualVisual(canvas,data){
+function drawAnnualVisual(canvas,data,layers){
  canvas.width=1080;canvas.height=1350
- const ctx=canvas.getContext('2d')
- ctx.scale(2.25,2.25);ctx.imageSmoothingEnabled=false
+ const [back,frame,sprites,ctx]=visualContexts(canvas,2.25,layers)
  const bg=visual.transparent?'#121e2a':visual.background
- if(!visual.transparent){ctx.fillStyle=bg;ctx.fillRect(0,0,480,600)}
+ if(!visual.transparent){back.fillStyle=bg;back.fillRect(0,0,480,600)}
  const {foreground:fg,accent}=visualInk(bg,visual.accent)
  const mut=fg==='#000000'?'#293e52':'#b7c8db'
  function text(value,x,y,size,weight=500,color=fg,max=430,align='left'){
@@ -102,11 +105,20 @@ function drawAnnualVisual(canvas,data){
   ctx.fillText(String(value??''),x,y,max)
  }
  function line(y){
-  ctx.strokeStyle=accent;ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(24,y);ctx.lineTo(456,y);ctx.stroke();ctx.globalAlpha=1
+  frame.strokeStyle=accent;frame.globalAlpha=.5;frame.beginPath();frame.moveTo(24,y);frame.lineTo(456,y);frame.stroke();frame.globalAlpha=1
  }
- function show(image,x,y,w){if(image)ctx.drawImage(image,x,y,w,w)}
+ function show(image,x,y,w){if(image)sprites.drawImage(image,x,y,w,w)}
  text('✦ MonShinyDex',24,36,16,750,accent)
- text(data.year,456,40,34,800,accent,120,'right')
+ const year=/^\d{4}$/.test(data.period)
+ text(data.period,456,40,year?34:14,800,accent,year?120:240,'right')
+ if(data.winter){
+  frame.globalAlpha=.32
+  frame.fillStyle=accent
+  for(const [x,y,size] of [[238,142,5],[266,159,3],[450,126,5],[452,236,4],[217,246,3],[428,108,3],[263,256,5]]){
+   frame.fillRect(x-size,y,size*2,1.3);frame.fillRect(x,y-size,1.3,size*2)
+  }
+  frame.globalAlpha=1
+ }
  text(data.title,24,110,34,760,fg,280)
  text(encounterCount(data.captures),24,222,97,800,accent,242)
  text('shiny capturés',28,252,25,650)
@@ -127,7 +139,7 @@ function drawAnnualVisual(canvas,data){
   const width=records.length===1?432:210
   records.forEach(([label,capture,image],i)=>{
    const x=24+i*222
-   ctx.globalAlpha=.1;ctx.fillStyle=accent;ctx.fillRect(x,386,width,116);ctx.globalAlpha=1
+   frame.globalAlpha=.1;frame.fillStyle=accent;frame.fillRect(x,386,width,116);frame.globalAlpha=1
    text(label,x+12,410,14,700,fg,width-22)
    text(encounterCount(annualCount(capture)),x+12,446,26,780,accent,width-76)
    text('rencontres',x+12,464,12,500,mut,width-76)
@@ -148,4 +160,62 @@ function drawAnnualVisual(canvas,data){
   text(value,x+(image?23:0),560,14,700,accent,foot-(image?32:9))
  })
  if(visual.author)text(visual.author,456,585,12,650,mut,330,'right')
+}
+const visualSeasons={
+ month:{label:'Mon mois shiny'},
+ winter:{label:'Ma shasse de l’hiver',start:12},
+ spring:{label:'Ma shasse du printemps',start:3},
+ summer:{label:'Ma shasse de l’été',start:6},
+ autumn:{label:'Ma shasse de l’automne',start:9}
+}
+const seasonMonthFormat=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'})
+function seasonPeriod(month,kind){
+ const year=Number(month.slice(0,4)),number=Number(month.slice(5,7))
+ if(kind==='month')return month
+ const start=visualSeasons[kind].start
+ const offset=(number-start+12)%12
+ if(offset>=3)return ''
+ return String(year-(number<start?1:0))+'-'+String(start).padStart(2,'0')
+}
+function seasonMonths(start,kind){
+ const first=new Date(start+'-01T00:00:00Z')
+ if(!Number.isFinite(first.getTime()))return []
+ return Array.from({length:kind==='month'?1:3},(_,i)=>{
+  const month=new Date(first)
+  month.setUTCMonth(month.getUTCMonth()+i)
+  return month.toISOString().slice(0,7)
+ })
+}
+function seasonPeriodLabel(start,kind){
+ const months=seasonMonths(start,kind)
+ const format=month=>seasonMonthFormat.format(new Date(month+'-01T00:00:00Z'))
+ return months.length>1?format(months[0])+' – '+format(months.at(-1)):months.length?format(months[0]):''
+}
+function seasonPeriods(){
+ const periods=S.catches.map(c=>annualDate(c).slice(0,7)).filter(Boolean)
+  .map(month=>seasonPeriod(month,visual.seasonKind)).filter(Boolean)
+ return [...new Set(periods)].sort((a,b)=>b.localeCompare(a))
+}
+function selectedSeasonPeriod(){
+ const periods=seasonPeriods()
+ return periods.includes(visual.seasonPeriod)?visual.seasonPeriod:periods[0]||''
+}
+function seasonalCaptures(period){
+ const months=new Set(seasonMonths(period,visual.seasonKind))
+ return S.catches.filter(c=>months.has(annualDate(c).slice(0,7)))
+}
+function seasonalSource(){
+ const period=selectedSeasonPeriod()
+ const options=Object.entries(visualSeasons).map(([id,value])=>[id,value.label])
+ const captures=seasonalCaptures(period)
+ return `<label>Type de carte<select name="seasonKind">${opts(options,visual.seasonKind)}</select></label>
+ <label>Période<select name="seasonPeriod" ${period?'':'disabled'}>${period?opts(seasonPeriods().map(month=>[month,seasonPeriodLabel(month,visual.seasonKind)]),period):'<option>Aucune capture datée</option>'}</select></label>
+ <label>Shiny vedette<select name="seasonHero">${opts(captures.map(c=>[c.id,c.nick||name(c.sp)]),visual.seasonHero,'Dernière capture datée')}</select></label>`
+}
+async function seasonalVisualData(image){
+ const period=selectedSeasonPeriod(),captures=seasonalCaptures(period)
+ return periodVisualData(image,{
+  period:seasonPeriodLabel(period,visual.seasonKind),captures,heroId:visual.seasonHero,
+  title:visualSeasons[visual.seasonKind].label,winter:visual.seasonKind==='winter'
+ })
 }

@@ -437,3 +437,4 @@ body.hunt-focus{padding:0}
 .visual-themes button{display:inline-flex;align-items:center;gap:5px;padding:6px 8px}
 .visual-themes button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
 .visual-themes button span{width:13px;height:13px;border:2px solid;border-radius:50%}
+#visualPsd:disabled{opacity:.5;cursor:default}

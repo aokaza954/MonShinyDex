@@ -4,10 +4,11 @@ const visualThemes={
  night:{label:'Nuit',accent:'#9fb5ff',background:'#10162a'},
  gold:{label:'Doré',accent:'#f2c75e',background:'#2b241a'},
  master:{label:'Master Ball',accent:'#df96ff',background:'#26143b'},
- light:{label:'Clair',accent:'#146760',background:'#f0f7f6'}
+ light:{label:'Clair',accent:'#146760',background:'#f0f7f6'},
+ winter:{label:'Hiver',accent:'#a6e9ff',background:'#172c48'}
 }
 const visualDefaults={model:'capture',format:'square',accent:'#65dfce',background:'#172431',transparent:false,
- title:'',author:'',capture:'',goal:'',year:'',yearHero:'',team:[],fields:{game:true,ball:true,method:true,date:true,count:true,phases:true,missing:true,time:true}}
+ title:'',author:'',capture:'',goal:'',year:'',yearHero:'',seasonKind:'winter',seasonPeriod:'',seasonHero:'',team:[],fields:{game:true,ball:true,method:true,date:true,count:true,phases:true,missing:true,time:true}}
 let visualDraft
 try{visualDraft=JSON.parse(localStorage.getItem(visualKey)||'null')}catch{}
 const visual={...visualDefaults,...visualDraft,fields:{...visualDefaults.fields,...visualDraft?.fields}}
@@ -36,7 +37,7 @@ function visualInk(background,selected){
  }
  return {foreground,accent:foreground}
 }
-const visualModels={capture:'Carte de capture',recap:'Bilan de shasse',team:'Dream Team / Objectif'}
+const visualModels={capture:'Carte de capture',recap:'Bilan de shasse',team:'Dream Team / Objectif',seasonal:'Mois / Saison'}
 const visualSprites=new Map()
 function loadVisualSprite(url){
  if(!visualSprites.has(url)){
@@ -75,7 +76,8 @@ function visualSettings(root){
  const models=Object.entries(visualModels)
  if(annualYears().length)models.push(['annual',new Date().getMonth()===11?'Mon année shiny · Décembre':'Mon année shiny · Archives'])
  else if(visual.model==='annual')visual.model='capture'
- const team=visual.model==='team',annual=visual.model==='annual'
+ const team=visual.model==='team',annual=visual.model==='annual',seasonal=visual.model==='seasonal'
+ const period=annual||seasonal
  const choices=S.catches.filter(c=>visual.model!=='recap'||c.huntSummary)
  const names=choices.map(c=>[c.id,c.nick?c.nick+' · '+name(c.sp):name(c.sp)])
  const check=(key,label)=>`<label class="row"><input type="checkbox" name="${key}" ${visual.fields[key]?'checked':''}>${label}</label>`
@@ -84,7 +86,7 @@ function visualSettings(root){
  <div class="visual-controls visual-source">
  <label>Modèle<select name="model">${opts(models,visual.model)}</select></label>
  ${!annual&&new Date().getMonth()===11?'<button type="button" class="pri" id="yearInReview">Créer mon bilan de l’année</button>':''}
- ${annual?annualSource():team?`<label>Source<select name="goal">${opts(S.albums.map((a,i)=>[String(i),a.title]),visual.goal,'Équipe personnalisée')}</select></label>
+ ${annual?annualSource():seasonal?seasonalSource():team?`<label>Source<select name="goal">${opts(S.albums.map((a,i)=>[String(i),a.title]),visual.goal,'Équipe personnalisée')}</select></label>
  ${visual.goal===''?`<div class="visual-slots">${Array.from({length:6},(_,i)=>`<label>Place ${i+1}<select name="slot${i}">${opts(names,visual.team[i]||'','À trouver')}</select></label>`).join('')}</div>`:''}`
  :`<label>Exemplaire<select name="capture">${opts(names,visual.capture,'Choisir une capture')}</select></label>
  ${!choices.length?'<p class="mut">Aucune capture disponible pour ce modèle.</p>':''}`}
@@ -92,15 +94,16 @@ function visualSettings(root){
  <details open><summary>Personnaliser</summary>
  <label>Titre<input name="title" maxlength="70" value="${esc(visual.title)}" placeholder="Titre du modèle"></label>
  <label>Pseudo<input name="author" maxlength="40" value="${esc(visual.author)}" placeholder="Facultatif"></label>
- ${annual?'<p class="mut">Carte annuelle · Portrait 1080 × 1350</p>':`<label>Format<select name="format">${opts([['square','Carré · 1080 × 1080'],['portrait','Portrait · 1080 × 1350']],visual.format)}</select></label>`}
+ ${period?'<p class="mut">Carte · Portrait 1080 × 1350</p>':`<label>Format<select name="format">${opts([['square','Carré · 1080 × 1080'],['portrait','Portrait · 1080 × 1350']],visual.format)}</select></label>`}
  <fieldset class="visual-themes"><legend>Thème · <span id="themeStatus"></span></legend>
  <div class="row">${Object.entries(visualThemes).map(([id,theme])=>`<button type="button" data-visual-theme="${id}" aria-pressed="false"><span aria-hidden="true" style="background:${theme.accent};border-color:${theme.background}"></span>${theme.label}</button>`).join('')}</div></fieldset>
  <div class="row"><label>Accent<input name="accent" type="color" value="${esc(visual.accent)}"></label><label>Fond<input name="background" type="color" value="${esc(visual.background)}"></label></div>
  <label class="inline-check"><input name="transparent" type="checkbox" ${visual.transparent?'checked':''}>Fond transparent</label>
  </details>
- <details><summary>Informations affichées</summary>${annual?(check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('count','Rencontres et records')+check('time','Temps de shasse')):team?check('missing','Emplacements manquants'):check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('date','Date')+check('count','Rencontres')+(visual.model==='recap'?check('phases','Phases et durée'):'')}</details>
+ <details><summary>Informations affichées</summary>${period?(check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('count','Rencontres et records')+check('time','Temps de shasse')):team?check('missing','Emplacements manquants'):check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('date','Date')+check('count','Rencontres')+(visual.model==='recap'?check('phases','Phases et durée'):'')}</details>
  </div><div class="visual-output"><canvas id="visualCanvas" aria-label="Aperçu de la carte"></canvas>
  <p id="visualStatus" class="mut" role="status"></p><div class="row visual-actions"><button type="button" class="pri" id="visualDownload" disabled>Exporter en PNG</button>
+ <button type="button" id="visualPsd" disabled>Exporter en PSD</button>
  <button type="button" id="visualShare" disabled>Partager</button></div><p id="visualShareNote" class="mut" role="status"></p></div>
  </div>`
 }
@@ -112,12 +115,14 @@ function renderVisual(root){
   visual.model='annual';visual.year=String(new Date().getFullYear());saveVisualDraft();renderVisual(root)
  }
  const canvas=root.querySelector('canvas'),status=root.querySelector('#visualStatus'),button=root.querySelector('#visualDownload')
+ const psdButton=root.querySelector('#visualPsd')
+ let currentData=null
  const shareButton=root.querySelector('#visualShare'),shareNote=root.querySelector('#visualShareNote')
  const supportsShare=typeof navigator.share==='function'&&typeof navigator.canShare==='function'
  const noShare='Le partage de fichiers est indisponible sur ce navigateur. Tu peux télécharger le PNG.'
  shareNote.textContent=supportsShare?'':noShare
  let token=0,shareFile=null
- const filename=()=> 'MonShinyDex-'+(visual.model==='annual'?'Annee-'+annualYear():visual.model)+'.png'
+ const filename=()=> 'MonShinyDex-'+(visual.model==='annual'?'Annee-'+annualYear():visual.model==='seasonal'?'Saison-'+selectedSeasonPeriod():visual.model)+'.png'
  function prepareShare(rev){
   if(!supportsShare)return
   const name=filename()
@@ -143,6 +148,8 @@ function renderVisual(root){
  async function preview(){
   const rev=++token
   button.disabled=true
+  psdButton.disabled=true
+  currentData=null
   shareButton.disabled=true
   shareFile=null
   shareNote.textContent=supportsShare?'':noShare
@@ -151,9 +158,10 @@ function renderVisual(root){
    const data=await getVisualData()
    if(rev!==token||!root.isConnected)return
    drawVisualCard(canvas,data)
-   status.textContent=data.ready?'':data.annual?'Aucune capture datée pour cette année.':'Choisis une capture pour créer ton visuel.'
+   status.textContent=data.ready?'':data.annual?'Aucune capture datée pour cette période.':'Choisis une capture pour créer ton visuel.'
    button.disabled=!data.ready
-   if(data.ready)prepareShare(rev)
+   psdButton.disabled=!data.ready
+   if(data.ready){currentData=data;prepareShare(rev)}
   }catch(error){
    if(rev===token&&root.isConnected)status.textContent=error.message+' Vérifie ta connexion puis réessaie.'
   }
@@ -164,6 +172,11 @@ function renderVisual(root){
   root.querySelector('[name=accent]').value=theme.accent
   root.querySelector('[name=background]').value=theme.background
   syncVisualTheme(root);saveVisualDraft();preview()
+ }
+ psdButton.onclick=()=>{
+  if(!currentData)return
+  try{download(exportVisualPsd(canvas,currentData),filename().replace(/\.png$/,'.psd'))}
+  catch{status.textContent='Impossible de créer le fichier PSD.'}
  }
  root.oninput=e=>{
   const field=e.target,key=field.name
@@ -176,7 +189,7 @@ function renderVisual(root){
   else if(Object.hasOwn(visual.fields,key))visual.fields[key]=value
   else visual[key]=value
   saveVisualDraft()
-  if(key==='model'||key==='goal'||key==='year')renderVisual(root)
+  if(key==='model'||key==='goal'||key==='year'||key==='seasonKind'||key==='seasonPeriod')renderVisual(root)
   else preview()
  }
  button.onclick=()=>{
@@ -194,6 +207,7 @@ async function getVisualData(){
  const goal=visual.goal===''?null:S.albums[Number(visual.goal)]
  const image=c=>c&&!hidden(c.sp,owned)?loadVisualSprite(sprite(formSprite(c.sp,c.form))):null
  if(visual.model==='annual')return annualVisualData(image)
+ if(visual.model==='seasonal')return seasonalVisualData(image)
  if(visual.model==='team'){
   let members=goal?goalMembers(goal,owned).map(m=>({capture:m.c,label:m.mask?'?':m.label}))
    :Array.from({length:6},(_,i)=>{
@@ -219,21 +233,20 @@ async function getVisualData(){
  return {ready:true,title:visual.title||capture.nick||name(capture.sp),portrait,ball,fields,
   recap:recap?{...recap,rows:visual.fields.phases?recap.rows:[]}:null}
 }
-function drawVisualCard(canvas,data){
- if(data.annual)return drawAnnualVisual(canvas,data)
+function drawVisualCard(canvas,data,layers){
+ if(data.annual)return drawAnnualVisual(canvas,data,layers)
  const w=480,h=visual.format==='portrait'?600:480,k=1080/w
  canvas.width=w*k;canvas.height=h*k
- const ctx=canvas.getContext('2d')
- ctx.scale(k,k);ctx.imageSmoothingEnabled=false
+ const [back,frame,sprites,ctx]=visualContexts(canvas,k,layers)
  const bw=visual.transparent?'#121e2a':visual.background
- if(!visual.transparent){ctx.fillStyle=bw;ctx.fillRect(0,0,w,h)}
+ if(!visual.transparent){back.fillStyle=bw;back.fillRect(0,0,w,h)}
  const {foreground:fg,accent}=visualInk(bw,visual.accent)
  function text(value,x,y,size,weight=500,color=fg,max=w-48,align='left'){
   ctx.textAlign=align;ctx.fillStyle=color;ctx.font=`${weight} ${size}px system-ui, sans-serif`
   ctx.fillText(String(value??''),x,y,max)
  }
  function line(y){
-  ctx.strokeStyle=fg;ctx.globalAlpha=.22;ctx.beginPath();ctx.moveTo(24,y);ctx.lineTo(w-24,y);ctx.stroke();ctx.globalAlpha=1
+  frame.strokeStyle=fg;frame.globalAlpha=.22;frame.beginPath();frame.moveTo(24,y);frame.lineTo(w-24,y);frame.stroke();frame.globalAlpha=1
  }
  text(visualModels[visual.model],24,33,15,700,accent)
  text(visual.author||'MonShinyDex',w-24,h-20,12,650,fg,300,'right')
@@ -244,7 +257,7 @@ function drawVisualCard(canvas,data){
   data.members.forEach((member,i)=>{
    const x=24+(i%3)*144+72,y=123+Math.floor(i/3)*cell
    const size=Math.min(110,cell-22)
-   if(member.image)ctx.drawImage(member.image,x-size/2,y,size,size)
+   if(member.image)sprites.drawImage(member.image,x-size/2,y,size,size)
    else text('?',x,y+size*.7,28,600,accent,100,'center')
    text(member.label,x,y+size+13,13,650,fg,128,'center')
   })
@@ -253,8 +266,8 @@ function drawVisualCard(canvas,data){
  }
  const recap=data.recap
  const spriteSize=recap?96:138
- if(data.portrait)ctx.drawImage(data.portrait,w/2-spriteSize/2,42,spriteSize,spriteSize)
- if(data.ball)ctx.drawImage(data.ball,w/2-spriteSize/2-9,43,24,24)
+ if(data.portrait)sprites.drawImage(data.portrait,w/2-spriteSize/2,42,spriteSize,spriteSize)
+ if(data.ball)sprites.drawImage(data.ball,w/2-spriteSize/2-9,43,24,24)
  const titleY=recap?157:206
  text(data.title,w/2,titleY,32,750,fg,w-48,'center')
  let y=titleY+27
