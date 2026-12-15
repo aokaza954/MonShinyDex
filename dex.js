@@ -45,7 +45,7 @@ function phase(h){
   const result=missed.checked?'Shiny raté':'Shiny hors cible capturé'
   const nick=missed.checked?'':form.elements.nick.value.trim()
   const captureId=missed.checked?undefined:uid()
-  const entry={number:h.phases+1,sp,n:h.n,result,nick,journaled:true}
+  const entry={number:h.phases+1,sp,n:h.n,result,nick,journaled:true,captureId}
   record(h,sp,result,undefined,nick,captureId)
   h.phaseLog=[...(Array.isArray(h.phaseLog)?h.phaseLog:[]),entry]
   if(!missed.checked&&sp)S.catches.push({
