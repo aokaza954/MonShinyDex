@@ -23,6 +23,10 @@ function annualSource(){
  <label>Shiny vedette<select name="yearHero">${opts(choices,visual.yearHero,'Dernière capture datée')}</select></label>
  <p class="mut">Le bilan de l’année en cours est disponible en décembre. Les années passées restent accessibles.</p>`
 }
+function annualDuration(seconds){
+ const minutes=Math.floor(num(seconds)/60),h=Math.floor(minutes/60),m=minutes%60
+ return h?h+' h'+(m?' '+String(m).padStart(2,'0'):''):m+' min'
+}
 function annualCount(c){
  return c.huntSummary?num(c.huntSummary.total):num(c.n)
 }
@@ -103,9 +107,7 @@ function drawAnnualVisual(canvas,data){
  }
  function show(image,x,y,w){if(image)ctx.drawImage(image,x,y,w,w)}
  text('✦ MonShinyDex',24,36,16,750,accent)
- ctx.globalAlpha=.28
- text(data.year,456,111,76,800,accent,210,'right')
- ctx.globalAlpha=1
+ text(data.year,456,40,34,800,accent,120,'right')
  text(data.title,24,110,34,760,fg,280)
  text(encounterCount(data.captures),24,222,97,800,accent,242)
  text('shiny capturés',28,252,25,650)
@@ -113,7 +115,7 @@ function drawAnnualVisual(canvas,data){
  line(285)
  const stats=[['Espèces',encounterCount(data.species)]]
  if(data.fields.count&&data.total)stats.push(['Rencontres renseignées',encounterCount(data.total)])
- if(data.fields.time&&data.time)stats.push(['Temps renseigné',dur(data.time)])
+ if(data.fields.time&&data.time)stats.push(['Temps renseigné',annualDuration(data.time)])
  const column=432/stats.length
  stats.forEach(([label,value],i)=>{
   text(value,26+i*column,330,25,770,accent,column-10)
