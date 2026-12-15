@@ -79,9 +79,9 @@ function annualStats(captures){
 }
 async function annualVisualData(image){
  const year=annualYear()
- return periodVisualData(image,{period:year,captures:annualCaptures(year),heroId:visual.yearHero,title:'Mon année shiny',winter:false})
+ return periodVisualData(image,{period:year,captures:annualCaptures(year),heroId:visual.yearHero,title:'Mon année shiny',season:''})
 }
-async function periodVisualData(image,{period,captures,heroId,title,winter}){
+async function periodVisualData(image,{period,captures,heroId,title,season}){
  const fields={...visual.fields}
  const hero=captures.find(c=>c.id===heroId)||[...captures].sort((a,b)=>b.date.localeCompare(a.date))[0]
  const data=annualStats(captures)
@@ -90,7 +90,7 @@ async function periodVisualData(image,{period,captures,heroId,title,winter}){
   image(hero),fields.count?image(data.shortest):null,fields.count?image(data.longest):null,
   ballUrl?loadVisualSprite(ballUrl).catch(()=>null):null
  ])
- return {ready:!!hero,annual:true,period,winter,captures:captures.length,...data,heroImage,shortImage,longImage,ballImage,fields,
+ return {ready:!!hero,annual:true,period,season,captures:captures.length,...data,heroImage,shortImage,longImage,ballImage,fields,
   title:visual.title||title}
 }
 function drawSnowflake(ctx,x,y,radius,angle){
@@ -105,6 +105,67 @@ function drawSnowflake(ctx,x,y,radius,angle){
   ctx.moveTo(-radius*.27,-radius*.68);ctx.lineTo(0,-radius*.45);ctx.lineTo(radius*.27,-radius*.68)
   ctx.stroke()
   ctx.rotate(Math.PI/3)
+ }
+ ctx.restore()
+}
+function drawBlossom(ctx,x,y,radius,angle){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle)
+ for(let petal=0;petal<5;petal++){
+  ctx.beginPath();ctx.ellipse(0,-radius*.55,radius*.36,radius*.55,0,0,Math.PI*2);ctx.fill()
+  ctx.rotate(Math.PI*2/5)
+ }
+ ctx.restore()
+}
+function drawSun(ctx,x,y,radius){
+ ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill()
+ ctx.lineWidth=2;ctx.lineCap='round'
+ for(let ray=0;ray<10;ray++){
+  const angle=ray*Math.PI/5
+  ctx.beginPath();ctx.moveTo(x+Math.cos(angle)*(radius+5),y+Math.sin(angle)*(radius+5))
+  ctx.lineTo(x+Math.cos(angle)*(radius+11),y+Math.sin(angle)*(radius+11));ctx.stroke()
+ }
+}
+function drawWave(ctx,x,y,width,amplitude){
+ ctx.beginPath()
+ for(let step=0;step<=width;step+=4){
+  const wave=y+Math.sin(step/width*Math.PI*4)*amplitude
+  step?ctx.lineTo(x+step,wave):ctx.moveTo(x,wave)
+ }
+ ctx.stroke()
+}
+function drawLeaf(ctx,x,y,radius,angle){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle)
+ ctx.beginPath();ctx.moveTo(0,-radius)
+ ctx.quadraticCurveTo(radius*1.2,-radius*.1,0,radius);ctx.quadraticCurveTo(-radius*1.2,-radius*.1,0,-radius);ctx.fill()
+ ctx.lineWidth=1;ctx.lineCap='round'
+ ctx.beginPath();ctx.moveTo(0,radius*1.35);ctx.lineTo(0,-radius*.7);ctx.stroke()
+ ctx.restore()
+}
+// Décors posés dans la zone libre autour du Pokémon vedette, derrière le contenu.
+function drawSeasonDecor(ctx,season,accent){
+ if(!season)return
+ ctx.save()
+ ctx.strokeStyle=accent;ctx.fillStyle=accent
+ if(season==='winter'){
+  for(const [x,y,size,angle,opacity] of [
+   [243,143,10,.1,.48],[274,170,5,.3,.57],[454,128,12,.2,.4],
+   [447,238,8,.35,.53],[222,248,6,.1,.47],[425,106,5,.15,.55],[265,264,9,.2,.42]
+  ]){ctx.globalAlpha=opacity;drawSnowflake(ctx,x,y,size,angle)}
+ }else if(season==='spring'){
+  for(const [x,y,size,angle,opacity] of [
+   [243,143,10,.1,.4],[276,176,5,.6,.5],[452,126,12,.3,.35],
+   [446,240,8,.9,.45],[222,250,6,.2,.42],[424,104,5,.4,.5],[266,266,9,.7,.38]
+  ]){ctx.globalAlpha=opacity;drawBlossom(ctx,x,y,size,angle)}
+ }else if(season==='summer'){
+  ctx.globalAlpha=.5;drawSun(ctx,438,122,14)
+  ctx.globalAlpha=.4;ctx.lineWidth=2;ctx.lineCap='round'
+  drawWave(ctx,238,262,100,3);ctx.globalAlpha=.28;drawWave(ctx,350,274,106,3)
+  ctx.globalAlpha=.45;drawWave(ctx,238,286,90,3)
+ }else if(season==='autumn'){
+  for(const [x,y,size,angle,opacity] of [
+   [244,140,11,.5,.42],[278,176,6,2.3,.5],[454,132,12,-.6,.36],
+   [446,244,9,1.4,.46],[224,252,7,3.6,.44],[422,104,6,.9,.52],[266,268,10,-1.7,.38]
+  ]){ctx.globalAlpha=opacity;drawLeaf(ctx,x,y,size,angle)}
  }
  ctx.restore()
 }
@@ -126,19 +187,7 @@ function drawAnnualVisual(canvas,data,layers){
  text('✦ MonShinyDex',24,36,16,750,accent)
  const year=/^\d{4}$/.test(data.period)
  text(data.period,456,40,year?34:14,800,accent,year?120:240,'right')
- if(data.winter){
-  frame.save()
-  frame.strokeStyle=accent
-  const flakes=[
-   [243,143,10,.1,.48],[274,170,5,.3,.57],[454,128,12,.2,.4],
-   [447,238,8,.35,.53],[222,248,6,.1,.47],[425,106,5,.15,.55],[265,264,9,.2,.42]
-  ]
-  for(const [x,y,size,angle,opacity] of flakes){
-   frame.globalAlpha=opacity
-   drawSnowflake(frame,x,y,size,angle)
-  }
-  frame.restore()
- }
+ drawSeasonDecor(frame,data.season,accent)
 
  text(data.title,24,110,34,760,fg,280)
  text(encounterCount(data.captures),24,222,97,800,accent,242)
@@ -237,6 +286,6 @@ async function seasonalVisualData(image){
  const period=selectedSeasonPeriod(),captures=seasonalCaptures(period)
  return periodVisualData(image,{
   period:seasonPeriodLabel(period,visual.seasonKind),captures,heroId:visual.seasonHero,
-  title:visualSeasons[visual.seasonKind].label,winter:visual.seasonKind==='winter'
+  title:visualSeasons[visual.seasonKind].label,season:visual.seasonKind==='month'?'':visual.seasonKind
  })
 }

@@ -54,7 +54,8 @@ function exportVisualPsd(canvas,data){
  const layers=[]
  const layout=document.createElement('canvas')
  drawVisualCard(layout,data,layers)
- const encoded=layers.reverse().map(psdLayer)
+ // Photoshop lit les calques du plus bas au plus haut : Fond d’abord.
+ const encoded=layers.map(psdLayer)
  const info=[psd16(-encoded.length),...encoded.flatMap(layer=>layer.record),...encoded.flatMap(layer=>layer.data)]
  if(psdLength(info)%2)info.push(Uint8Array.of(0))
  const sections=[psd32(psdLength(info)),...info,psd32(0)]

@@ -5,7 +5,12 @@ const visualThemes={
  gold:{label:'Doré',accent:'#f2c75e',background:'#2b241a'},
  master:{label:'Master Ball',accent:'#df96ff',background:'#26143b'},
  light:{label:'Clair',accent:'#146760',background:'#f0f7f6'},
- winter:{label:'Hiver',accent:'#d2f3ff',background:'#0a1a2e'}
+ winter:{label:'Hiver',accent:'#d2f3ff',background:'#0a1a2e'},
+ sakura:{label:'Sakura',accent:'#ffb3d1',background:'#2a1626'},
+ ocean:{label:'Océan',accent:'#5fe0f0',background:'#062a3a'},
+ autumn:{label:'Automne',accent:'#ffa352',background:'#2b180d'},
+ forest:{label:'Forêt',accent:'#8fe39a',background:'#0e2418'},
+ gameboy:{label:'Game Boy',accent:'#9bbc0f',background:'#0f380f'}
 }
 const visualDefaults={model:'capture',format:'square',accent:'#65dfce',background:'#172431',transparent:false,
  title:'',author:'',capture:'',goal:'',year:'',yearHero:'',seasonKind:'winter',seasonPeriod:'',seasonHero:'',team:[],fields:{game:true,ball:true,method:true,date:true,count:true,phases:true,missing:true,time:true}}
