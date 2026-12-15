@@ -427,3 +427,13 @@ body.hunt-focus{padding:0}
  #nav [data-v=dex],#nav [data-v=vit],#nav [data-v=hunt]{display:none}
 }
 .dex-search-row #q{width:100%;min-width:0}
+
+.visual-actions{margin-top:10px}
+.visual-actions #visualDownload{margin-top:0}
+#visualShare:disabled{opacity:.5;cursor:default}
+#visualShareNote:empty{display:none}
+.visual-themes{border:0;margin:6px 0 10px;padding:0;min-width:0}
+.visual-themes legend{color:var(--mut);margin-bottom:5px}
+.visual-themes button{display:inline-flex;align-items:center;gap:5px;padding:6px 8px}
+.visual-themes button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
+.visual-themes button span{width:13px;height:13px;border:2px solid;border-radius:50%}

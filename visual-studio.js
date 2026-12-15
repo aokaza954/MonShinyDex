@@ -1,9 +1,41 @@
 const visualKey=KEY+'.visual'
+const visualThemes={
+ default:{label:'Par défaut',accent:'#65dfce',background:'#172431'},
+ night:{label:'Nuit',accent:'#9fb5ff',background:'#10162a'},
+ gold:{label:'Doré',accent:'#f2c75e',background:'#2b241a'},
+ master:{label:'Master Ball',accent:'#df96ff',background:'#26143b'},
+ light:{label:'Clair',accent:'#146760',background:'#f0f7f6'}
+}
 const visualDefaults={model:'capture',format:'square',accent:'#65dfce',background:'#172431',transparent:false,
  title:'',author:'',capture:'',goal:'',year:'',yearHero:'',team:[],fields:{game:true,ball:true,method:true,date:true,count:true,phases:true,missing:true,time:true}}
 let visualDraft
 try{visualDraft=JSON.parse(localStorage.getItem(visualKey)||'null')}catch{}
 const visual={...visualDefaults,...visualDraft,fields:{...visualDefaults.fields,...visualDraft?.fields}}
+if(!visual.theme)visual.theme=Object.keys(visualThemes).find(key=>{
+ const theme=visualThemes[key]
+ return theme.accent===visual.accent&&theme.background===visual.background
+})||'custom'
+function visualRgb(hex){
+ return /^[#][0-9a-f]{6}$/i.test(hex)?[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)):[23,36,49]
+}
+function visualLuminance(rgb){
+ return rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+  .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0)
+}
+function visualInk(background,selected){
+ const base=visualLuminance(visualRgb(background))
+ const contrast=rgb=>{
+  const l=visualLuminance(rgb)
+  return (Math.max(base,l)+.05)/(Math.min(base,l)+.05)
+ }
+ const foreground=contrast([0,0,0])>contrast([255,255,255])?'#000000':'#ffffff'
+ const target=visualRgb(foreground),source=visualRgb(selected)
+ for(let step=0;step<=20;step++){
+  const color=source.map((value,i)=>Math.round(value+(target[i]-value)*step/20))
+  if(contrast(color)>=4.5)return {foreground,accent:'#'+color.map(v=>v.toString(16).padStart(2,'0')).join('')}
+ }
+ return {foreground,accent:foreground}
+}
 const visualModels={capture:'Carte de capture',recap:'Bilan de shasse',team:'Dream Team / Objectif'}
 const visualSprites=new Map()
 function loadVisualSprite(url){
@@ -33,6 +65,12 @@ function openVisual(model,id){
 function visualButton(model,id){
  return `<button data-a="visual" data-model="${model}" data-v="${esc(id)}">Créer un visuel</button>`
 }
+function syncVisualTheme(root){
+ root.querySelector('#themeStatus').textContent=visualThemes[visual.theme]?.label||'Personnalisé'
+ for(const button of root.querySelectorAll('[data-visual-theme]')){
+  button.setAttribute('aria-pressed',String(button.dataset.visualTheme===visual.theme))
+ }
+}
 function visualSettings(root){
  const models=Object.entries(visualModels)
  if(annualYears().length)models.push(['annual',new Date().getMonth()===11?'Mon année shiny · Décembre':'Mon année shiny · Archives'])
@@ -55,25 +93,59 @@ function visualSettings(root){
  <label>Titre<input name="title" maxlength="70" value="${esc(visual.title)}" placeholder="Titre du modèle"></label>
  <label>Pseudo<input name="author" maxlength="40" value="${esc(visual.author)}" placeholder="Facultatif"></label>
  ${annual?'<p class="mut">Carte annuelle · Portrait 1080 × 1350</p>':`<label>Format<select name="format">${opts([['square','Carré · 1080 × 1080'],['portrait','Portrait · 1080 × 1350']],visual.format)}</select></label>`}
+ <fieldset class="visual-themes"><legend>Thème · <span id="themeStatus"></span></legend>
+ <div class="row">${Object.entries(visualThemes).map(([id,theme])=>`<button type="button" data-visual-theme="${id}" aria-pressed="false"><span aria-hidden="true" style="background:${theme.accent};border-color:${theme.background}"></span>${theme.label}</button>`).join('')}</div></fieldset>
  <div class="row"><label>Accent<input name="accent" type="color" value="${esc(visual.accent)}"></label><label>Fond<input name="background" type="color" value="${esc(visual.background)}"></label></div>
  <label class="inline-check"><input name="transparent" type="checkbox" ${visual.transparent?'checked':''}>Fond transparent</label>
  </details>
  <details><summary>Informations affichées</summary>${annual?(check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('count','Rencontres et records')+check('time','Temps de shasse')):team?check('missing','Emplacements manquants'):check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('date','Date')+check('count','Rencontres')+(visual.model==='recap'?check('phases','Phases et durée'):'')}</details>
  </div><div class="visual-output"><canvas id="visualCanvas" aria-label="Aperçu de la carte"></canvas>
- <p id="visualStatus" class="mut" role="status"></p><button type="button" class="pri" id="visualDownload" disabled>Exporter en PNG</button></div>
+ <p id="visualStatus" class="mut" role="status"></p><div class="row visual-actions"><button type="button" class="pri" id="visualDownload" disabled>Exporter en PNG</button>
+ <button type="button" id="visualShare" disabled>Partager</button></div><p id="visualShareNote" class="mut" role="status"></p></div>
  </div>`
 }
 function renderVisual(root){
  visualSettings(root)
+ syncVisualTheme(root)
  const annualLink=root.querySelector('#yearInReview')
  if(annualLink)annualLink.onclick=()=>{
   visual.model='annual';visual.year=String(new Date().getFullYear());saveVisualDraft();renderVisual(root)
  }
  const canvas=root.querySelector('canvas'),status=root.querySelector('#visualStatus'),button=root.querySelector('#visualDownload')
- let token=0
+ const shareButton=root.querySelector('#visualShare'),shareNote=root.querySelector('#visualShareNote')
+ const supportsShare=typeof navigator.share==='function'&&typeof navigator.canShare==='function'
+ const noShare='Le partage de fichiers est indisponible sur ce navigateur. Tu peux télécharger le PNG.'
+ shareNote.textContent=supportsShare?'':noShare
+ let token=0,shareFile=null
+ const filename=()=> 'MonShinyDex-'+(visual.model==='annual'?'Annee-'+annualYear():visual.model)+'.png'
+ function prepareShare(rev){
+  if(!supportsShare)return
+  const name=filename()
+  canvas.toBlob(blob=>{
+   if(rev!==token||!canvas.isConnected)return
+   if(!blob){shareNote.textContent='Impossible de préparer le PNG pour le partage.';return}
+   const file=new File([blob],name,{type:'image/png'})
+   try{
+    if(navigator.canShare({files:[file]})){
+     shareFile=file;shareButton.disabled=false;return
+    }
+   }catch{}
+   shareNote.textContent=noShare
+  },'image/png')
+ }
+ shareButton.onclick=async()=>{
+  if(!shareFile)return
+  try{await navigator.share({files:[shareFile]})}
+  catch(error){
+   if(error.name!=='AbortError')shareNote.textContent='Impossible de partager cette image. Tu peux télécharger le PNG.'
+  }
+ }
  async function preview(){
   const rev=++token
   button.disabled=true
+  shareButton.disabled=true
+  shareFile=null
+  shareNote.textContent=supportsShare?'':noShare
   status.textContent='Préparation de l’aperçu…'
   try{
    const data=await getVisualData()
@@ -81,25 +153,39 @@ function renderVisual(root){
    drawVisualCard(canvas,data)
    status.textContent=data.ready?'':data.annual?'Aucune capture datée pour cette année.':'Choisis une capture pour créer ton visuel.'
    button.disabled=!data.ready
+   if(data.ready)prepareShare(rev)
   }catch(error){
    if(rev===token&&root.isConnected)status.textContent=error.message+' Vérifie ta connexion puis réessaie.'
   }
+ }
+ for(const button of root.querySelectorAll('[data-visual-theme]'))button.onclick=()=>{
+  const key=button.dataset.visualTheme,theme=visualThemes[key]
+  visual.theme=key;visual.accent=theme.accent;visual.background=theme.background
+  root.querySelector('[name=accent]').value=theme.accent
+  root.querySelector('[name=background]').value=theme.background
+  syncVisualTheme(root);saveVisualDraft();preview()
  }
  root.oninput=e=>{
   const field=e.target,key=field.name
   if(!key)return
   const value=field.type==='checkbox'?field.checked:field.value
-  if(key.startsWith('slot'))visual.team[Number(key.slice(4))]=value
+  if(key==='accent'||key==='background'){
+   visual[key]=value;visual.theme='custom'
+   syncVisualTheme(root)
+  }else if(key.startsWith('slot'))visual.team[Number(key.slice(4))]=value
   else if(Object.hasOwn(visual.fields,key))visual.fields[key]=value
   else visual[key]=value
   saveVisualDraft()
   if(key==='model'||key==='goal'||key==='year')renderVisual(root)
   else preview()
  }
- button.onclick=()=>canvas.toBlob(blob=>{
-  if(blob)download(blob,'MonShinyDex-'+(visual.model==='annual'?'Annee-'+annualYear():visual.model)+'.png')
-  else status.textContent='Impossible de créer le PNG.'
- },'image/png')
+ button.onclick=()=>{
+  const name=filename()
+  canvas.toBlob(blob=>{
+   if(blob)download(blob,name)
+   else status.textContent='Impossible de créer le PNG.'
+  },'image/png')
+ }
  preview()
 }
 async function getVisualData(){
@@ -141,9 +227,7 @@ function drawVisualCard(canvas,data){
  ctx.scale(k,k);ctx.imageSmoothingEnabled=false
  const bw=visual.transparent?'#121e2a':visual.background
  if(!visual.transparent){ctx.fillStyle=bw;ctx.fillRect(0,0,w,h)}
- const light=color=>[1,3,5].reduce((sum,i,j)=>sum+[.213,.715,.072][j]*parseInt(color.slice(i,i+2),16),0)>155
- const fg=light(bw)?'#101a23':'#eff8ff'
- const accent=light(bw)?'#153c40':visual.accent
+ const {foreground:fg,accent}=visualInk(bw,visual.accent)
  function text(value,x,y,size,weight=500,color=fg,max=w-48,align='left'){
   ctx.textAlign=align;ctx.fillStyle=color;ctx.font=`${weight} ${size}px system-ui, sans-serif`
   ctx.fillText(String(value??''),x,y,max)

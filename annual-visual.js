@@ -95,9 +95,8 @@ function drawAnnualVisual(canvas,data){
  ctx.scale(2.25,2.25);ctx.imageSmoothingEnabled=false
  const bg=visual.transparent?'#121e2a':visual.background
  if(!visual.transparent){ctx.fillStyle=bg;ctx.fillRect(0,0,480,600)}
- const light=[1,3,5].reduce((sum,i,j)=>sum+[.213,.715,.072][j]*parseInt(bg.slice(i,i+2),16),0)>155
- const fg=light?'#101a23':'#eff8ff',mut=light?'#293e52':'#b7c8db'
- const accent=light?'#153c40':visual.accent
+ const {foreground:fg,accent}=visualInk(bg,visual.accent)
+ const mut=fg==='#000000'?'#293e52':'#b7c8db'
  function text(value,x,y,size,weight=500,color=fg,max=430,align='left'){
   ctx.textAlign=align;ctx.fillStyle=color;ctx.font=`${weight} ${size}px system-ui, sans-serif`
   ctx.fillText(String(value??''),x,y,max)

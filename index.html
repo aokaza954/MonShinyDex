@@ -31,7 +31,7 @@ form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));ga
 .gen-options button{width:100%;margin-bottom:4px}
 .gen-options label{display:flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer;padding:0 6px;min-height:36px;color:var(--txt)}
 .gen-options input{min-height:0;accent-color:var(--cyan)}
-</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=mobile-ux-1"></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=partage-themes-1"></head><body>
 <div id="update" hidden role="status">Nouvelle version disponible <button class="pri" id="reloadApp">Recharger</button></div>
 <header><h1><em>✦</em> Mon<span>Shiny</span>Dex</h1><button id="more" aria-controls="nav" aria-expanded="false">☰ Menu</button><nav id="nav"></nav><button id="installApp">Installer MonShinyDex</button></header>
 <section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle shasse</button></div></div><div id="prog"></div>
@@ -616,7 +616,7 @@ async function importFile(file){
 
 setInterval(()=>tickHuntClocks(),1000);
 addEventListener('pagehide',save);
-</script><script src="./captures.js?v=vitrine-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js?v=mobile-ux-1"></script><script src="./hunt-widget.js?v=mobile-ux-1"></script><script src="./hunt-recap.js?v=visuel-1"></script><script src="./capture-sheet.js?v=visuel-1"></script><script src="./annual-visual.js?v=annuel-2"></script><script src="./visual-studio.js?v=annuel-1"></script><script src="./mobile-hunt.js"></script><script src="./dex.js?v=annuel-1"></script><script src="./vitrine.js?v=vitrine-1"></script><script src="./race-battle.js"></script><script src="./rivals.js?v=mobile-ux-1"></script><script src="./mobile.js"></script><script>
+</script><script src="./captures.js?v=vitrine-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js?v=mobile-ux-1"></script><script src="./hunt-widget.js?v=mobile-ux-1"></script><script src="./hunt-recap.js?v=visuel-1"></script><script src="./capture-sheet.js?v=visuel-1"></script><script src="./annual-visual.js?v=partage-themes-1"></script><script src="./visual-studio.js?v=partage-themes-1"></script><script src="./mobile-hunt.js"></script><script src="./dex.js?v=annuel-1"></script><script src="./vitrine.js?v=vitrine-1"></script><script src="./race-battle.js"></script><script src="./rivals.js?v=mobile-ux-1"></script><script src="./mobile.js"></script><script>
 if('serviceWorker' in navigator){
   const check=()=>navigator.serviceWorker.ready.then(r=>r.active?.postMessage('check')).catch(()=>{})
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update')document.querySelector('#update').hidden=false})
