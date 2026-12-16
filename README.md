@@ -27,3 +27,5 @@ python tests/drive-browser.py
 ```
 
 On peut indiquer un exécutable existant via `CHROMIUM` (Node) et `CHROMIUM_EXECUTABLE` (Python). Les tests portent sur des captures fictives, du stockage local, les exports Visuel, les scripts SQL de Rivalités et une simulation de Drive. Ils n’utilisent ni comptes ni données réelles : la connexion Google et les services de production restent à valider séparément.
+
+Pour les validations avec comptes Google avant fusion : [environnement de test local](TEST-GOOGLE.md).
