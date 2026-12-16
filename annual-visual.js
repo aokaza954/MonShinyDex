@@ -16,11 +16,17 @@ function annualYear(){
 function annualCaptures(year){
  return S.catches.filter(c=>annualDate(c).startsWith(year+'-'))
 }
+function favoriteControls(){
+ const owned=S.catches.map(c=>[c.id,(c.pin?'★ ':'')+(c.nick?c.nick+' · '+name(c.sp):name(c.sp))]).sort((a,b)=>Number(b[1].startsWith('★'))-Number(a[1].startsWith('★')))
+ return `<label>Mon favori (3ᵉ bloc)<select name="favorite">${opts(owned,visual.favorite,'Aucun')}</select></label>
+ ${visual.favorite?`<label>Titre du bloc<input name="favoriteTitle" maxlength="30" value="${esc(visual.favoriteTitle)}" placeholder="Mon favori"></label>`:''}`
+}
 function annualSource(){
  const year=annualYear(),captures=annualCaptures(year)
  const choices=captures.map(c=>[c.id,c.nick?c.nick+' · '+name(c.sp):name(c.sp)])
  return `<label>Année<select name="year">${opts(annualYears(),year)}</select></label>
  <label>Shiny vedette<select name="yearHero">${opts(choices,visual.yearHero,'Dernière capture datée')}</select></label>
+ ${favoriteControls()}
  <p class="mut">Le bilan de l’année en cours est disponible en décembre. Les années passées restent accessibles.</p>`
 }
 function annualDuration(seconds){
@@ -86,11 +92,13 @@ async function periodVisualData(image,{period,captures,heroId,title,season}){
  const hero=captures.find(c=>c.id===heroId)||[...captures].sort((a,b)=>b.date.localeCompare(a.date))[0]
  const data=annualStats(captures)
  const ballUrl=fields.ball&&data.ball&&!data.ball.includes(' / ')?/src="([^"]+)"/.exec(captureBall(data.ball))?.[1]:null
+ const favorite=S.catches.find(c=>c.id===visual.favorite)||null
+ const favoriteImage=favorite?await Promise.resolve(image(favorite)).catch(()=>null):null
  const [heroImage,shortImage,longImage,ballImage]=await Promise.all([
   image(hero),fields.count?image(data.shortest):null,fields.count?image(data.longest):null,
   ballUrl?loadVisualSprite(ballUrl).catch(()=>null):null
  ])
- return {ready:!!hero,annual:true,period,season,captures:captures.length,...data,heroImage,shortImage,longImage,ballImage,fields,
+ return {ready:!!hero,annual:true,period,season,favorite:favorite&&{capture:favorite,image:favoriteImage},captures:captures.length,...data,heroImage,shortImage,longImage,ballImage,fields,
   title:visual.title||title}
 }
 function drawSnowflake(ctx,x,y,radius,angle){
@@ -170,10 +178,11 @@ function drawSeasonDecor(ctx,season,accent){
  ctx.restore()
 }
 function drawAnnualVisual(canvas,data,layers){
- canvas.width=1080;canvas.height=1350
+ const shift=data.favorite?120:0,height=600+shift
+ canvas.width=1080;canvas.height=height*2.25
  const [back,frame,sprites,ctx]=visualContexts(canvas,2.25,layers)
  const bg=visual.transparent?'#121e2a':visual.background
- if(!visual.transparent){back.fillStyle=bg;back.fillRect(0,0,480,600)}
+ if(!visual.transparent){back.fillStyle=bg;back.fillRect(0,0,480,height)}
  const {foreground:fg,accent}=visualInk(bg,visual.accent)
  const mut=fg==='#000000'?'#293e52':'#b7c8db'
  function text(value,x,y,size,weight=500,color=fg,max=430,align='left'){
@@ -222,14 +231,24 @@ function drawAnnualVisual(canvas,data,layers){
   ['Ball',data.fields.ball&&data.ball,data.ballImage]
  ].filter(([,value])=>value)
  const foot=432/Math.max(1,habits.length)
- if(habits.length)line(516)
+ if(data.favorite){
+  const {capture,image}=data.favorite,y=514
+  frame.globalAlpha=.1;frame.fillStyle=accent;frame.fillRect(24,y,432,104);frame.globalAlpha=1
+  text('★ '+(visual.favoriteTitle||'Mon favori'),38,y+25,14,700,accent,400)
+  show(image,34,y+22,80)
+  text(capture.nick||name(capture.sp),124,y+54,24,780,fg,320)
+  text([capture.nick&&name(capture.sp),capture.game].filter(Boolean).join(' · '),124,y+73,12,500,mut,320)
+  const when=/^\d{4}-\d{2}-\d{2}$/.test(capture.date||'')?capture.date.split('-').reverse().join('/'):capture.date
+  text([annualCount(capture)>0&&encounterCount(annualCount(capture))+' rencontres',when].filter(Boolean).join(' · '),124,y+94,13,700,accent,320)
+ }
+ if(habits.length)line(516+shift)
  habits.forEach(([label,value,image],i)=>{
   const x=24+i*foot
-  text(label,x,538,13,700,mut,foot-9)
-  show(image,x,545,18)
-  text(value,x+(image?23:0),560,14,700,accent,foot-(image?32:9))
+  text(label,x,538+shift,13,700,mut,foot-9)
+  show(image,x,545+shift,18)
+  text(value,x+(image?23:0),560+shift,14,700,accent,foot-(image?32:9))
  })
- if(visual.author)text(visual.author,456,585,12,650,mut,330,'right')
+ if(visual.author)text(visual.author,456,585+shift,12,650,mut,330,'right')
 }
 const visualSeasons={
  month:{label:'Mon mois shiny'},
@@ -280,7 +299,8 @@ function seasonalSource(){
  const captures=seasonalCaptures(period)
  return `<label>Type de carte<select name="seasonKind">${opts(options,visual.seasonKind)}</select></label>
  <label>Période<select name="seasonPeriod" ${period?'':'disabled'}>${period?opts(seasonPeriods().map(month=>[month,seasonPeriodLabel(month,visual.seasonKind)]),period):'<option>Aucune capture datée</option>'}</select></label>
- <label>Shiny vedette<select name="seasonHero">${opts(captures.map(c=>[c.id,c.nick||name(c.sp)]),visual.seasonHero,'Dernière capture datée')}</select></label>`
+ <label>Shiny vedette<select name="seasonHero">${opts(captures.map(c=>[c.id,c.nick||name(c.sp)]),visual.seasonHero,'Dernière capture datée')}</select></label>
+ ${favoriteControls()}`
 }
 async function seasonalVisualData(image){
  const period=selectedSeasonPeriod(),captures=seasonalCaptures(period)

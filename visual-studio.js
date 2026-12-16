@@ -13,7 +13,7 @@ const visualThemes={
  gameboy:{label:'Game Boy',accent:'#9bbc0f',background:'#0f380f'}
 }
 const visualDefaults={model:'capture',format:'square',accent:'#65dfce',background:'#172431',transparent:false,
- title:'',author:'',capture:'',goal:'',year:'',yearHero:'',seasonKind:'winter',seasonPeriod:'',seasonHero:'',team:[],fields:{game:true,ball:true,method:true,date:true,count:true,phases:true,missing:true,time:true}}
+ title:'',author:'',capture:'',goal:'',year:'',yearHero:'',seasonKind:'winter',seasonPeriod:'',favorite:'',favoriteTitle:'',seasonHero:'',team:[],fields:{game:true,ball:true,method:true,date:true,count:true,phases:true,missing:true,time:true}}
 let visualDraft
 try{visualDraft=JSON.parse(localStorage.getItem(visualKey)||'null')}catch{}
 const visual={...visualDefaults,...visualDraft,fields:{...visualDefaults.fields,...visualDraft?.fields}}
