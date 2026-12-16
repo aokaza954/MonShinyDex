@@ -162,7 +162,7 @@ function visualSettings(root){
  <details open><summary>Personnaliser</summary>
  <label>Titre<input name="title" maxlength="70" value="${esc(visual.title)}" placeholder="Titre du modèle"></label>
  <label>Pseudo<input name="author" maxlength="40" value="${esc(visual.author)}" placeholder="Facultatif"></label>
- ${period?'<p class="mut">Carte · Portrait 1080 × 1350</p>':bingo?'<p class="mut">Carte · Portrait 1080 × 1320</p>':`<label>Format<select name="format">${opts([['square','Carré · 1080 × 1080'],['portrait','Portrait · 1080 × 1350']],visual.format)}</select></label>`}
+ ${period?'<p class="mut">Carte · Portrait 1080 × 1350</p>':bingo?`<p class="mut">Carte · 1080 × ${bingoGrid(S.albums[Number(visual.bingoGoal)]?.ids.length||0).height}</p>`:`<label>Format<select name="format">${opts([['square','Carré · 1080 × 1080'],['portrait','Portrait · 1080 × 1350']],visual.format)}</select></label>`}
  <fieldset class="visual-themes"><legend>Thème · <span id="themeStatus"></span></legend>
  <div class="row">${Object.entries(visualThemes).map(([id,theme])=>`<button type="button" data-visual-theme="${id}" aria-pressed="false"><span aria-hidden="true" style="background:${theme.accent};border-color:${theme.background}"></span>${theme.label}</button>`).join('')}</div></fieldset>
  <div class="row"><label>Accent<input name="accent" type="color" value="${esc(visual.accent)}"></label><label>Fond<input name="background" type="color" value="${esc(visual.background)}"></label></div>
