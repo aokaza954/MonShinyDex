@@ -38,7 +38,7 @@ function teamBlock(){
   <div class="team-tools"><button data-vit="left" data-id="${esc(c.id)}" aria-label="Avancer ${label}" ${i?'':'disabled'}>‹</button><button class="starred" data-vit="star" data-id="${esc(c.id)}" aria-label="Retirer ${label} des favoris">★</button><button data-vit="right" data-id="${esc(c.id)}" aria-label="Reculer ${label}" ${i<team.length-1?'':'disabled'}>›</button></div></li>`
  }).join('')
  return `<section class="fav-team" aria-labelledby="favTitle">
- <div class="fav-head"><h3 id="favTitle">★ Mon équipe favorite <span>${team.length} / ${teamSize}</span></h3><button data-vit="pick">Choisir mon équipe</button></div>
+ <div class="fav-head"><h3 id="favTitle">★ Mon équipe favorite <span>${team.length} / ${teamSize}</span></h3><button id="artTeam">Créer une planche</button><button data-vit="pick">Choisir mon équipe</button></div>
  ${extra>0?`<p class="mut">${extra} autre${extra>1?'s':''} capture${extra>1?'s':''} avec une étoile : choisis les ${teamSize} qui forment ton équipe.</p>`:''}
  <ol>${slots}</ol></section>`
 }
@@ -63,7 +63,7 @@ function renderVitrine(m,warn){
  m.innerHTML=warn+teamBlock()+`<div class="row vit-bar"><input type="search" id="vitSearch" aria-label="Rechercher un surnom ou un Pokémon" placeholder="Rechercher un surnom ou un Pokémon" value="${esc(F.q)}">
  <button id="vitFilterToggle" aria-expanded="${vitFiltersOpen}" aria-controls="vitFilters">Filtres${active?` (${active})`:''} ${vitFiltersOpen?'▴':'▾'}</button>
  <select data-f="sort" aria-label="Trier">${opts([['date','Date (récentes)'],['num','Numéro'],['enc','Rencontres']],F.sort)}</select>
- <button class="pri" data-tool="poster">Créer mon image</button></div>
+ <button id="publicProfile">Profil public</button><button class="pri" data-tool="poster">Créer mon image</button></div>
  <div class="row vit-filters" id="vitFilters" ${vitFiltersOpen?'':'hidden'}><select id="party" aria-label="Partie">${opts(parties(),party,'Toutes les parties')}</select><select data-f="game" aria-label="Jeu">${opts(GAMES,F.game,'Tous les jeux')}</select>${generationFilter()}</div>
  <div id="vitResults" class="mut" role="status"></div><div id="vitGrid" class="vit-grid"></div>`
  $('#vitFilterToggle').onclick=()=>{vitFiltersOpen=!vitFiltersOpen;render();$('#vitFilterToggle').focus({preventScroll:true})}

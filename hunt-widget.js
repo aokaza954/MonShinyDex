@@ -11,7 +11,7 @@ function huntCard(h,compact=false,focus=false){
  ${focus?`<button class="hunt-undo" ${attrs('undoHunt')} ${canUndoClick(h)?'':'disabled'}>Annuler le dernier clic</button>`:''}
  <button ${attrs('found')}>Capturé !</button><button ${attrs('phase')}>Phase</button></div>
  <dl class="hunt-metrics"><div><dt>Taux de base</dt><dd>1/${h.odds}</dd></div><div><dt>Chance sur la phase</dt><dd data-chance>${h.n?luck(h.n,h.odds):'0 %'}</dd></div><div><dt>Cumul</dt><dd data-total>${encounterCount(h.total+h.n)}</dd></div></dl>
- <div class="row hunt-tools"><button ${attrs('timer')}>${h.run?'Pause':'Chrono'}</button><span data-hunt-clock="${esc(h.id)}">${dur(elapsed(h))}</span></div>
+ <div class="row hunt-tools">${compact?"":`<button data-a="artHunt" data-art-hunt="${esc(h.id)}">Visuel</button>`}<button ${attrs('timer')}>${h.run?'Pause':'Chrono'}</button><span data-hunt-clock="${esc(h.id)}">${dur(elapsed(h))}</span></div>
  </article>`
 }
 function refreshCounter(h){

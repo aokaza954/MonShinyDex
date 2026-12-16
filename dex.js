@@ -79,6 +79,8 @@ const goalModels={
  'Gardiens des lacs':[480,481,482],
  'Trio de la création':[483,484,487],
  'Trio des dragons d’Unys':[643,644,646],
+ 'Évolutions d’Évoli':[134,135,136,196,197,470,471,700],
+ ...Object.fromEntries(Array.from({length:9},(_,i)=>['Génération '+(i+1),SPECIES.filter(s=>s[2]===i+1).map(s=>s[0])])),
  'Dream Team Quest':[]
 }
 function goalMembers(a,owned){
@@ -103,6 +105,7 @@ function renderAlbums(page){
   <div class="row"><button data-album="${i}">Modifier</button><button data-png="${i}">Exporter en PNG</button>${visualButton('team',i)}<button data-a="visual" data-model="bingo" data-v="${i}">Créer un bingo</button></div></article>`
  }).join('')
  page.innerHTML=`<div class="row"><button class="pri" id="createObjective">+ Nouvel objectif</button><b>${complete} / ${S.albums.length} objectifs terminés</b></div><div class="goals">${cards||'<p>Choisis un trio de starters, une Dream Team Quest ou crée ta propre liste. Tes captures compteront automatiquement.</p>'}</div>`
+ presetPicker(page)
  page.querySelector('#createObjective').onclick=()=>editAlbum(S.albums.length)
  page.querySelectorAll('[data-member]').forEach(b=>b.onclick=()=>{
   const id=+b.dataset.member,a=S.albums[b.dataset.index]

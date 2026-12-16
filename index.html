@@ -214,7 +214,7 @@ function navigation(){
   const attrs=key==='rivals'?'data-rivals':['dex','vit','hunt','stats','albums','visual'].includes(key)?`data-a="tab" data-v="${key}"`:`data-tool="${key}"`
   const badge=key==='hunt'?S.hunts.length:0
   return `<button ${attrs} ${tab===key?'aria-current="page"':''}>${glyph(path)}${label}${badge?`<b>${badge}</b>`:''}</button>`
- }).join('')+`<button data-a="spoil" aria-pressed="${S.spoil}">${glyph('M2 12Q12 -3 22 12Q12 27 2 12 M3 3l18 18')}No spoil <i></i></button>`
+ }).join('')+`<button data-a="spoil" aria-pressed="${S.spoil}">${glyph('M2 12Q12 -3 22 12Q12 27 2 12 M3 3l18 18')}No spoil <i></i></button><button id="themePicker">${glyph('M12 3a9 9 0 1 0 9 9h-9z')}Thèmes</button>`
 }
 function quickPick(action){
  panel(action==='hunt'?'Nouvelle shasse':'Ajouter un shiny','<input type="search" id="lookup" aria-label="Pokémon" placeholder="Nom ou numéro"><div id="matches" class="grid"></div>')
@@ -366,7 +366,8 @@ function render(){
     const journal=m.querySelector('.hunt-journal');
     journal.ontoggle=()=>{if(journal.isConnected)huntJournalOpen=journal.open};
   }else{
-    m.innerHTML=warn+renderCollectionStats();
+    m.innerHTML=warn+'<div id="charts"></div>'+renderCollectionStats();
+    drawDashboard($('#charts'));
   }
 }
 function grid(){
@@ -652,11 +653,16 @@ async function readImport(file){
 
 setInterval(()=>tickHuntClocks(),1000);
 addEventListener('pagehide',()=>{if(!staleDex&&S.hunts.some(h=>h.run))save(true)});
-</script><script src="./captures.js?v=vitrine-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js?v=mobile-ux-1"></script><script src="./hunt-widget.js?v=mobile-ux-1"></script><script src="./hunt-recap.js?v=visuel-1"></script><script src="./capture-sheet.js?v=visuel-1"></script><script src="./visual-psd.js?v=saisons-1"></script><script src="./annual-visual.js?v=favori-1"></script><script src="./bingo-visual.js?v=bingo-1"></script><script src="./visual-studio.js?v=bingo-1"></script><script src="./mobile-hunt.js"></script><script src="./dex.js?v=bingo-1"></script><script src="./vitrine.js?v=vitrine-1"></script><script src="./race-battle.js"></script><script src="./rivals.js?v=mobile-ux-1"></script><script src="./mobile.js"></script><script>
+</script><script src="./captures.js?v=vitrine-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js?v=mobile-ux-1"></script><script src="./hunt-widget.js?v=mobile-ux-1"></script><script src="./hunt-recap.js?v=visuel-1"></script><script src="./capture-sheet.js?v=visuel-1"></script><script src="./visual-psd.js?v=saisons-1"></script><script src="./annual-visual.js?v=favori-1"></script><script src="./bingo-visual.js?v=bingo-1"></script><script src="./visual-studio.js?v=bingo-1"></script><script src="./mobile-hunt.js"></script><script src="./dashboard.js"></script><script src="./dex.js?v=bingo-1"></script><script src="./vitrine.js?v=vitrine-1"></script><script src="./race-battle.js"></script><script src="./rivals.js?v=mobile-ux-1"></script><script src="./mobile.js"></script><script>
 ;(()=>{
  // À chaque publication, ajouter en tête les changements datés (UTC).
  // Le dernier horodatage identifie la version, même en mode hors ligne.
  const notes=[
+  ['2026-12-16T18:02:26Z','Statistiques','Explore tes captures par mois, par jeu et par jour, et la chance cumulée de tes shasses.'],
+  ['2026-12-16T18:02:26Z','Profil public','Partage une copie de ta collection depuis la Vitrine, sans compte pour tes amis.'],
+  ['2026-12-16T18:02:26Z','Objectifs','Ajoute un modèle en un clic, des starters à une génération entière.'],
+  ['2026-12-16T18:02:26Z','Thèmes','Choisis les couleurs de ton application parmi 12 palettes, dont AMOLED.'],
+  ['2026-12-16T18:02:26Z','Rivalités','Retrouve l’aide et ta carte de comparaison. Crée aussi un visuel depuis Shasses ou la Vitrine.'],
   ['2026-12-16T14:32:01Z','Dream Team / Objectif','Les Pokémon qui te manquent apparaissent en silhouette, sauf si le mode anti-spoiler les masque.'],
   ['2026-12-16T14:29:23Z','Bingo','Crée une grille de 3 colonnes sur 2 lignes. Le mode automatique la choisit pour les objectifs de 6 Pokémon ou moins.'],
   ['2026-12-16T13:30:40Z','Shasses','Chaque clic est enregistré immédiatement. Les compteurs inchangés prennent moins de place.'],

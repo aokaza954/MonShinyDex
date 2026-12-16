@@ -497,9 +497,14 @@ function mountDuo(){
  box.innerHTML=`<div class="rival-card duo-share"><div><b>Partage automatique ${config.auto?'activé':'désactivé'}</b><p class="mut" role="status">${esc(shareNote)||(config.auto?(S.catches.length?'Tes captures sont envoyées à tes rivaux.':'Aucune capture sur cet appareil : ton partage précédent est conservé.'):'Ton rival ne voit que ce que tu as partagé à la main.')}</p></div>
  <div class="row"><button class="${config.auto?'':'pri'}" id="shareChoose">${config.auto?'Choisir ce que je partage':'Activer'}</button>${config.auto?'<button id="shareStop">Désactiver</button>':''}</div></div>
  <div class="row">${accepted.length>1?`<select id="duoRival" aria-label="Rival">${opts(accepted.map(d=>[d.id,d.name]),duel.id)}</select>`:''}<input type="search" id="duoSearch" placeholder="Nom ou numéro" aria-label="Rechercher un Pokémon" value="${esc(duo.q)}"><select id="duoGen" aria-label="Génération">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),duo.gen,'Toutes générations')}</select></div>
- <div id="duoScore"></div><div id="duoChips" class="row"></div>
+ <div id="duoScore"></div><button id="artDuel">Créer une carte de comparaison</button><div id="duoChips" class="row"></div>
  ${duel.other.length?'':`<p class="mut">${esc(duel.name)} n’a encore rien partagé.</p>`}
  <div id="duoList"></div>`
+ $('#artDuel').onclick=()=>{
+  const pool=duoData(duel).filter(r=>!duo.gen||r.gen==duo.gen)
+  shareArtwork('duel',{left:profile.name,right:duel.name,total:pool.length,scope:duo.gen?'Génération '+duo.gen:'National',
+   mine:pool.filter(r=>r.me.length).length,theirs:pool.filter(r=>r.rival.length).length,both:pool.filter(r=>r.state==='both').length})
+ }
  $('#shareChoose').onclick=chooseShared
  if($('#shareStop'))$('#shareStop').onclick=()=>{
   setShareConfig({...shareConfig(),auto:false});clearTimeout(shareTimer);home()
@@ -541,7 +546,13 @@ function home(skipShare=false){
  if(!session||!profile.code)body+='<section id="comparison"></section>'
  body+=`<details class="rival-card"><summary>Importer l’historique Excel</summary><label>Fichier Shasse All Stars<input type="file" id="book" accept=".xlsx"></label><div id="review"></div></details>`
  if(tab!=='rivals'){tab='rivals';return render()}
- $('#rivals').innerHTML=body
+ $('#rivals').innerHTML='<section hidden id="rivalGuide" class="rival-card" tabindex="-1"><h2>Bienvenue dans Rivalités</h2><p>Compare ton Dex avec celui d’un ami ou lancez une course au shiny.</p><ol><li>Connecte-toi et choisis ton pseudo.</li><li>Envoie un lien d’invitation à ton ami ou saisis son code.</li><li>Après acceptation, choisis les captures à partager. Les détails sont facultatifs.</li><li>Retrouve les espèces en commun dans le Dex comparé ou démarre une Race Battle.</li></ol><p>Pour montrer ta collection sans compte, utilise Vitrine → Profil public.</p></section>'+body+'<button id="rivalHelp" aria-expanded="false" aria-controls="rivalGuide">? Aide</button>'
+ $('#rivalHelp').onclick=()=>{
+  const guide=$('#rivalGuide')
+  guide.hidden=!guide.hidden
+  $('#rivalHelp').setAttribute('aria-expanded',String(!guide.hidden))
+  if(!guide.hidden){guide.focus();guide.scrollIntoView({block:'start'})}
+ }
  if($('#duo'))mountDuo()
  mountRaceBattle()
  if(skipShare!==true&&activeShare()){
