@@ -5,9 +5,9 @@ const redirect='?redirect_to='+encodeURIComponent('https://aokaza954.github.io/M
 let session='',profile={},archive=[],players=[],busy=false
 const {mountRaceBattle,scheduleRace}=initRaceBattle({request,getSession:()=>session,getProfile:()=>profile})
 const cleanName=value=>String(value).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
-const gameIds={'orargentcristal':1,'pkm lffr':3,'pkm emeraude':2,'pkm pdpl':4,'pkm hgss':5,'pkm nb':6,'pkm n2b2':7,'usul':11}
+const archiveGames={'orargentcristal':'Or / Argent / Cristal','pkm lffr':'Rouge Feu / Vert Feuille','pkm emeraude':'Émeraude','pkm pdpl':'Diamant / Perle / Platine','pkm hgss':'HeartGold / SoulSilver','pkm nb':'Noir / Blanc','pkm n2b2':'Noir 2 / Blanc 2','usul':'Ultra-Soleil / Ultra-Lune'}
 function parseRows(sheet,rows){
- const game=GAMES[gameIds[cleanName(sheet)]]||sheet
+ const game=Object.hasOwn(archiveGames,cleanName(sheet))?archiveGames[cleanName(sheet)]:sheet
  const header=rows.find(row=>row[2]&&row[3]&&!row[0])
  if(header&&!players.length)players=header.slice(2,4)
  for(const row of rows){

@@ -160,7 +160,8 @@ function captureMatch(local,found){
  if(localPID&&foundPID&&local.sig&&found.sig&&!sameSignature)return 0
  const nick=identityText(local.nick),foundNick=identityText(found.nick)
  const nature=identityText(local.nature),foundNature=identityText(found.nature)
- if(nick&&foundNick&&nick!==foundNick||nature&&foundNature&&nature!==foundNature)return 0
+ // Un surnom peut avoir été personnalisé dans le Dex après l’import.
+ if(!sameSignature&&nick&&foundNick&&nick!==foundNick||nature&&foundNature&&nature!==foundNature)return 0
  if(local.sp===found.sp&&local.form&&found.form&&identityText(local.form)!==identityText(found.form))return 0
  for(const key of ['ivs','dvs']){
   if(local[key]?.some((value,i)=>Number.isInteger(value)&&Number.isInteger(found[key]?.[i])&&value!==found[key][i]))return 0
@@ -173,7 +174,15 @@ function captureMatch(local,found){
 function matchImportedCaptures(found,captures){
  const candidates=found.map(p=>captures.map(c=>({capture:c,rank:captureMatch(c,p)})).filter(c=>c.rank))
  const claims=new Map()
- const result=found.map(()=>({status:'new'}))
+ const result=found.map((p,i)=>{
+  // Ne pas précocher un doublon ni arbitrer entre deux signatures identiques,
+  // même si une des fiches locales contient des IV, une forme ou un PID différents.
+  if(p.sig){
+   const same=captures.filter(c=>c.sig===p.sig)
+   if(same.length>1||same.length===1&&!candidates[i].some(m=>m.rank===3))return {status:'ambiguous'}
+  }
+  return {status:'new'}
+ })
  for(const rank of [3,2,1]){
   const proposed=new Map()
   const uncertain=new Set()
@@ -199,7 +208,25 @@ function matchImportedCaptures(found,captures){
  }
  return result
 }
+// Seulement après le rapprochement univoque ci-dessus et avec confirmation
+// dans l’aperçu d’import. Une simple ressemblance (surnom/nature) ne suffit pas.
+function importGameRefinement(c,p){
+ if(!c||!GAME_LEGACY_MEMBERS.has(c.game)||!GAMES.includes(p.game)||p.game==='Autre')return ''
+ const rank=captureMatch(c,p)
+ const sig=rank===3&&/^\d+:\d+:\d+$/.test(p.sig)&&capturePID(p)===p.sig.split(':')[0]
+ const ivMatch=rank===2&&ivStats.every((_,i)=>Number.isInteger(c.ivs?.[i])&&c.ivs[i]===p.ivs?.[i])
+ if(!sig&&!ivMatch)return ''
+ if(gameInScope(p.game,c.game))return p.game
+ // L’ancien lecteur inversait les groupes des codes 20 (Blanc) et 23
+ // (Noir 2). Ne corriger que les anciennes fiches importées et signées.
+ if(sig&&c.notes==='Importé depuis une sauvegarde'&&(
+  (c.game==='Noir 2 / Blanc 2'&&p.game==='Blanc')||
+  (c.game==='Noir / Blanc'&&p.game==='Noir 2')
+ ))return p.game
+ return ''
+}
 function captureNeedsUpdate(c,p){
+ if(importGameRefinement(c,p))return true
  if(decorations(p).some(label=>!decorations(c).includes(label)))return true
  if(isEvolution(c.sp,p.sp)||(!c.sig&&p.sig)||(!capturePID(c)&&capturePID(p)))return true
  if(['nick','date','method','nature','ability','ball','sex'].some(key=>!c[key]&&p[key]))return true

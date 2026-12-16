@@ -50,7 +50,7 @@ function vitCard(c){
 }
 function vitFiltered(){
  const norm=t=>String(t??'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,''),q=norm(F.q.trim())
- return S.catches.filter(c=>(!party||c.party===party)&&(!F.game||c.game==F.game)&&matchesGen(BY.get(c.sp)[2])&&(!q||norm(c.nick).includes(q)||norm(name(c.sp)).includes(q)))
+ return S.catches.filter(c=>(!party||c.party===party)&&gameInScope(c.game,F.game)&&matchesGen(BY.get(c.sp)[2])&&(!q||norm(c.nick).includes(q)||norm(name(c.sp)).includes(q)))
   .sort((a,b)=>F.sort=='num'?a.sp-b.sp:F.sort=='enc'?b.n-a.n:String(b.date||'').localeCompare(String(a.date||'')))
 }
 function vitList(){
@@ -64,7 +64,7 @@ function renderVitrine(m,warn){
  <button id="vitFilterToggle" aria-expanded="${vitFiltersOpen}" aria-controls="vitFilters">Filtres${active?` (${active})`:''} ${vitFiltersOpen?'▴':'▾'}</button>
  <select data-f="sort" aria-label="Trier">${opts([['date','Date (récentes)'],['num','Numéro'],['enc','Rencontres']],F.sort)}</select>
  <button id="publicProfile">Profil public</button><button class="pri" data-tool="poster">Créer mon image</button></div>
- <div class="row vit-filters" id="vitFilters" ${vitFiltersOpen?'':'hidden'}><select id="party" aria-label="Partie">${opts(parties(),party,'Toutes les parties')}</select><select data-f="game" aria-label="Jeu">${opts(GAMES,F.game,'Tous les jeux')}</select>${generationFilter()}</div>
+ <div class="row vit-filters" id="vitFilters" ${vitFiltersOpen?'':'hidden'}><select id="party" aria-label="Partie">${opts(parties(),party,'Toutes les parties')}</select><select data-f="game" aria-label="Jeu">${gameOptions(F.game,'Tous les jeux',S.catches.map(c=>c.game))}</select>${generationFilter()}</div>
  <div id="vitResults" class="mut" role="status"></div><div id="vitGrid" class="vit-grid"></div>`
  $('#vitFilterToggle').onclick=()=>{vitFiltersOpen=!vitFiltersOpen;render();$('#vitFilterToggle').focus({preventScroll:true})}
  $('#vitSearch').oninput=e=>{F.q=e.target.value;vitList()}

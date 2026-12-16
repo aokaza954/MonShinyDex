@@ -13,7 +13,7 @@ const visualThemes={
  gameboy:{label:'Game Boy',accent:'#9bbc0f',background:'#0f380f'}
 }
 const visualDefaults={model:'capture',format:'square',accent:'#65dfce',background:'#172431',transparent:false,
- title:'',author:'',capture:'',goal:'',year:'',yearHero:'',seasonKind:'winter',seasonPeriod:'',bingoGoal:'',bingoSize:'auto',bingoPattern:'sparkles',bingoShadow:'shadow',bingoFree:true,favorite:'',favoriteTitle:'',seasonHero:'',team:[],fields:{game:true,ball:true,method:true,date:true,count:true,phases:true,missing:true,time:true,lines:true}}
+ title:'',author:'',capture:'',cardGame:'',goal:'',year:'',yearHero:'',seasonKind:'winter',seasonPeriod:'',bingoGoal:'',bingoSize:'auto',bingoPattern:'sparkles',bingoShadow:'shadow',bingoFree:true,favorite:'',favoriteTitle:'',seasonHero:'',team:[],fields:{game:true,ball:true,method:true,date:true,count:true,phases:true,missing:true,time:true,lines:true}}
 let visualDraft
 try{visualDraft=JSON.parse(localStorage.getItem(visualKey)||'null')}catch{}
 const visual={...visualDefaults,...visualDraft,fields:{...visualDefaults.fields,...visualDraft?.fields}}
@@ -63,6 +63,19 @@ function loadVisualSprite(url){
  }
  return visualSprites.get(url)
 }
+function loadGameSigil(game){
+ const url=gameSigilPath(game)
+ return url?loadVisualSprite(url).catch(()=>null):Promise.resolve(null)
+}
+function drawGameSigil(ctx,image,x,y,size){
+ if(!image)return
+ const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height
+ if(!w||!h)return
+ const ratio=size/Math.max(w,h)
+ ctx.save();ctx.imageSmoothingEnabled=true
+ ctx.drawImage(image,x+(size-w*ratio)/2,y+(size-h*ratio)/2,w*ratio,h*ratio)
+ ctx.restore()
+}
 function saveVisualDraft(){
  try{localStorage.setItem(visualKey,JSON.stringify(visual))}catch{}
 }
@@ -70,7 +83,7 @@ function openVisual(model,id){
  visual.model=model
  if(model==='team')visual.goal=String(id)
  else if(model==='bingo')visual.bingoGoal=String(id)
- else visual.capture=id
+ else {visual.capture=id;visual.cardGame=''}
  saveVisualDraft()
  tab='visual';render();window.scrollTo(0,0)
 }
@@ -157,6 +170,7 @@ function visualSettings(root){
  <div class="row"><button type="button" data-choice="">Vider la place</button><button type="button">Fermer</button></div>
  <div class="team-results"></div><button type="button" data-more>Afficher la suite</button></dialog>`:''}`
  :`<label>Exemplaire<select name="capture">${opts(names,visual.capture,'Choisir une capture')}</select></label>
+ ${choices.some(c=>c.id===visual.capture)?`<label>Version sur la carte<select name="cardGame">${gameOptions(visual.cardGame,'Jeu de la capture')}</select></label>`:''}
  ${!choices.length?'<p class="mut">Aucune capture disponible pour ce modèle.</p>':''}`}
  </div><div class="visual-controls visual-custom">
  <details open><summary>Personnaliser</summary>
@@ -168,7 +182,7 @@ function visualSettings(root){
  <div class="row"><label>Accent<input name="accent" type="color" value="${esc(visual.accent)}"></label><label>Fond<input name="background" type="color" value="${esc(visual.background)}"></label></div>
  <label class="inline-check"><input name="transparent" type="checkbox" ${visual.transparent?'checked':''}>Fond transparent</label>
  </details>
- <details><summary>Informations affichées</summary>${bingo?check('game','Pastille du jeu')+check('lines','Lignes complètes (BINGO)'):period?(check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('count','Rencontres et records')+check('time','Temps de shasse')):team?check('missing','Emplacements manquants'):check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('date','Date')+check('count','Rencontres')+(visual.model==='recap'?check('phases','Phases et durée'):'')}</details>
+ <details><summary>Informations affichées</summary>${bingo?check('game','Sigle du jeu')+check('lines','Lignes complètes (BINGO)'):period?(check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('count','Rencontres et records')+check('time','Temps de shasse')):team?check('missing','Emplacements manquants')+check('game','Sigle du jeu'):check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('date','Date')+check('count','Rencontres')+(visual.model==='recap'?check('phases','Phases et durée'):'')}</details>
  </div><div class="visual-output"><canvas id="visualCanvas" aria-label="Aperçu de la carte"></canvas>
  <p id="visualStatus" class="mut" role="status"></p><div class="row visual-actions"><button type="button" class="pri" id="visualDownload" disabled>Exporter en PNG</button>
  <button type="button" id="visualPsd" disabled>Exporter en PSD</button>
@@ -265,8 +279,9 @@ function renderVisual(root){
    syncVisualTheme(root)
   }else if(Object.hasOwn(visual.fields,key))visual.fields[key]=value
   else visual[key]=value
+  if(key==='capture')visual.cardGame=''
   saveVisualDraft()
-  if(key==='model'||key==='goal'||key==='year'||key==='seasonKind'||key==='seasonPeriod'||key==='bingoGoal'||key==='bingoSize')renderVisual(root)
+  if(key==='capture'||key==='model'||key==='goal'||key==='year'||key==='seasonKind'||key==='seasonPeriod'||key==='bingoGoal'||key==='bingoSize')renderVisual(root)
   else preview()
  }
  button.onclick=()=>{
@@ -297,7 +312,11 @@ async function getVisualData(){
   const shown=members.slice(0,12)
   return {ready:true,title:visual.title||(goal?.title||'Dream Team'),detail:ownedCount+' / '+total+' shiny',extra:members.length-shown.length,
    members:await Promise.all(shown.map(async m=>{
-    if(m.capture||!m.target)return {...m,image:await image(m.capture)}
+    if(m.capture||!m.target){
+     const game=visual.fields.game?m.capture?.game:''
+     const [portrait,sigil]=await Promise.all([image(m.capture),game?loadGameSigil(game):null])
+     return {...m,image:portrait,game,sigil}
+    }
     const source=await loadVisualSprite(sprite(m.target)).catch(()=>null)
     if(!source)return {...m,image:null}
     const shadow=document.createElement('canvas')
@@ -316,13 +335,14 @@ async function getVisualData(){
  const recap=visual.model==='recap'?huntRecapData(capture):null
  const ballMarkup=visual.fields.ball?captureBall(capture.ball):''
  const ballUrl=/src="([^"]+)"/.exec(ballMarkup)?.[1]
- const [portrait,ball]=await Promise.all([image(capture),ballUrl?loadVisualSprite(ballUrl):null])
+ const game=visual.cardGame||capture.game
+ const [portrait,ball,sigil]=await Promise.all([image(capture),ballUrl?loadVisualSprite(ballUrl):null,visual.fields.game?loadGameSigil(game):null])
  const d=/^\d{4}-\d{2}-\d{2}$/.test(capture.date||'')?capture.date.split('-').reverse().join('/'):capture.date
  const fields=[
-  ['game','Jeu',capture.game],['ball','Ball',capture.ball],['method','Méthode',capture.method],
+  ['game','Jeu',game],['ball','Ball',capture.ball],['method','Méthode',capture.method],
   ['date','Date',d],['count','Rencontres',capture.n>0&&!recap?encounterCount(capture.n):'']
  ].filter(([key,,value])=>visual.fields[key]&&value)
- return {ready:true,title:visual.title||capture.nick||name(capture.sp),portrait,ball,fields,
+ return {ready:true,title:visual.title||capture.nick||name(capture.sp),portrait,ball,sigil,fields,
   recap:recap?{...recap,rows:visual.fields.phases?recap.rows:[]}:null}
 }
 function drawVisualCard(canvas,data,layers){
@@ -353,6 +373,8 @@ function drawVisualCard(canvas,data,layers){
    if(member.image)sprites.drawImage(member.image,x-size/2,y,size,size)
    else text('?',x,y+size*.7,28,600,accent,100,'center')
    text(member.label,x,y+size+13,13,650,fg,128,'center')
+   if(member.sigil)drawGameSigil(sprites,member.sigil,x+size/2-18,y+size-18,18)
+   else if(member.game)text(member.game,x+size/2,y+size-1,9,800,fg,65,'right')
   })
   if(data.extra)text('+'+data.extra+' autres cibles',24,h-20,12)
   return
@@ -361,6 +383,7 @@ function drawVisualCard(canvas,data,layers){
  const spriteSize=recap?96:138
  if(data.portrait)sprites.drawImage(data.portrait,w/2-spriteSize/2,42,spriteSize,spriteSize)
  if(data.ball)sprites.drawImage(data.ball,w/2-spriteSize/2-9,43,24,24)
+ if(data.sigil)drawGameSigil(sprites,data.sigil,w-100,51,76)
  const titleY=recap?157:206
  text(data.title,w/2,titleY,32,750,fg,w-48,'center')
  let y=titleY+27

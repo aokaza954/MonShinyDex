@@ -94,11 +94,12 @@ async function periodVisualData(image,{period,captures,heroId,title,season}){
  const ballUrl=fields.ball&&data.ball&&!data.ball.includes(' / ')?/src="([^"]+)"/.exec(captureBall(data.ball))?.[1]:null
  const favorite=S.catches.find(c=>c.id===visual.favorite)||null
  const favoriteImage=favorite?await Promise.resolve(image(favorite)).catch(()=>null):null
- const [heroImage,shortImage,longImage,ballImage]=await Promise.all([
+ const [heroImage,shortImage,longImage,ballImage,gameImage]=await Promise.all([
   image(hero),fields.count?image(data.shortest):null,fields.count?image(data.longest):null,
-  ballUrl?loadVisualSprite(ballUrl).catch(()=>null):null
+  ballUrl?loadVisualSprite(ballUrl).catch(()=>null):null,
+  fields.game?loadGameSigil(data.game):null
  ])
- return {ready:!!hero,annual:true,period,season,favorite:favorite&&{capture:favorite,image:favoriteImage},captures:captures.length,...data,heroImage,shortImage,longImage,ballImage,fields,
+ return {ready:!!hero,annual:true,period,season,favorite:favorite&&{capture:favorite,image:favoriteImage},captures:captures.length,...data,heroImage,shortImage,longImage,ballImage,gameImage,fields,
   title:visual.title||title}
 }
 function drawSnowflake(ctx,x,y,radius,angle){
@@ -227,7 +228,7 @@ function drawAnnualVisual(canvas,data,layers){
   })
  }
  const habits=[
-  ['Jeu',data.fields.game&&data.game,null],['Méthode',data.fields.method&&data.method,null],
+  ['Jeu',data.fields.game&&data.game,data.gameImage],['Méthode',data.fields.method&&data.method,null],
   ['Ball',data.fields.ball&&data.ball,data.ballImage]
  ].filter(([,value])=>value)
  const foot=432/Math.max(1,habits.length)
@@ -245,7 +246,8 @@ function drawAnnualVisual(canvas,data,layers){
  habits.forEach(([label,value,image],i)=>{
   const x=24+i*foot
   text(label,x,538+shift,13,700,mut,foot-9)
-  show(image,x,545+shift,18)
+  if(label==='Jeu')drawGameSigil(sprites,image,x,545+shift,18)
+  else show(image,x,545+shift,18)
   text(value,x+(image?23:0),560+shift,14,700,accent,foot-(image?32:9))
  })
  if(visual.author)text(visual.author,456,585+shift,12,650,mut,330,'right')

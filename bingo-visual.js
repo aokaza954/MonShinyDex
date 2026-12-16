@@ -1,12 +1,4 @@
 /* Visuel : Bingo Card (grille 3×2 à 5×5 construite depuis un Objectif). */
-const bingoGames={
- 'Rouge / Bleu (CV)':['RB','#d8423a'],'Or / Argent / Cristal':['OAC','#d9a82e'],'Rubis / Saphir / Émeraude':['RSE','#2f9e6a'],
- 'Rouge Feu / Vert Feuille':['RFVF','#d8643a'],'Diamant / Perle / Platine':['DPP','#5d8de0'],'HeartGold / SoulSilver':['HGSS','#b8902f'],
- 'Noir / Blanc':['NB','#555b66'],'Noir 2 / Blanc 2':['N2B2','#6c7a96'],'X / Y':['XY','#3d7de0'],
- 'Rubis Oméga / Saphir Alpha':['ROSA','#c24a5a'],'Soleil / Lune':['SL','#e08a2f'],'Ultra-Soleil / Ultra-Lune':['USUL','#9a5fd0'],
- "Let's Go":['LG','#d9aa2a'],'Épée / Bouclier':['EB','#2fa0d8'],'Diamant Étincelant / Perle Scintillante':['DEPS','#6f7fd8'],
- 'Légendes Arceus':['LA','#8a6a3a'],'Écarlate / Violet':['EV','#b04fd8'],'Légendes Z-A':['Z-A','#2f8fb0'],'Pokémon GO':['GO','#3a8fd8']
-}
 const bingoPatterns=[['sparkles','Étoiles ✦'],['balls','Pokéballs'],['rays','Rayons'],['dots','Points'],['none','Aucun']]
 const bingoShadows=[['shadow','Silhouette sombre'],['grey','Grisé'],['hidden','Masqué (?)']]
 function bingoGoalChoices(){return S.albums.map((a,i)=>[String(i),a.title])}
@@ -36,12 +28,19 @@ async function bingoVisualData(){
  const owned=got(),members=goalMembers(goal,owned)
  const {size,rows,height}=bingoGrid(members.length),free=size===5&&visual.bingoFree&&members.length>0
  const slots=size*rows,needed=slots-(free?1:0),picked=members.slice(0,needed)
- const loaded=await Promise.all(picked.map(async m=>({m,image:m.c||!m.mask?await Promise.resolve(loadVisualSprite(sprite(m.id))).catch(()=>null):null})))
+ const loaded=await Promise.all(picked.map(async m=>{
+  const game=m.c?.game||goal.game||''
+  const [image,sigil]=await Promise.all([
+   m.c||!m.mask?loadVisualSprite(sprite(m.id)).catch(()=>null):null,
+   visual.fields.game?loadGameSigil(game):null
+  ])
+  return {m,image,game,sigil}
+ }))
  const cells=[]
  for(let i=0,k=0;i<slots;i++){
   if(free&&i===Math.floor(slots/2)){cells.push({free:true});continue}
   const item=loaded[k++]
-  cells.push(item?{id:item.m.id,owned:Boolean(item.m.c),mask:item.m.mask,image:item.image,game:goal.game||item.m.c?.game||''}:{empty:true})
+  cells.push(item?{id:item.m.id,owned:Boolean(item.m.c),mask:item.m.mask,image:item.image,game:item.game,sigil:item.sigil}:{empty:true})
  }
  return {ready:true,bingo:true,size,height,cells,title:visual.title||'Bingo · '+goal.title,goal}
 }
@@ -138,13 +137,19 @@ function drawBingoVisual(canvas,data,layers){
    sprites.save();sprites.globalAlpha=visual.bingoShadow==='grey'?.55:.8
    sprites.drawImage(bingoSilhouette(item.image,visual.bingoShadow,light),sx,sy,size,size);sprites.restore()
   }else text('?',x+cell/2,y+cell*.47+cell*.12,cell*.34,800,mut,'center')
-  const game=visual.fields.game&&bingoGames[item.game]
-  if(game){
-   const font=Math.max(15,cell*.085)
-   ctx.font=`800 ${font}px system-ui, sans-serif`
-   const w=ctx.measureText(game[0]).width+font*1.1,h=font*1.7,bx=x+cell-w-cell*.05,by=y+cell-h-cell*.05
-   frame.save();frame.globalAlpha=item.owned?1:.55;frame.fillStyle=game[1];frame.beginPath();frame.roundRect(bx,by,w,h,h/2);frame.fill();frame.restore()
-   ctx.save();ctx.globalAlpha=item.owned?1:.7;text(game[0],bx+w/2,by+h*.7,font,800,'#ffffff','center');ctx.restore()
+  if(visual.fields.game&&item.game){
+   if(item.sigil){
+    const side=cell*.16
+    drawGameSigil(sprites,item.sigil,x+cell-side-cell*.05,y+cell-side-cell*.05,side)
+   }else{
+    const font=Math.max(9,cell*.065)
+    ctx.font=`750 ${font}px system-ui, sans-serif`
+    const max=cell*.85,h=font*1.65,w=Math.min(max,ctx.measureText(item.game).width+font)
+    const bx=x+cell-w-cell*.05,by=y+cell-h-cell*.05
+    frame.save();frame.fillStyle='#182a3a';frame.globalAlpha=.92
+    frame.beginPath();frame.roundRect(bx,by,w,h,h/2);frame.fill();frame.restore()
+    text(item.game,bx+w/2,by+h*.70,font,750,'#fff','center',w-font*.55)
+   }
   }
   if(item.owned)text('★',x+cell*.07,y+cell*.17,cell*.12,800,gold)
  })

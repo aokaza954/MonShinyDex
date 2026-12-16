@@ -1,15 +1,30 @@
-importScripts('./captures.js?v=vitrine-1','./distinctions.js')
-let BY,GAMES
+importScripts('./games.js','./captures.js?v=vitrine-1','./distinctions.js')
+let BY
 const name=id=>BY.get(id)[1]
 
 const HOENN=[252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,290,291,292,276,277,285,286,327,278,279,283,284,320,321,300,301,352,343,344,299,324,302,339,340,370,341,342,349,350,318,319,328,329,330,296,297,309,310,322,323,363,364,365,331,332,361,362,337,338,298,325,326,311,312,303,307,308,333,334,360,355,356,315,287,288,289,316,317,357,293,294,295,366,367,368,359,353,354,336,335,369,304,305,306,351,313,314,345,346,347,348,280,281,282,371,372,373,374,375,376,377,378,379,382,383,384,380,381,385,386,358];
 const POS=['0123','0132','0213','0312','0231','0321','1023','1032','2013','3012','2031','3021','1203','1302','2103','3102','2301','3201','1230','1320','2130','3120','2310','3210'];
 const G3ORD=['GAEM','GAME','GEAM','GEMA','GMAE','GMEA','AGEM','AGME','AEGM','AEMG','AMGE','AMEG','EGAM','EGMA','EAGM','EAMG','EMGA','EMAG','MGAE','MGEA','MAGE','MAEG','MEGA','MEAG'];
-const VER={15:19,1:2,2:2,3:2,4:3,5:3,7:5,8:5,10:4,11:4,12:4,20:7,21:6,22:7,23:6,24:8,25:8,26:9,27:9,30:10,31:10,32:11,33:11,35:0,36:0,37:0,38:0,39:1,40:1,41:1};
-/* Index dans GAMES : 1 S, 2 R, 3 E → Rubis/Saphir/Émeraude, etc. */
+// Identifiants d’origine des fiches, indépendants du classement du menu.
+// Référence : https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Game/Enums/GameVersion.cs
+const VER={
+  1:'Saphir',2:'Rubis',3:'Émeraude',4:'Rouge Feu',5:'Vert Feuille',
+  7:'HeartGold',8:'SoulSilver',10:'Diamant',11:'Perle',12:'Platine',
+  15:'Autre', // Code commun à Colosseum et XD : ne pas trancher.
+  20:'Blanc',21:'Noir',22:'Blanc 2',23:'Noir 2',24:'X',25:'Y',26:'Saphir Alpha',27:'Rubis Oméga',
+  30:'Soleil',31:'Lune',32:'Ultra-Soleil',33:'Ultra-Lune',34:'Pokémon GO',
+  35:'Rouge (CV)',36:'Autre',37:'Bleu (CV)',38:'Jaune (CV)',39:'Or (CV)',40:'Argent (CV)',41:'Cristal (CV)',
+  42:"Let's Go Pikachu",43:"Let's Go Évoli",44:'Épée',45:'Bouclier',47:'Légendes Arceus',
+  48:'Diamant Étincelant',49:'Perle Scintillante',50:'Écarlate',51:'Violet',52:'Légendes Z-A',
+  56:'Rouge Feu',57:'Vert Feuille'
+};
 const BALLID={1:'Master Ball',2:'Hyper Ball',3:'Super Ball',4:'Poké Ball',5:'Safari Ball',6:'Filet Ball',7:'Scuba Ball',8:'Faiblo Ball',9:'Bis Ball',10:'Chrono Ball',11:'Luxe Ball',12:'Honor Ball',13:'Sombre Ball',14:'Soin Ball',15:'Rapide Ball'};
 const ball=i=>i?BALLID[i]||'Autre':'';
-const gameOf=v=>v in VER?GAMES[VER[v]]:'Autre';
+function gameOf(v,language){
+  // Le code 36 désigne Vert en japonais et Bleu à l’international.
+  if(v===36)return language===1?'Vert (CV)':[2,3,4,5,7].includes(language)?'Bleu (CV)':'Autre';
+  return VER[v]||'Autre';
+}
 /* Noms allemands et anglais, pour reconnaître un nom d'espèce par défaut (gén. 2 et 3) */
 const ALT=[["Bisasam","Bulbasaur"],["Bisaknosp","Ivysaur"],["Bisaflor","Venusaur"],["Glumanda","Charmander"],["Glutexo","Charmeleon"],["Glurak","Charizard"],["Schiggy","Squirtle"],["Schillok","Wartortle"],["Turtok","Blastoise"],["Raupy","Caterpie"],["Safcon","Metapod"],["Smettbo","Butterfree"],["Hornliu","Weedle"],["Kokuna","Kakuna"],["Bibor","Beedrill"],["Taubsi","Pidgey"],["Tauboga","Pidgeotto"],["Tauboss","Pidgeot"],["Rattfratz","Rattata"],["Rattikarl","Raticate"],["Habitak","Spearow"],["Ibitak","Fearow"],["Rettan","Ekans"],["Arbok","Arbok"],["Pikachu","Pikachu"],["Raichu","Raichu"],["Sandan","Sandshrew"],["Sandamer","Sandslash"],["Nidoran♀","Nidoran♀"],["Nidorina","Nidorina"],["Nidoqueen","Nidoqueen"],["Nidoran♂","Nidoran♂"],["Nidorino","Nidorino"],["Nidoking","Nidoking"],["Piepi","Clefairy"],["Pixi","Clefable"],["Vulpix","Vulpix"],["Vulnona","Ninetales"],["Pummeluff","Jigglypuff"],["Knuddeluff","Wigglytuff"],["Zubat","Zubat"],["Golbat","Golbat"],["Myrapla","Oddish"],["Duflor","Gloom"],["Giflor","Vileplume"],["Paras","Paras"],["Parasek","Parasect"],["Bluzuk","Venonat"],["Omot","Venomoth"],["Digda","Diglett"],["Digdri","Dugtrio"],["Mauzi","Meowth"],["Snobilikat","Persian"],["Enton","Psyduck"],["Entoron","Golduck"],["Menki","Mankey"],["Rasaff","Primeape"],["Fukano","Growlithe"],["Arkani","Arcanine"],["Quapsel","Poliwag"],["Quaputzi","Poliwhirl"],["Quappo","Poliwrath"],["Abra","Abra"],["Kadabra","Kadabra"],["Simsala","Alakazam"],["Machollo","Machop"],["Maschock","Machoke"],["Machomei","Machamp"],["Knofensa","Bellsprout"],["Ultrigaria","Weepinbell"],["Sarzenia","Victreebel"],["Tentacha","Tentacool"],["Tentoxa","Tentacruel"],["Kleinstein","Geodude"],["Georok","Graveler"],["Geowaz","Golem"],["Ponita","Ponyta"],["Gallopa","Rapidash"],["Flegmon","Slowpoke"],["Lahmus","Slowbro"],["Magnetilo","Magnemite"],["Magneton","Magneton"],["Porenta","Farfetch’d"],["Dodu","Doduo"],["Dodri","Dodrio"],["Jurob","Seel"],["Jugong","Dewgong"],["Sleima","Grimer"],["Sleimok","Muk"],["Muschas","Shellder"],["Austos","Cloyster"],["Nebulak","Gastly"],["Alpollo","Haunter"],["Gengar","Gengar"],["Onix","Onix"],["Traumato","Drowzee"],["Hypno","Hypno"],["Krabby","Krabby"],["Kingler","Kingler"],["Voltobal","Voltorb"],["Lektrobal","Electrode"],["Owei","Exeggcute"],["Kokowei","Exeggutor"],["Tragosso","Cubone"],["Knogga","Marowak"],["Kicklee","Hitmonlee"],["Nockchan","Hitmonchan"],["Schlurp","Lickitung"],["Smogon","Koffing"],["Smogmog","Weezing"],["Rihorn","Rhyhorn"],["Rizeros","Rhydon"],["Chaneira","Chansey"],["Tangela","Tangela"],["Kangama","Kangaskhan"],["Seeper","Horsea"],["Seemon","Seadra"],["Goldini","Goldeen"],["Golking","Seaking"],["Sterndu","Staryu"],["Starmie","Starmie"],["Pantimos","Mr. Mime"],["Sichlor","Scyther"],["Rossana","Jynx"],["Elektek","Electabuzz"],["Magmar","Magmar"],["Pinsir","Pinsir"],["Tauros","Tauros"],["Karpador","Magikarp"],["Garados","Gyarados"],["Lapras","Lapras"],["Ditto","Ditto"],["Evoli","Eevee"],["Aquana","Vaporeon"],["Blitza","Jolteon"],["Flamara","Flareon"],["Porygon","Porygon"],["Amonitas","Omanyte"],["Amoroso","Omastar"],["Kabuto","Kabuto"],["Kabutops","Kabutops"],["Aerodactyl","Aerodactyl"],["Relaxo","Snorlax"],["Arktos","Articuno"],["Zapdos","Zapdos"],["Lavados","Moltres"],["Dratini","Dratini"],["Dragonir","Dragonair"],["Dragoran","Dragonite"],["Mewtu","Mewtwo"],["Mew","Mew"],["Endivie","Chikorita"],["Lorblatt","Bayleef"],["Meganie","Meganium"],["Feurigel","Cyndaquil"],["Igelavar","Quilava"],["Tornupto","Typhlosion"],["Karnimani","Totodile"],["Tyracroc","Croconaw"],["Impergator","Feraligatr"],["Wiesor","Sentret"],["Wiesenior","Furret"],["Hoothoot","Hoothoot"],["Noctuh","Noctowl"],["Ledyba","Ledyba"],["Ledian","Ledian"],["Webarak","Spinarak"],["Ariados","Ariados"],["Iksbat","Crobat"],["Lampi","Chinchou"],["Lanturn","Lanturn"],["Pichu","Pichu"],["Pii","Cleffa"],["Fluffeluff","Igglybuff"],["Togepi","Togepi"],["Togetic","Togetic"],["Natu","Natu"],["Xatu","Xatu"],["Voltilamm","Mareep"],["Waaty","Flaaffy"],["Ampharos","Ampharos"],["Blubella","Bellossom"],["Marill","Marill"],["Azumarill","Azumarill"],["Mogelbaum","Sudowoodo"],["Quaxo","Politoed"],["Hoppspross","Hoppip"],["Hubelupf","Skiploom"],["Papungha","Jumpluff"],["Griffel","Aipom"],["Sonnkern","Sunkern"],["Sonnflora","Sunflora"],["Yanma","Yanma"],["Felino","Wooper"],["Morlord","Quagsire"],["Psiana","Espeon"],["Nachtara","Umbreon"],["Kramurx","Murkrow"],["Laschoking","Slowking"],["Traunfugil","Misdreavus"],["Icognito","Unown"],["Woingenau","Wobbuffet"],["Girafarig","Girafarig"],["Tannza","Pineco"],["Forstellka","Forretress"],["Dummisel","Dunsparce"],["Skorgla","Gligar"],["Stahlos","Steelix"],["Snubbull","Snubbull"],["Granbull","Granbull"],["Baldorfish","Qwilfish"],["Scherox","Scizor"],["Pottrott","Shuckle"],["Skaraborn","Heracross"],["Sniebel","Sneasel"],["Teddiursa","Teddiursa"],["Ursaring","Ursaring"],["Schneckmag","Slugma"],["Magcargo","Magcargo"],["Quiekel","Swinub"],["Keifel","Piloswine"],["Corasonn","Corsola"],["Remoraid","Remoraid"],["Octillery","Octillery"],["Botogel","Delibird"],["Mantax","Mantine"],["Panzaeron","Skarmory"],["Hunduster","Houndour"],["Hundemon","Houndoom"],["Seedraking","Kingdra"],["Phanpy","Phanpy"],["Donphan","Donphan"],["Porygon2","Porygon2"],["Damhirplex","Stantler"],["Farbeagle","Smeargle"],["Rabauz","Tyrogue"],["Kapoera","Hitmontop"],["Kussilla","Smoochum"],["Elekid","Elekid"],["Magby","Magby"],["Miltank","Miltank"],["Heiteira","Blissey"],["Raikou","Raikou"],["Entei","Entei"],["Suicune","Suicune"],["Larvitar","Larvitar"],["Pupitar","Pupitar"],["Despotar","Tyranitar"],["Lugia","Lugia"],["Ho-Oh","Ho-Oh"],["Celebi","Celebi"],["Geckarbor","Treecko"],["Reptain","Grovyle"],["Gewaldro","Sceptile"],["Flemmli","Torchic"],["Jungglut","Combusken"],["Lohgock","Blaziken"],["Hydropi","Mudkip"],["Moorabbel","Marshtomp"],["Sumpex","Swampert"],["Fiffyen","Poochyena"],["Magnayen","Mightyena"],["Zigzachs","Zigzagoon"],["Geradaks","Linoone"],["Waumpel","Wurmple"],["Schaloko","Silcoon"],["Papinella","Beautifly"],["Panekon","Cascoon"],["Pudox","Dustox"],["Loturzel","Lotad"],["Lombrero","Lombre"],["Kappalores","Ludicolo"],["Samurzel","Seedot"],["Blanas","Nuzleaf"],["Tengulist","Shiftry"],["Schwalbini","Taillow"],["Schwalboss","Swellow"],["Wingull","Wingull"],["Pelipper","Pelipper"],["Trasla","Ralts"],["Kirlia","Kirlia"],["Guardevoir","Gardevoir"],["Gehweiher","Surskit"],["Maskeregen","Masquerain"],["Knilz","Shroomish"],["Kapilz","Breloom"],["Bummelz","Slakoth"],["Muntier","Vigoroth"],["Letarking","Slaking"],["Nincada","Nincada"],["Ninjask","Ninjask"],["Ninjatom","Shedinja"],["Flurmel","Whismur"],["Krakeelo","Loudred"],["Krawumms","Exploud"],["Makuhita","Makuhita"],["Hariyama","Hariyama"],["Azurill","Azurill"],["Nasgnet","Nosepass"],["Eneco","Skitty"],["Enekoro","Delcatty"],["Zobiris","Sableye"],["Flunkifer","Mawile"],["Stollunior","Aron"],["Stollrak","Lairon"],["Stolloss","Aggron"],["Meditie","Meditite"],["Meditalis","Medicham"],["Frizelbliz","Electrike"],["Voltenso","Manectric"],["Plusle","Plusle"],["Minun","Minun"],["Volbeat","Volbeat"],["Illumise","Illumise"],["Roselia","Roselia"],["Schluppuck","Gulpin"],["Schlukwech","Swalot"],["Kanivanha","Carvanha"],["Tohaido","Sharpedo"],["Wailmer","Wailmer"],["Wailord","Wailord"],["Camaub","Numel"],["Camerupt","Camerupt"],["Qurtel","Torkoal"],["Spoink","Spoink"],["Groink","Grumpig"],["Pandir","Spinda"],["Knacklion","Trapinch"],["Vibrava","Vibrava"],["Libelldra","Flygon"],["Tuska","Cacnea"],["Noktuska","Cacturne"],["Wablu","Swablu"],["Altaria","Altaria"],["Sengo","Zangoose"],["Vipitis","Seviper"],["Lunastein","Lunatone"],["Sonnfel","Solrock"],["Schmerbe","Barboach"],["Welsar","Whiscash"],["Krebscorps","Corphish"],["Krebutack","Crawdaunt"],["Puppance","Baltoy"],["Lepumentas","Claydol"],["Liliep","Lileep"],["Wielie","Cradily"],["Anorith","Anorith"],["Armaldo","Armaldo"],["Barschwa","Feebas"],["Milotic","Milotic"],["Formeo","Castform"],["Kecleon","Kecleon"],["Shuppet","Shuppet"],["Banette","Banette"],["Zwirrlicht","Duskull"],["Zwirrklop","Dusclops"],["Tropius","Tropius"],["Palimpalim","Chimecho"],["Absol","Absol"],["Isso","Wynaut"],["Schneppke","Snorunt"],["Firnontor","Glalie"],["Seemops","Spheal"],["Seejong","Sealeo"],["Walraisa","Walrein"],["Perlu","Clamperl"],["Aalabyss","Huntail"],["Saganabyss","Gorebyss"],["Relicanth","Relicanth"],["Liebiskus","Luvdisc"],["Kindwurm","Bagon"],["Draschel","Shelgon"],["Brutalanda","Salamence"],["Tanhel","Beldum"],["Metang","Metang"],["Metagross","Metagross"],["Regirock","Regirock"],["Regice","Regice"],["Registeel","Registeel"],["Latias","Latias"],["Latios","Latios"],["Kyogre","Kyogre"],["Groudon","Groudon"],["Rayquaza","Rayquaza"],["Jirachi","Jirachi"],["Deoxys","Deoxys"]];
 const span=(map,from,chars)=>[...chars].forEach((c,i)=>map[from+i]=c);
@@ -49,7 +64,7 @@ function scanPk(buf,size){
     rec.set(buf.subarray(o,o+8));
     for(let i=0;i<4;i++){const k=+order[i];rec.set(work.subarray(k*block,(k+1)*block),8+i*block)}
     const sp=u16(rec,8),ver=rec[old?0x5F:0xDF],tid=u16(rec,12),sid=u16(rec,14);
-    if(!BY.has(sp)||sp>(old?649:807)||!(ver in VER))continue;
+    if(!BY.has(sp)||sp>(old?649:807)||!(ver in VER)||ver>(old?23:41)||ver===34)continue;
     if(u32(rec,old?0x38:0x74)>>>30&1)continue;
     const flags=rec[old?0x40:0x1D],gen45=old&&ver!=20&&ver!=21&&ver!=22&&ver!=23;
     const named=u32(rec,old?0x38:0x74)>>>31&&!gen45;
@@ -58,7 +73,7 @@ function scanPk(buf,size){
     const gen5Origin=ver>=20&&ver<=23;
     const natureIndex=old?(gen5Origin?rec[0x41]:pid%25):rec[0x1C];
     out.push({sp,method:hatched?'Œufs':'',shiny:(tid^sid^(pv&0xFFFF)^(pv>>>16))<(old?8:16),
-      pid:String(pv),sig:`${pv}:${tid}:${sid}`,game:gameOf(ver),ivs:readIVs(u32(rec,old?0x38:0x74)),
+      pid:String(pv),sig:`${pv}:${tid}:${sid}`,game:gameOf(ver,rec[0xE3]),ivs:readIVs(u32(rec,old?0x38:0x74)),
       nature:natures[natureIndex]||'',
       distinctions:readDistinctions(rec,old?flagsPK4:flagsPK7),
       leafCrown:old&&(rec[0x41]&0x3f)===0x3f,
@@ -122,7 +137,8 @@ function gen2(buf){
       if(buf[o+1+i]==0xFD)continue;
       const p=base+i*size,sp=buf[p],a=buf[p+0x15],b=buf[p+0x16],atk=a>>4,tid=buf[p+6]<<8|buf[p+7];
       out.push({sp,shiny:(a&15)==10&&b==0xAA&&[2,3,6,7,10,11,14,15].includes(atk),
-        dvs:[((atk&1)<<3)|((a&1)<<2)|((b>>4&1)<<1)|(b&1),atk,a&15,b>>4,b&15],sig:`g2:${tid}:${a}:${b}:${sp}`,game:GAMES[1],sex:'',ball:'',nick:custom(decode(C2,buf.subarray(base+cap*size+cap*11+i*11,base+cap*size+cap*11+i*11+11),0x50),sp),date:'',method:''});
+        // Une fiche G2 native n’indique pas de version d’origine fiable.
+        dvs:[((atk&1)<<3)|((a&1)<<2)|((b>>4&1)<<1)|(b&1),atk,a&15,b>>4,b&15],sig:`g2:${tid}:${a}:${b}:${sp}`,game:'Or / Argent / Cristal',sex:'',ball:'',nick:custom(decode(C2,buf.subarray(base+cap*size+cap*11+i*11,base+cap*size+cap*11+i*11+11),0x50),sp),date:'',method:''});
     }
   }
   return out;
@@ -132,12 +148,22 @@ function readSave(buf){
   let all=gen2(buf);
   if(!all.length)all=gen3(buf);
   if(!all.length)all=scanPk(buf,136).concat(scanPk(buf,232));
-  return[...new Map(all.map(p=>[p.sig,p])).values()];
+  // Plusieurs copies d’une même signature (équipe, PC, ancien bloc…) ne
+  // doivent pas faire choisir arbitrairement l’origine de la dernière lue.
+  const rows=new Map();
+  for(const p of all){
+    const previous=rows.get(p.sig);
+    if(previous&&previous.game!==p.game){
+      p.game=[...GAME_LEGACY_MEMBERS.keys()].find(group=>
+        gameInScope(previous.game,group)&&gameInScope(p.game,group))||'Autre';
+    }
+    rows.set(p.sig,p);
+  }
+  return [...rows.values()];
 }
 
 self.onmessage=({data})=>{
   BY=data.species
-  GAMES=data.games
   try{
     const rows=data.gen?readSwitchPokemon(data.bytes,data.gen):readSave(data.bytes)
     self.postMessage({result:rows})

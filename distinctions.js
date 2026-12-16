@@ -369,6 +369,18 @@ function decorationBadges(c,limit=Infinity){
  const more=values.length-limit
  return `<div class="row capture-badges">${values.slice(0,limit).map(label=>`<span>${esc(label)}</span>`).join('')}${more>0?`<span title="${esc(values.slice(limit).join(', '))}">+${more}</span>`:''}</div>`
 }
+function switchOriginGame(record,gen){
+ const version=record[gen===9?0xCE:0xDE]
+ // HOME peut présenter un Pokémon transféré dans Épée/Bouclier comme
+ // natif du jeu hôte. Seul le couple (version, lieu réservé) le distingue.
+ // https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Game/Locations/LocationsHOME.cs
+ if(gen===8&&(version===44||version===45)){
+  const met=u16(record,0x122)
+  const remap={60000:[44,47],59999:[44,48],59998:[45,49],59997:[44,50],59996:[45,51],59995:[44,56],59994:[45,57]}[met]
+  if(remap)return version===remap[0]?gameOf(remap[1]):'Autre'
+ }
+ return gameOf(version,record[gen===9?0xD5:0xE2])
+}
 function readSwitchPokemon(bytes,gen){
  const storedSize=328,partySize=344,blockSize=80
  if(![storedSize,partySize].includes(bytes.length)||u16(bytes,4)!==0)return []
@@ -394,12 +406,10 @@ function readSwitchPokemon(bytes,gen){
  const packed=u32(record,0x8C)
  if(packed>>>30&1)return []
  const gender=record[0x22]>>>(gen===9?1:2)&3
- const origin=record[gen===9?0xCE:0xDE]
- const gameIndex={42:12,43:12,44:13,45:13,47:15,48:14,49:14,50:16,51:16}[origin]
  return [{
   sp,shiny:(tid^sid^(pid&0xffff)^(pid>>>16))<16,
   pid:String(pid),sig:`${pid}:${tid}:${sid}`,
-  game:gameIndex===undefined?(origin in VER?gameOf(origin):'Autre'):GAMES[gameIndex],
+  game:switchOriginGame(record,gen),
   nick:packed>>>31?utf16(record,0x58,13):'',
   sex:['M','F'][gender]||'',ivs:readIVs(packed),nature:natures[record[0x20]]||'',
   ability:abilityNames[u16(record,0x14)]||'',ball:ball(record[0x124]),

@@ -23,5 +23,6 @@ html = (root / "index.html").read_text(encoding="utf-8")
 assets = re.findall(r'(?:src|href)="(\./[^"$]+\.(?:js|css)(?:\?[^"$]*)?)"', html)
 paths = ["./index.html", "./profil.html", *assets, "./save-worker.js", "./psd-worker.js",
          "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png"]
+paths += ["./" + path.relative_to(root).as_posix() for path in sorted((root / "assets/game-sigles").glob("*.png"))]
 hashes = {path: sha256((root / path.split("?")[0]).read_bytes()).hexdigest() for path in paths}
 (root / "version.json").write_text(json.dumps(hashes, indent=2) + "\n", encoding="utf-8")

@@ -84,7 +84,7 @@ const goalModels={
  'Dream Team Quest':[]
 }
 function goalMembers(a,owned){
- const caught=new Map(S.catches.filter(c=>!a.game||c.game===a.game).map(c=>[c.sp,c]))
+ const caught=new Map(S.catches.filter(c=>gameInScope(c.game,a.game)).map(c=>[c.sp,c]))
  return a.ids.map(id=>({id,c:caught.get(id),mask:hidden(id,owned),label:hidden(id,owned)?'#'+id:name(id)}))
 }
 function albums(){
@@ -111,8 +111,7 @@ function renderAlbums(page){
   const id=+b.dataset.member,a=S.albums[b.dataset.index]
   if(b.classList.contains('owned'))openSpecies(id)
   else{
-   huntForm(id)
-   if(a.game)dlg.querySelector('[name=game]').value=a.game
+   huntForm(id,undefined,GAMES.includes(a.game)?a.game:undefined)
   }
   dlg.insertAdjacentHTML('beforeend','<button data-tool="albums">← Mes objectifs</button>')
  })
@@ -179,7 +178,7 @@ function editAlbum(i){
  }
  scope.onchange=draw
  function draw(){
-  const collected=new Set(S.catches.filter(c=>!scope.value||c.game===scope.value).map(c=>c.sp))
+  const collected=new Set(S.catches.filter(c=>gameInScope(c.game,scope.value)).map(c=>c.sp))
   $('#only').textContent=only?'Toutes les espèces':'Ma sélection'
   $('#commit').textContent='Enregistrer ('+ids.size+(team?'/6':'')+')'
   $('#only').classList.toggle('on',only)
