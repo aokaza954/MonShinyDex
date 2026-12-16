@@ -1,4 +1,4 @@
-/* Visuel : Bingo Card (grille 3×3 à 5×5 construite depuis un Objectif). */
+/* Visuel : Bingo Card (grille 3×2 à 5×5 construite depuis un Objectif). */
 const bingoGames={
  'Rouge / Bleu (CV)':['RB','#d8423a'],'Or / Argent / Cristal':['OAC','#d9a82e'],'Rubis / Saphir / Émeraude':['RSE','#2f9e6a'],
  'Rouge Feu / Vert Feuille':['RFVF','#d8643a'],'Diamant / Perle / Platine':['DPP','#5d8de0'],'HeartGold / SoulSilver':['HGSS','#b8902f'],
@@ -10,16 +10,21 @@ const bingoGames={
 const bingoPatterns=[['sparkles','Étoiles ✦'],['balls','Pokéballs'],['rays','Rayons'],['dots','Points'],['none','Aucun']]
 const bingoShadows=[['shadow','Silhouette sombre'],['grey','Grisé'],['hidden','Masqué (?)']]
 function bingoGoalChoices(){return S.albums.map((a,i)=>[String(i),a.title])}
-function bingoSizeFor(count){return count<=9?3:count<=16?4:5}
-function bingoSizeValue(count){const forced=Number(visual.bingoSize);return [3,4,5].includes(forced)?forced:bingoSizeFor(count)}
+function bingoGrid(count){
+ const choice=visual.bingoSize
+ const compact=choice==='3x2'||(choice==='auto'&&count<=6)
+ const size=compact?3:[3,4,5].includes(Number(choice))?Number(choice):count<=9?3:count<=16?4:5
+ const rows=compact?2:size
+ return {size,rows,height:compact?981:1320}
+}
 function bingoSource(){
- const goal=S.albums[Number(visual.bingoGoal)],count=goal?.ids.length||0,size=bingoSizeValue(count)
+ const goal=S.albums[Number(visual.bingoGoal)],count=goal?.ids.length||0,{size,rows}=bingoGrid(count)
  return `<label>Objectif<select name="bingoGoal">${opts(bingoGoalChoices(),visual.bingoGoal,'Choisir un objectif')}</select></label>
- <label>Grille<select name="bingoSize">${opts([['auto','Automatique'],['3','3 × 3'],['4','4 × 4'],['5','5 × 5']],visual.bingoSize)}</select></label>
+ <label>Grille<select name="bingoSize">${opts([['auto','Automatique'],['3x2','3 × 2 · 6 cases'],['3','3 × 3'],['4','4 × 4'],['5','5 × 5']],visual.bingoSize)}</select></label>
  <label>Fond<select name="bingoPattern">${opts(bingoPatterns,visual.bingoPattern)}</select></label>
  <label>Pokémon non trouvés<select name="bingoShadow">${opts(bingoShadows,visual.bingoShadow)}</select></label>
  ${size===5?`<label class="inline-check"><input name="bingoFree" type="checkbox" ${visual.bingoFree?'checked':''}>Case centrale offerte</label>`:''}
- ${goal?`<p class="mut">Grille ${size} × ${size} · ${Math.min(count,size*size)} / ${count} Pokémon de l’objectif${count>size*size?' (les premiers)':''}.</p>`:'<p class="mut">Crée un objectif dans l’onglet Albums pour remplir la grille.</p>'}`
+ ${goal?`<p class="mut">Grille ${size} × ${rows} · ${Math.min(count,size*rows)} / ${count} Pokémon de l’objectif${count>size*rows?' (les premiers)':''}.</p>`:'<p class="mut">Crée un objectif dans l’onglet Albums pour remplir la grille.</p>'}`
 }
 function bingoMix(hex,other,amount){
  const a=visualRgb(hex),b=visualRgb(other)
@@ -29,8 +34,8 @@ async function bingoVisualData(){
  const goal=S.albums[Number(visual.bingoGoal)]
  if(!goal)return {ready:false,message:'Choisis un objectif pour créer ton bingo.'}
  const owned=got(),members=goalMembers(goal,owned)
- const size=bingoSizeValue(members.length),free=size===5&&visual.bingoFree&&members.length>0
- const slots=size*size,needed=slots-(free?1:0),picked=members.slice(0,needed)
+ const {size,rows,height}=bingoGrid(members.length),free=size===5&&visual.bingoFree&&members.length>0
+ const slots=size*rows,needed=slots-(free?1:0),picked=members.slice(0,needed)
  const loaded=await Promise.all(picked.map(async m=>({m,image:m.c||!m.mask?await Promise.resolve(loadVisualSprite(sprite(m.id))).catch(()=>null):null})))
  const cells=[]
  for(let i=0,k=0;i<slots;i++){
@@ -38,7 +43,7 @@ async function bingoVisualData(){
   const item=loaded[k++]
   cells.push(item?{id:item.m.id,owned:Boolean(item.m.c),mask:item.m.mask,image:item.image,game:goal.game||item.m.c?.game||''}:{empty:true})
  }
- return {ready:true,bingo:true,size,cells,title:visual.title||'Bingo · '+goal.title,goal}
+ return {ready:true,bingo:true,size,height,cells,title:visual.title||'Bingo · '+goal.title,goal}
 }
 function bingoSilhouette(image,mode,light){
  const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height
@@ -61,18 +66,23 @@ function bingoRing(ctx,x,y,radius,alpha,color){
 function bingoLines(cells,size){
  const full=list=>list.every(([r,c])=>{const cell=cells[r*size+c];return cell.owned||cell.free})
  const range=[...Array(size).keys()],lines=[]
- for(const i of range){
-  const row=range.map(c=>[i,c]),column=range.map(r=>[r,i])
+ const rows=Array.from({length:cells.length/size},(_,i)=>i)
+ for(const r of rows){
+  const row=range.map(c=>[r,c])
   if(full(row))lines.push(row)
+ }
+ for(const c of range){
+  const column=rows.map(r=>[r,c])
   if(full(column))lines.push(column)
  }
+ if(rows.length!==size)return lines
  const down=range.map(i=>[i,i]),up=range.map(i=>[i,size-1-i])
  if(full(down))lines.push(down)
  if(full(up))lines.push(up)
  return lines
 }
 function drawBingoVisual(canvas,data,layers){
- const width=1080,n=data.size,gap=n===3?18:n===4?14:10,top=230,gridSize=1000,cell=(gridSize-gap*(n-1))/n,height=top+gridSize+90
+ const width=1080,n=data.size,gap=n===3?18:n===4?14:10,top=230,gridSize=1000,cell=(gridSize-gap*(n-1))/n,height=data.height
  canvas.width=width;canvas.height=height
  const [back,frame,sprites,ctx]=visualContexts(canvas,1,layers)
  const bg=visual.transparent?'#121e2a':visual.background
