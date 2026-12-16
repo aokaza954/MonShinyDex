@@ -72,11 +72,20 @@ function clean(d){
   return{...extras(d),dexMode:d.dexMode==='shiny'?'shiny':'living',catches:d.catches.filter(ok).map(c=>({...fix(c),pastSpecies:Array.isArray(c.pastSpecies)?c.pastSpecies.filter(id=>BY.has(id)):[]})),hunts:d.hunts.filter(ok).map(h=>({...fix(h),step:num(h.step)||1,odds:num(h.odds)||4096,phases:num(h.phases),total:num(h.total),run:0})),wish:(d.wish||[]).filter(i=>BY.has(i)),spoil:!!d.spoil};
 }
 function extras(d){return Object.fromEntries(['albums','journal'].map(k=>[k,Array.isArray(d[k])?d[k]:[]]))}
-let S={...empty(),...extras({})},broken=false;
+let S={...empty(),...extras({})},broken=false,writeFailed=false;
 const counterKey=KEY+'.counters'
 let counterRevision='',staleDex=false
+// Même format que les anciennes lignes complètes. Une ligne modifiée reste
+// présente jusqu'à la prochaine sauvegarde complète, même après annulation.
+let lastCounters=null
+const savedCounters=new Map()
+function trackCounters(hunts){
+  savedCounters.clear()
+  for(const h of hunts)savedCounters.set(h.id,{n:h.n,time:h.time,touched:false})
+}
 function readCounters(){
-  const patch=JSON.parse(localStorage.getItem(counterKey)||'null')
+  lastCounters=localStorage.getItem(counterKey)
+  const patch=JSON.parse(lastCounters||'null')
   if(!patch||patch.revision!==counterRevision||!Array.isArray(patch.rows))return
   const rows=new Map(patch.rows.map(row=>[row.id,row]))
   for(const h of S.hunts){
@@ -84,6 +93,7 @@ function readCounters(){
     if(!row||!Number.isSafeInteger(row.n)||row.n<0)continue
     h.n=row.n
     if(!h.run)h.time=num(row.time)
+    savedCounters.set(h.id,{n:h.n,time:num(row.time),touched:true})
   }
 }
 try{
@@ -91,16 +101,24 @@ try{
   if(raw){
     const stored=JSON.parse(raw)
     S=clean(stored)
+    trackCounters(S.hunts)
     counterRevision=stored.counterRevision||''
     readCounters()
-  }
+  }else lastCounters=localStorage.getItem(counterKey)
 }catch{broken=true}
 addEventListener('storage',event=>{
   if(event.storageArea!==localStorage)return
   if(event.key===KEY||event.key===null){
+    // Après une navigation rapide, un événement antérieur peut arriver
+    // alors que la nouvelle page a déjà chargé la dernière révision.
+    if(counterRevision&&event.key===KEY){
+      try{
+        if(JSON.parse(localStorage.getItem(KEY))?.counterRevision===counterRevision)return
+      }catch{}
+    }
     staleDex=true
     $('#update').hidden=false
-  }else if(!staleDex&&event.key===counterKey&&event.newValue){
+  }else if(!broken&&!staleDex&&event.key===counterKey&&event.newValue){
     readCounters()
     previousClicks.clear()
     for(const h of S.hunts)refreshCounter(h)
@@ -112,7 +130,31 @@ function storeSnapshot(data){
   localStorage.setItem(KEY,JSON.stringify({...data,counterRevision:revision}))
   staleDex=false
   counterRevision=revision
-  localStorage.removeItem(counterKey)
+  trackCounters(data.hunts)
+  // Le nouvel instantané est déjà validé. Un ancien patch est inerte.
+  try{localStorage.removeItem(counterKey);lastCounters=null}catch{
+    // Ne jamais déclarer l'instantané perdu si seul le nettoyage échoue.
+    try{lastCounters=localStorage.getItem(counterKey)}catch{}
+  }
+}
+function storeCounters(){
+  const rows=[]
+  let changed=false
+  for(const h of S.hunts){
+    const saved=savedCounters.get(h.id),time=elapsed(h)
+    if(!saved)return storeSnapshot(snapshot())
+    if(saved.n!==h.n||saved.time!==time){
+      saved.n=h.n
+      saved.time=time
+      saved.touched=true
+      changed=true
+    }
+    if(saved.touched)rows.push({id:h.id,n:h.n,time})
+  }
+  if(!changed)return
+  const raw=JSON.stringify({revision:counterRevision,rows})
+  try{localStorage.setItem(counterKey,raw);lastCounters=raw}
+  catch{storeSnapshot(snapshot())}
 }
 function save(countersOnly=false){
   if(broken)return
@@ -121,13 +163,16 @@ function save(countersOnly=false){
     return
   }
   try{
-    if(countersOnly===true){
-      const rows=S.hunts.map(h=>({id:h.id,n:h.n,time:elapsed(h)}))
-      try{localStorage.setItem(counterKey,JSON.stringify({revision:counterRevision,rows}))}
-      catch{storeSnapshot(snapshot())}
-    }else storeSnapshot(snapshot())
+    if(localStorage.getItem(counterKey)!==lastCounters){
+      staleDex=true
+      $('#update').hidden=false
+      alert('Les compteurs ont changé dans un autre onglet. Recharge la page avant de continuer.')
+      return
+    }
+    if(countersOnly===true)storeCounters()
+    else storeSnapshot(snapshot())
     scheduleSync()
-  }catch{broken=true;alert('Sauvegarde impossible dans ce navigateur. Exporte tes données.')}
+  }catch{broken=true;writeFailed=true;alert('Sauvegarde impossible dans ce navigateur. Exporte tes données.')}
 }
 let tab='dex',F={q:'',gen:[],type:'',st:'',game:'',sort:'date'},active=null;
 const sprite=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${id}.png`;
@@ -286,7 +331,7 @@ function render(){
   $('#nav').innerHTML=navigation()
   const m=$('#main');
   updateBackupReminder();
-  const warn=broken?'<p style="color:var(--red)">La sauvegarde locale est illisible ou indisponible : rien ne sera écrit. Exporte tes données avant de fermer.</p>':'';
+  const warn=broken?'<p style="color:var(--red)">'+(writeFailed?'Écriture impossible. Exporte tes données en JSON avant de fermer cette page.':'Lecture impossible. Restaure une sauvegarde précédente.')+'</p>':'';
   if(tab=='dex'){
     const filterCount=Number(!!F.gen.length)+Number(!!F.type)+Number(!!F.st)+Number(S.dexMode==='shiny');
     m.innerHTML=warn+`<div class="row dex-search-row"><input type="search" aria-label="Rechercher un Pokémon" id="q" placeholder="Rechercher par nom ou numéro" value="${esc(F.q)}"></div><details id="dexFilters" ${dexFiltersOpen?'open':''}><summary>Filtres${filterCount?' · '+filterCount+' actif'+(filterCount>1?'s':''):''}</summary><div class="row dex-filter-row">${generationFilter()}<select id="dexMode" aria-label="Mode du Pokédex">${opts([['living','Living Dex'],['shiny','Shiny Dex']],S.dexMode||'living')}</select><select data-f="type">${opts([...new Set(SPECIES.flatMap(s=>s[3]))].sort(),F.type,'Tous types')}</select><select data-f="st">${opts([['got','Obtenus'],['miss','Manquants']],F.st,'Tous statuts')}</select><button id="resetFilters">Effacer les filtres</button></div></details><div id="results"></div><div class="grid" id="grid"></div>`;
