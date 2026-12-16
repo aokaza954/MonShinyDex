@@ -6,8 +6,14 @@ let session='',profile={},archive=[],players=[],busy=false
 const {mountRaceBattle,scheduleRace}=initRaceBattle({request,getSession:()=>session,getProfile:()=>profile})
 const cleanName=value=>String(value).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
 const archiveGames={'orargentcristal':'Or / Argent / Cristal','pkm lffr':'Rouge Feu / Vert Feuille','pkm emeraude':'Émeraude','pkm pdpl':'Diamant / Perle / Platine','pkm hgss':'HeartGold / SoulSilver','pkm nb':'Noir / Blanc','pkm n2b2':'Noir 2 / Blanc 2','usul':'Ultra-Soleil / Ultra-Lune'}
+const workbookGameKey=value=>cleanName(value).replace(/[’‘]/g,"'").replace(/[–—−]/g,'-').replace(/\s*[/]\s*/g,' / ').replace(/[-\s]+/g,' ')
+const workbookGames=new Map([...GAMES,...GAME_LEGACY_MEMBERS.keys()].map(game=>[workbookGameKey(game),game]))
+function workbookGameLabel(sheet){
+ const alias=cleanName(sheet)
+ return Object.hasOwn(archiveGames,alias)?archiveGames[alias]:workbookGames.get(workbookGameKey(sheet))||sheet
+}
 function parseRows(sheet,rows){
- const game=Object.hasOwn(archiveGames,cleanName(sheet))?archiveGames[cleanName(sheet)]:sheet
+ const game=workbookGameLabel(sheet)
  const header=rows.find(row=>row[2]&&row[3]&&!row[0])
  if(header&&!players.length)players=header.slice(2,4)
  for(const row of rows){
@@ -365,8 +371,32 @@ function shareableDetails(capture){
  }
  return details
 }
-const sharedExtraKeys=[...sharedTextFields,'ivs','dvs','leafCrown','distinctions']
-const basicScore=score=>Object.fromEntries(Object.entries(score).filter(([key])=>!sharedExtraKeys.includes(key)))
+const rivalScoreKeys=['pokemon','game','gen','method','n','date','approx']
+const basicScore=score=>Object.fromEntries(rivalScoreKeys.flatMap(key=>{
+ const value=score[key]
+ return typeof value==='string'||typeof value==='number'||typeof value==='boolean'?[[key,value]]:[]
+}))
+const manualScoreKey=score=>JSON.stringify(basicScore(score))
+function manualScoreEntries(rows,captures,shared){
+ const unused=shared.slice()
+ const entries=rows.map((score,i)=>{
+  const key=manualScoreKey(score),index=unused.findIndex(known=>manualScoreKey(known)===key)
+  const previous=index<0?null:unused.splice(index,1)[0]
+  return {score:basicScore(score),capture:captures[i],previous}
+ })
+ for(const previous of unused){
+  entries.push({score:basicScore(previous),previous,retained:true})
+ }
+ return entries
+}
+function manualScorePayload(entries,checks,details,refreshDetails){
+ return entries.flatMap((entry,i)=>{
+  if(!checks[i].checked)return []
+  // Un enregistrement déjà partagé ne reçoit pas de nouveaux détails sans choix explicite.
+  const source=entry.previous&&!refreshDetails?entry.previous:entry.capture||entry.previous
+  return [{...entry.score,...(details&&source?shareableDetails(source):{})}]
+ })
+}
 function shareDetailsOption(checked){
  return `<label class="row"><input type="checkbox" id="shareDetails" ${checked?'checked':''}>Partager les détails de la capture</label>
  <p class="mut">Surnom, Ball, forme, sexe, nature, talent, IV/DV et distinctions. Le PID et les notes restent privés.</p>`
@@ -687,13 +717,14 @@ function selectScores(duel){
    }
   }
  }
- panel('Partager avec '+duel.name,'<div class="share-manual"><p>Choisis les scores que ton rival pourra voir. Pour retirer le partage, décoche tout et enregistre.</p><div class="row"><input type="search" id="scoreSearch" aria-label="Rechercher un score" placeholder="Pokémon, jeu ou méthode"><button id="allScores">Cocher les résultats</button><button id="clearScores">Décocher les résultats</button></div><div id="picks"></div><div class="row rival-share"><span id="scoreCount" role="status"></span><button id="shareBack">Retour</button><button class="pri" id="publish">Enregistrer le partage</button></div></div>')
+ const entries=manualScoreEntries(rows,captures,duel.mine)
+ panel('Partager avec '+duel.name,'<div class="share-manual"><p>Choisis les scores que ton rival pourra voir. Pour remplacer un ancien score, décoche-le et coche sa nouvelle version. Pour retirer le partage, décoche tout et enregistre.</p><div class="row"><input type="search" id="scoreSearch" aria-label="Rechercher un score" placeholder="Pokémon, jeu ou méthode"><button id="allScores">Cocher les résultats</button><button id="clearScores">Décocher les résultats</button></div><div id="picks"></div><div class="row rival-share"><span id="scoreCount" role="status"></span><button id="shareBack">Retour</button><button class="pri" id="publish">Enregistrer le partage</button></div></div>')
  $('#picks').insertAdjacentHTML('beforebegin',shareDetailsOption(duel.mine.some(s=>Object.keys(shareableDetails(s)).length)))
- const previous=duel.mine.map(basicScore).map(s=>JSON.stringify(s,Object.keys(s).sort()))
- $('#picks').innerHTML=rows.map(s=>{
-  const index=previous.indexOf(JSON.stringify(s,Object.keys(s).sort()))
-  if(index>=0)previous.splice(index,1)
-  return '<label class="row" style="flex-direction:row"><input type="checkbox" '+(index>=0?'checked':'')+'>'+[s.pokemon,s.game,s.method,s.date,s.approx?'≈ '+s.n:s.n||'Compteur inconnu'].filter(Boolean).map(esc).join(' · ')+'</label>'
+ let refreshDetails=false
+ $('#shareDetails').onchange=()=>{refreshDetails=true}
+ $('#picks').innerHTML=entries.map(({score:s,previous,retained})=>{
+  const label=[s.pokemon,s.game,s.method,s.date,s.approx?'≈ '+s.n:s.n||'Compteur inconnu',retained?'Déjà partagé · absent de cette liste locale':''].filter(Boolean).map(esc).join(' · ')
+  return '<label class="row" style="flex-direction:row"><input type="checkbox" '+(previous?'checked':'')+'>'+label+'</label>'
  }).join('')
  const checks=Array.from($('#picks').querySelectorAll('input'))
  const count=()=>{$('#scoreCount').textContent=checks.filter(c=>c.checked).length+' sélectionné(s)'}
@@ -710,8 +741,7 @@ function selectScores(duel){
  if(!checks.length)$('#picks').textContent='Ajoute une capture à ta collection pour partager un premier score.'
  count()
  $('#publish').onclick=()=>run(async()=>{const details=$('#shareDetails').checked
-  const selected=rows.flatMap((score,i)=>checks[i].checked
-   ?[{...score,...(details&&captures[i]?shareableDetails(captures[i]):{})}]:[])
+  const selected=manualScorePayload(entries,checks,details,refreshDetails)
   const updated=await request('/rest/v1/rpc/dex_rivals',{op:'share',argument:duel.id,scores:selected},true,()=>ownerGeneration===authGeneration)
   verifySharedScores(updated,duel.id,selected)
   profile=updated

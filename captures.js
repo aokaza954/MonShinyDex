@@ -171,8 +171,25 @@ function captureMatch(local,found){
  // Sans identifiant, une nature et un surnom concordants sont nécessaires.
  return nature&&nature===foundNature&&nick===foundNick?1:0
 }
+function importSignatureMatches(p,rank){
+ return rank===3&&/^\d+:\d+:\d+$/.test(p.sig)&&capturePID(p)===p.sig.split(':')[0]
+}
+function historicalUnysMismatch(c,p,rank){
+ // L’ancien lecteur inversait les groupes des codes 20 (Blanc) et 23
+ // (Noir 2). Ne corriger que les anciennes fiches importées et signées.
+ return importSignatureMatches(p,rank)&&c.notes==='Importé depuis une sauvegarde'&&(
+  (c.game==='Noir 2 / Blanc 2'&&p.game==='Blanc')||
+  (c.game==='Noir / Blanc'&&p.game==='Noir 2')
+ )
+}
+function importGamesCompatible(c,p,rank){
+ const known=game=>GAME_LEGACY_MEMBERS.has(game)||(game!=='Autre'&&GAMES.includes(game))
+ return !known(c.game)||!known(p.game)||gameInScope(c.game,p.game)||gameInScope(p.game,c.game)||historicalUnysMismatch(c,p,rank)
+}
 function matchImportedCaptures(found,captures){
- const candidates=found.map(p=>captures.map(c=>({capture:c,rank:captureMatch(c,p)})).filter(c=>c.rank))
+ const rows=found.map(p=>captures.map(c=>({capture:c,rank:captureMatch(c,p)})).filter(c=>c.rank)
+  .map(m=>({...m,compatible:importGamesCompatible(m.capture,p,m.rank)})))
+ const candidates=rows.map(matches=>matches.filter(m=>m.compatible))
  const claims=new Map()
  const result=found.map((p,i)=>{
   // Ne pas précocher un doublon ni arbitrer entre deux signatures identiques,
@@ -181,6 +198,10 @@ function matchImportedCaptures(found,captures){
    const same=captures.filter(c=>c.sig===p.sig)
    if(same.length>1||same.length===1&&!candidates[i].some(m=>m.rank===3))return {status:'ambiguous'}
   }
+  // Une simple ressemblance entre jeux incompatibles ne lie pas les
+  // exemplaires. Un PID en conflit justifie en revanche une vérification.
+  const bestRank=Math.max(0,...candidates[i].map(m=>m.rank))
+  if(rows[i].some(m=>!m.compatible&&m.rank>=2&&m.rank>=bestRank))return {status:'ambiguous'}
   return {status:'new'}
  })
  for(const rank of [3,2,1]){
@@ -213,17 +234,10 @@ function matchImportedCaptures(found,captures){
 function importGameRefinement(c,p){
  if(!c||!GAME_LEGACY_MEMBERS.has(c.game)||!GAMES.includes(p.game)||p.game==='Autre')return ''
  const rank=captureMatch(c,p)
- const sig=rank===3&&/^\d+:\d+:\d+$/.test(p.sig)&&capturePID(p)===p.sig.split(':')[0]
+ const sig=importSignatureMatches(p,rank)
  const ivMatch=rank===2&&ivStats.every((_,i)=>Number.isInteger(c.ivs?.[i])&&c.ivs[i]===p.ivs?.[i])
  if(!sig&&!ivMatch)return ''
- if(gameInScope(p.game,c.game))return p.game
- // L’ancien lecteur inversait les groupes des codes 20 (Blanc) et 23
- // (Noir 2). Ne corriger que les anciennes fiches importées et signées.
- if(sig&&c.notes==='Importé depuis une sauvegarde'&&(
-  (c.game==='Noir 2 / Blanc 2'&&p.game==='Blanc')||
-  (c.game==='Noir / Blanc'&&p.game==='Noir 2')
- ))return p.game
- return ''
+ return gameInScope(p.game,c.game)||historicalUnysMismatch(c,p,rank)?p.game:''
 }
 function captureNeedsUpdate(c,p){
  if(importGameRefinement(c,p))return true

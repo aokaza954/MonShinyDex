@@ -122,6 +122,26 @@ test('Réimport : identité, compatibilité, absence de doublons et de mutations
  assert.equal(c.game,'HeartGold / SoulSilver')
  assert.equal(c.notes,'texte à conserver')
 })
+test('Réimport : les versions incompatibles ne partagent pas les données d’une fiche',()=>{
+ const found=read(pk(7))[0]
+ const manual={id:'manual',sp:25,game:'SoulSilver',nature:found.nature}
+ const match=(row,local)=>worker.matchImportedCaptures([row],local)[0].status
+ assert.equal(match(found,[manual]),'new')
+ assert.equal(match(found,[{...manual,game:'Diamant / Perle / Platine'}]),'new')
+ assert.equal(match(found,[{...manual,game:'HeartGold / SoulSilver'}]),'match')
+ assert.equal(match(found,[{...manual,game:'Autre'}]),'match')
+ assert.equal(match(found,[{...manual,game:''}]),'match')
+ assert.equal(match(found,[{...manual,pid:found.pid}]),'ambiguous')
+ assert.equal(match(found,[{...manual,sig:found.sig}]),'ambiguous')
+ assert.equal(match(found,[{...manual,pid:found.pid},{...manual,id:'candidate',game:'HeartGold'}]),'ambiguous')
+ assert.equal(match(found,[{...manual,pid:found.pid},{...found,id:'same-sig'}]),'match')
+ for(const [code,group] of [[20,'Noir 2 / Blanc 2'],[23,'Noir / Blanc']]){
+  const unys=read(pk(code))[0]
+  assert.equal(match(unys,[{...unys,id:'old-import',game:group,notes:'Importé depuis une sauvegarde'}]),'match')
+  assert.equal(match(unys,[{...unys,id:'manual',game:group}]),'ambiguous')
+  assert.equal(match(unys,[{...unys,id:'manual',game:group,sig:'',notes:'Importé depuis une sauvegarde'}]),'ambiguous')
+ }
+})
 test('Sauvegardes > Importer un fichier : confirmer une précision, recharger puis réimporter sans doublon',
  {skip:!process.env.BASE_URL},async()=>{
  const {chromium}=require('playwright')
@@ -142,37 +162,77 @@ test('Sauvegardes > Importer un fichier : confirmer une précision, recharger pu
    }
   },legacy)
   await page.goto(process.env.BASE_URL)
-  async function upload(name,buffer){
+  async function upload(name,buffer,expected){
    await page.locator('#nav [data-tool=backup]').click()
    const chooser=page.waitForEvent('filechooser')
    await page.getByText('Importer un fichier',{exact:true}).click()
    await (await chooser).setFiles({name,buffer,mimeType:'application/octet-stream'})
-   await page.locator('#dlg .pick').waitFor()
-   return page.locator('#dlg .pick').innerText()
+   await page.locator('#dlg .pick').filter({hasText:expected}).waitFor()
+   return page.locator('#dlg .pick').textContent()
   }
   const check=page.locator('#dlg .pick input[name=p]')
   const inspect=()=>page.evaluate(()=>S.catches)
-  const text=await upload('partie.sav',pk(7))
+  const text=await upload('partie.sav',pk(7),/préciser le jeu : HeartGold/)
   assert.match(text,/préciser le jeu : HeartGold/)
   assert.equal(await check.isChecked(),false)
   assert.equal((await inspect())[0].game,legacy.game)
   await page.locator('#dlg [data-a=close]').click()
   assert.equal((await inspect())[0].game,legacy.game)
-  await upload('partie.sav',pk(7))
+  await upload('partie.sav',pk(7),/préciser le jeu : HeartGold/)
   await check.check()
   await page.getByText('Enregistrer la sélection',{exact:true}).click()
   await page.reload()
   const after=await inspect()
   assert.equal(after.length,1)
   for(const [key,value] of Object.entries({...legacy,game:'HeartGold'}))assert.equal(after[0][key],value)
-  assert.match(await upload('partie.sav',pk(7)),/Déjà dans le Dex/)
+  assert.match(await upload('partie.sav',pk(7),/Déjà dans le Dex/),/Déjà dans le Dex/)
   assert.equal(await check.isChecked(),false)
   await page.locator('#dlg [data-a=close]').click()
-  assert.doesNotMatch(await upload('echange.pk8',pk(8,{gen:8})),/préciser le jeu/)
-  await check.check()
-  await page.getByText('Enregistrer la sélection',{exact:true}).click()
+  assert.match(await upload('echange.pk8',pk(8,{gen:8}),/Correspondance incertaine/),/Correspondance incertaine/)
+  assert.equal(await check.isChecked(),false)
+  await page.locator('#dlg [data-a=close]').click()
   assert.equal((await inspect())[0].game,'HeartGold')
   assert.equal((await inspect()).length,1)
   assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+})
+
+test('Sauvegardes : deux Pikachu de versions différentes restent deux exemplaires',
+ {skip:!process.env.BASE_URL},async()=>{
+ const {chromium,devices}=require('playwright')
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox']})
+ const old={id:'manual',sp:25,game:'SoulSilver',nature:'Solo',notes:'À conserver'}
+ try{
+  for(const settings of [{viewport:{width:1280,height:960}},devices['iPhone 13']]){
+   const page=await browser.newPage({...settings,serviceWorkers:'block'})
+   page.setDefaultTimeout(5000)
+   await page.route('https://**',route=>route.abort())
+   await page.addInitScript(c=>{
+    if(!sessionStorage.importSeed){
+     localStorage.setItem('monshinydex.v1',JSON.stringify({catches:[c],hunts:[],journal:[],albums:[],wish:[]}))
+     localStorage.setItem('monshinydex.v1.patchnotes','9999')
+     sessionStorage.importSeed='ok'
+    }
+   },old)
+   await page.goto(process.env.BASE_URL)
+   if(settings.isMobile)await page.locator('#mobileMore').click()
+   await page.locator('#nav [data-tool=backup]').click()
+   const chooser=page.waitForEvent('filechooser')
+   await page.getByText('Importer un fichier',{exact:true}).click()
+   await (await chooser).setFiles({name:'partie.sav',buffer:pk(7),mimeType:'application/octet-stream'})
+   const row=page.locator('#dlg .pick').filter({hasText:/Nouvel exemplaire/})
+   await row.waitFor()
+   assert.match(await row.textContent(),/Nouvel exemplaire/)
+   assert.ok(await row.locator('input[name=p]').isChecked())
+   await page.getByText('Enregistrer la sélection',{exact:true}).click()
+   await page.reload()
+   const rows=await page.evaluate(()=>S.catches)
+   const ss=rows.find(c=>c.id===old.id),hg=rows.find(c=>c.game==='HeartGold')
+   assert.equal(rows.length,2)
+   for(const [key,value] of Object.entries(old))assert.equal(ss[key],value)
+   assert.ok(!ss.pid&&!ss.sig&&!ss.ivs?.some(Number.isInteger))
+   assert.equal(hg.sig,'1:1:0')
+   await page.close()
+  }
  }finally{await browser.close()}
 })
