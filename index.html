@@ -351,6 +351,7 @@ function catchForm(c,hunt){
     d.distinctions=[...new Set(d.distinctions.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
     d.leafCrown=data.has('leafCrown');
     const rec={...c,...d,ivs,n:num(d.n),time:c.time&&Math.round(c.time/60)==min?c.time:min*60};
+    const before=S.catches.find(x=>x.id===c.id)
     S.catches=S.catches.filter(x=>x.id!=c.id).concat(rec);
     if(hunt){
      const completed=S.hunts.find(x=>x.id===hunt)
@@ -358,7 +359,7 @@ function catchForm(c,hunt){
      if(completed&&!completed.raceClosed)raceFinish(completed,S.journal[0])
      S.hunts=S.hunts.filter(x=>x.id!=hunt)
     }
-    save();dlg.close();render();
+    save(false,[[before,rec]]);dlg.close();render();
     if(hunt)openHuntRecap(rec);
   };
   dlg.open||dlg.showModal();
@@ -415,7 +416,7 @@ document.addEventListener('click',e=>{
     const capture=S.catches[index];
     if(!confirm('Supprimer cette capture de '+name(capture.sp)+(capture.pastSpecies?.length?' et son historique d’évolution':'')+' ?'))return;
     S.catches.splice(index,1);
-    save();
+    save(false,[[capture,null]]);
     render();
     if(dlg.open)tab==='vit'?dlg.close():openSpecies(capture.sp);
   }
@@ -534,6 +535,7 @@ function proposeShinies(all){
     e.preventDefault()
     const data=new FormData(form),selected=data.getAll('p')
     if(!selected.length)return alert('Coche au moins une fiche à enregistrer.')
+    const changes=[]
     for(const i of selected){
       const {shiny:_,...p}=shiny[Number(i)]
       const existing=matches[i].capture
@@ -545,6 +547,7 @@ function proposeShinies(all){
         edit.ivs=readIVFields(data,'_'+i)
       }else if(!edit.method)edit.method=bulk.value
       if(existing){
+        changes.push([{...existing},existing])
         if(isEvolution(existing.sp,p.sp))evolveCapture(existing,p.sp)
         for(const key of ['sig','ability','ball','sex','dvs']){
           if(!existing[key]&&p[key])existing[key]=p[key]
@@ -554,9 +557,10 @@ function proposeShinies(all){
         Object.assign(existing,edit)
       }else{
         S.catches.push({...p,...edit,id:uid(),time:0,party:data.get('party').trim(),notes:'Importé depuis une sauvegarde'})
+        changes.push([null,S.catches.at(-1)])
       }
     }
-    save();dlg.close();render()
+    save(false,changes);dlg.close();render()
   }
   dlg.open||dlg.showModal()
 }
