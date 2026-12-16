@@ -207,7 +207,8 @@ function restore(raw){
  if(next.catches.length!==raw.catches.length||next.hunts.length!==raw.hunts.length||next.albums.some(a=>!Array.isArray(a.ids)||a.ids.some(id=>!BY.has(id)))||next.journal.some(j=>(!BY.has(j.sp)&&!(j.sp===null&&j.result==='Shiny raté'))||!BY.has(j.target)))throw Error('Données invalides')
  const summary=d=>`${d.catches.length} captures, ${d.hunts.length} shasses, ${d.albums.length} collections`
  if(!confirm(`Sur cet appareil : ${summary(S)}\nSauvegarde : ${summary(next)}\nRemplacer les données locales ?`))return
- const previous=broken?localStorage.getItem(KEY):JSON.stringify(snapshot())
+ if(staleDex||(!broken&&localStorage.getItem(counterKey)!==lastCounters))throw Error('Le Dex a changé dans un autre onglet. Recharge la page avant la restauration.')
+ const previous=broken&&!writeFailed?localStorage.getItem(KEY):JSON.stringify(snapshot())
  try{
   if(previous)localStorage.setItem(KEY+'.previous',previous)
   storeSnapshot(next)
@@ -217,7 +218,7 @@ function restore(raw){
  }
  previousClicks.clear()
  const oldCaptures=S.catches
- S=next;broken=false;party='';active=null;dlg.close();render()
+ S=next;broken=false;writeFailed=false;party='';active=null;dlg.close();render()
  window.rivalRestore?.(oldCaptures)
  return true
 }
