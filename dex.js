@@ -205,24 +205,48 @@ function editAlbum(i){
 function snapshot(){
  return {...S,hunts:S.hunts.map(h=>({...h,time:elapsed(h),run:0}))}
 }
-function restore(raw){
+function restore(raw,fromDrive=false){
+ if(busy&&!fromDrive)throw Error('Une opération Drive est en cours. Attends sa fin avant de restaurer.')
  const next=clean(raw)
+ for(const list of [next.catches,next.hunts]){
+  if(new Set(list.map(x=>x.id)).size!==list.length||list.some(x=>!x.id))throw Error('Identifiants absents ou en double.')
+ }
+ const textFields=['nick','game','method','date','form','nature','ability','ball','sex','notes','place']
+ for(const item of [...next.catches,...next.hunts]){
+  if(textFields.some(k=>item[k]!=null&&typeof item[k]!=='string'))throw Error('Champ texte invalide.')
+  if(item.phaseLog!=null&&!Array.isArray(item.phaseLog))throw Error('Historique invalide.')
+ }
+ if(next.albums.some(a=>!a||typeof a.title!=='string')||next.journal.some(j=>!j||typeof j.result!=='string'))throw Error('Collection ou journal invalide.')
  if(next.catches.length!==raw.catches.length||next.hunts.length!==raw.hunts.length||next.albums.some(a=>!Array.isArray(a.ids)||a.ids.some(id=>!BY.has(id)))||next.journal.some(j=>(!BY.has(j.sp)&&!(j.sp===null&&j.result==='Shiny raté'))||!BY.has(j.target)))throw Error('Données invalides')
+ for(const h of next.hunts){
+  if(h.raceId&&(typeof h.raceId!=='string'||typeof h.raceAccount!=='string'))throw Error('Course invalide.')
+  if(h.phaseLog?.some(row=>!row||typeof row!=='object'))throw Error('Phase invalide.')
+ }
+ for(const j of next.journal){
+  const f=j.raceFinish
+  if(f&&(typeof f.room!=='string'||typeof f.account!=='string'||!f.payload||typeof f.payload!=='object'))throw Error('Fin de course invalide.')
+ }
  const summary=d=>`${d.catches.length} captures, ${d.hunts.length} shasses, ${d.albums.length} collections`
- if(!confirm(`Sur cet appareil : ${summary(S)}\nSauvegarde : ${summary(next)}\nRemplacer les données locales ?`))return
+ if(!confirm(`Sur cet appareil : ${summary(S)}\nSauvegarde : ${summary(next)}\nRemplacer les données locales ? Le partage automatique des captures sera suspendu si la collection change.`))return
  if(staleDex||(!broken&&localStorage.getItem(counterKey)!==lastCounters))throw Error('Le Dex a changé dans un autre onglet. Recharge la page avant la restauration.')
+ const linked=[...next.hunts.filter(h=>h.raceId),...next.journal.filter(j=>j.raceFinish)]
+ if(linked.length){
+  const resume=confirm('Reprendre les courses de cette copie et envoyer leurs compteurs en ligne ? Annuler les met en pause dans Rivalités.')
+  for(const item of linked)item.racePaused=!resume
+ }
  const previous=broken&&!writeFailed?localStorage.getItem(KEY):JSON.stringify(snapshot())
  try{
   if(previous)localStorage.setItem(KEY+'.previous',previous)
+  window.pauseRestoredShares?.(next.catches)
   storeSnapshot(next)
  }catch(error){
   if(error.name==='QuotaExceededError')throw Error('Espace de stockage du navigateur insuffisant. Les données actuelles ont été conservées.')
   throw Error('Impossible d’écrire dans le stockage du navigateur.')
  }
  previousClicks.clear()
- const oldCaptures=S.catches
+ if(!fromDrive){auto=false;clearTimeout(syncTimer);baseline=latest=''}
  S=next;broken=false;writeFailed=false;party='';active=null;dlg.close();render()
- window.rivalRestore?.(oldCaptures)
+
  return true
 }
 function backup(){
@@ -249,6 +273,10 @@ function loadScript(src){
  return new Promise((resolve,reject)=>{
   const script=document.createElement('script')
   script.onload=resolve;script.onerror=()=>reject(Error('Connexion nécessaire'))
+  if(src==='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'){
+   script.crossOrigin='anonymous'
+   script.integrity='sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG'
+  }else if(src!=='https://accounts.google.com/gsi/client')return reject(Error('Source non autorisée'))
   script.src=src;document.head.append(script)
  })
 }
@@ -401,13 +429,13 @@ function poster(){
 const clientId='252476073121-jg1rnu98i31k47b2lat8fn9an1rathgo.apps.googleusercontent.com'
 let token='',copies=[],auto=false,busy=false,baseline='',latest='',syncTimer
 function scheduleSync(){
- if(!auto)return
+ if(!auto||staleDex||broken)return
  clearTimeout(syncTimer)
  syncTimer=setTimeout(()=>{if(auto)driveTask('sync')},8000)
 }
 async function drive(path,options={}){
  const res=await fetch('https://www.googleapis.com/'+path,{...options,headers:{Authorization:'Bearer '+token,...options.headers}})
- if(res.status===401)token=''
+ if(res.status===401){token='';auto=false;copies=[];latest=baseline='';clearTimeout(syncTimer)}
  if(!res.ok)throw Error('Google Drive indisponible. Reconnecte-toi puis réessaie.')
  return res.status===204?null:res.json()
 }
@@ -435,9 +463,12 @@ async function trimAutomaticCopies(){
 }
 async function driveTask(action,id){
  if(busy||!token)return
+ if(staleDex||broken){auto=false;return alert('Synchronisation suspendue. Vérifie ton Dex local.')}
  busy=true
  try{
   copies=await listDriveCopies()
+  if(staleDex||broken)throw Error('La collection locale a changé. Recharge la page.')
+  if(action==='read'&&!copies.some(c=>c.id===id))throw Error('Copie indisponible.')
   const head=copies[0]?.id||''
   const state=syncState()
   const automatic=action==='sync'
@@ -448,9 +479,9 @@ async function driveTask(action,id){
    }else if(state!==baseline)action='write'
   }
   if(action==='read'){
-   const raw=await drive('drive/v3/files/'+id+'?alt=media')
+   const raw=await drive('drive/v3/files/'+encodeURIComponent(id)+'?alt=media')
    if(state!==syncState())throw Error('Changement local pendant la synchronisation. Vérifie les deux versions.')
-   if(!restore(raw)){auto=false;return}
+   if(!restore(raw,true)){auto=false;return}
    baseline=syncState();latest=id;auto=auto&&id===head
   }
   if(action==='write'){
@@ -480,7 +511,7 @@ function driveUI(){
   $('#connect').onclick=async()=>{
    if(!window.google)await loadScript('https://accounts.google.com/gsi/client')
    google.accounts.oauth2.initTokenClient({client_id:clientId,scope:'https://www.googleapis.com/auth/drive.appdata',callback:r=>{
-    if(!r.access_token)return
+    if(!r.access_token||busy||token||!box.isConnected)return
     token=r.access_token;latest=baseline='';auto=false;copies=[];driveTask('list')
    }}).requestAccessToken()
   }
@@ -492,7 +523,7 @@ function driveUI(){
   if(!auto&&(!baseline||latest!==copies[0]?.id))return alert('Sauvegarde ta version ou restaure la dernière copie pour commencer.')
   auto=!auto;driveUI();scheduleSync()
  }
- $('#logout').onclick=()=>{if(!busy){token='';auto=false;copies=[];driveUI()}}
+ $('#logout').onclick=()=>{if(!busy){token='';auto=false;copies=[];latest=baseline='';clearTimeout(syncTimer);driveUI()}}
  box.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>driveTask('read',b.dataset.copy))
 }
 setInterval(()=>{if(auto&&!document.hidden)driveTask('sync')},60000)

@@ -27,8 +27,11 @@ async function readWorkbook(file){
  if(!file||file.size>8000000)throw Error('Choisis un classeur de moins de 8 Mo.')
  if(!window.JSZip)await loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js')
  const zip=await JSZip.loadAsync(file)
+ let remaining=32000000
  async function xml(path){
-  const source=await zip.file(path).async('string')
+  const item=zip.file(path)
+  if(!item||!Number.isSafeInteger(item._data?.uncompressedSize)||(remaining-=item._data.uncompressedSize)<0)throw Error('Classeur incomplet ou trop volumineux.')
+  const source=await item.async('string')
   return new DOMParser().parseFromString(source,'application/xml')
  }
  const strings=zip.file('xl/sharedStrings.xml')?Array.from((await xml('xl/sharedStrings.xml')).querySelectorAll('si'),item=>item.textContent):[]
@@ -54,7 +57,7 @@ async function readWorkbook(file){
  if(players.length!==2)throw Error('Les noms des deux joueurs sont attendus en colonnes C et D.')
 }
 function localScores(){
- return S.catches.map(c=>({pokemon:name(c.sp),gen:BY.get(c.sp)[2],game:c.game||'Autre',method:c.method||'',n:num(c.n),date:c.date||''}))
+ return S.catches.map(toScore)
 }
 function compare(left,right,names){
  const valid=s=>s&&typeof s.pokemon==='string'&&typeof s.game==='string'&&Number.isSafeInteger(s.n)&&s.n>=0
@@ -149,6 +152,7 @@ async function renewRivalSession(force=false){
   }
   const result=await response.json()
   if(generation!==authGeneration)return
+  if(rememberId&&storedRivalSession()?.id!==rememberId){clearRivalMemory();throw Error('Session modifiée sur cet appareil.')}
   session=result.access_token;refreshToken=result.refresh_token||refreshToken
   expiresAt=Date.now()+1000*(Number(result.expires_in)||3600)
   persistRivalSession()
@@ -170,27 +174,30 @@ async function restoreRivalSession(){
  await refresh()
 }
 window.addEventListener('storage',event=>{
- if(event.key!==rivalSessionKey||!rememberId)return
+ if((event.key!==rivalSessionKey&&event.key!==null)||!rememberId)return
  const stored=storedRivalSession()
  if(stored?.id!==rememberId){
   clearRivalMemory()
+  if(dlg.open)dlg.close()
   if(tab==='rivals')home()
  }
 })
 
-async function request(path,data,retry=true){
+async function request(path,data,retry=true,allowed=null){
  const generation=authGeneration
  const checkSession=()=>{if(generation!==authGeneration)throw Error('Compte modifié pendant la requête.')}
  if(path.startsWith('/rest/')&&session)await renewRivalSession()
  checkSession()
 
+ if(data?.op==='share'&&(staleDex||broken||!session))throw Error('Partage suspendu. Vérifie la session et la sauvegarde.')
+ if(allowed&&!allowed())throw Error('Partage suspendu : réglages modifiés.')
  const headers={apikey:key,'Content-Type':'application/json'}
  if(session)headers.Authorization='Bearer '+session
  const response=await fetch(server+path,{method:'POST',headers,body:JSON.stringify(data)})
  const result=await response.json()
  checkSession()
  if(response.status===401&&path.startsWith('/rest/')){
-  if(retry&&refreshToken){await renewRivalSession(true);checkSession();return request(path,data,false)}
+  if(retry&&refreshToken){await renewRivalSession(true);checkSession();return request(path,data,false,allowed)}
   clearRivalSession()
   if(tab==='rivals')home()
  }
@@ -211,7 +218,8 @@ async function refresh(op='list',argument='',scores=[]){
 }
 const inviteKey='monshinydex.invitation'
 const page=new URL(location.href)
-const incoming=page.searchParams.get('invite')
+const invitationHash=new URLSearchParams(page.hash.slice(1))
+const incoming=invitationHash.get('invite')??page.searchParams.get('invite')
 const validLink=value=>/^(?:[a-f0-9]{12}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.test(value)
 let pending=''
 try{
@@ -228,12 +236,13 @@ function remember(value){
 if(incoming!==null){
  remember(validLink(incoming)?incoming:'')
  page.searchParams.delete('invite')
+ if(invitationHash.has('invite')){invitationHash.delete('invite');page.hash=invitationHash.toString()}
  history.replaceState(null,'',page.pathname+page.search+page.hash)
 }
 async function copyInvite(){
  const result=await request('/rest/v1/rpc/dex_rivals',{op:'new_link'})
  const url=new URL('https://aokaza954.github.io/MonShinyDex/')
- url.searchParams.set('invite',result.ticket||profile.code)
+ url.hash=new URLSearchParams({invite:result.ticket||profile.code})
  const message=result.ticket?'Lien à usage unique valable 7 jours. Créer un nouveau lien remplace le précédent.':'Ton ami pourra t’envoyer une demande. Clique sur Actualiser puis Accepter.'
  try{
   await navigator.clipboard.writeText(url.href)
@@ -295,13 +304,45 @@ async function googleLogin(container){
 /* ---- Partage automatique : réglages propres à chaque compte, sur cet appareil ---- */
 const shareStore='monshinydex.v1.rivalshare'
 let shareAll={},shareTimer,sharing=false,shareNote=''
-try{shareAll=JSON.parse(localStorage.getItem(shareStore))||{}}catch{}
-const shareConfig=()=>shareAll[profile.code]||{auto:false,excluded:[]}
-function setShareConfig(value){
- shareAll[profile.code]=value
- try{localStorage.setItem(shareStore,JSON.stringify(shareAll))}catch{alert('Réglage de partage non enregistré : stockage du navigateur indisponible.')}
+function readSharing(){
+ const data=JSON.parse(localStorage.getItem(shareStore)||'{}')
+ if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Préférences de partage illisibles.')
+ return data
 }
-const toScore=c=>({pokemon:name(c.sp),gen:BY.get(c.sp)[2],game:c.game||'Autre',method:c.method||'',n:num(c.n),date:c.date||''})
+try{shareAll=readSharing()}catch{}
+const shareConfig=()=>{
+ const c=shareAll[profile.code]
+ return c&&Array.isArray(c.excluded)&&c.excluded.every(id=>typeof id==='string')&&
+  (c.details===undefined||typeof c.details==='boolean')&&typeof c.auto==='boolean'?c:{auto:false,excluded:[]}
+}
+function setShareConfig(value){
+ try{
+  const fresh=readSharing()
+  fresh[profile.code]=value
+  localStorage.setItem(shareStore,JSON.stringify(fresh))
+  shareAll=fresh
+  return true
+ }catch{
+  clearTimeout(shareTimer);shareRevision++
+  shareAll={};shareNote='Enregistrement impossible. Partage suspendu dans cet onglet.'
+  alert(shareNote+' Vérifie les réglages avant de recharger.')
+  return false
+ }
+}
+window.addEventListener('storage',e=>{
+ if(e.key!==shareStore&&e.key!==null)return
+ clearTimeout(shareTimer);shareRevision++
+ try{shareAll=readSharing()}catch{shareAll={}}
+ checkedConfig=null;shareNote=''
+ if($('#shareSave')||$('#publish'))dlg.close()
+ if(tab==='rivals')home(true)
+})
+function approvedShare(){
+ try{return activeShare()&&JSON.stringify(readSharing()[profile.code])===JSON.stringify(shareConfig())}
+ catch{return false}
+}
+const scoreText=(v,fallback='')=>typeof v==='string'&&v?v:fallback
+const toScore=c=>({pokemon:name(c.sp),gen:BY.get(c.sp)[2],game:scoreText(c.game,'Autre'),method:scoreText(c.method),n:num(c.n),date:scoreText(c.date)})
 const sharedTextFields=['nick','ball','form','sex','nature','ability']
 function shareableDetails(capture){
  const details={}
@@ -375,7 +416,7 @@ async function autoShare(){
   const scores=S.catches.map(projection(config)).filter(Boolean),mark=signature(scores)
   for(const duel of profile.duels.filter(d=>d.accepted)){
    if(signature(duel.mine)===mark)continue
-   const result=await request('/rest/v1/rpc/dex_rivals',{op:'share',argument:duel.id,scores})
+   const result=await request('/rest/v1/rpc/dex_rivals',{op:'share',argument:duel.id,scores},true,()=>current()&&approvedShare())
    if(generation!==authGeneration||profile.code!==account||result.code!==account)return
    verifySharedScores(result,duel.id,scores)
    // Une modification pendant le transfert peut même rétablir les valeurs initiales.
@@ -398,11 +439,17 @@ save=function(countersOnly,changes){
  const score=projection(shareConfig())
  if(changes.some(([a,b])=>JSON.stringify(score(a))!==JSON.stringify(score(b))))scheduleShare()
 }
-window.rivalRestore=previous=>{
- if(!activeShare())return
- const score=projection(shareConfig())
- const mark=rows=>signature(rows.map(score).filter(Boolean))
- if(mark(previous)!==mark(S.catches))scheduleShare()
+window.pauseRestoredShares=next=>{
+ if(JSON.stringify(next)===JSON.stringify(S.catches))return
+ const fresh=readSharing()
+ let paused=false
+ for(const config of Object.values(fresh)){
+  if(config?.auto===true){config.auto=false;paused=true}
+ }
+ if(paused)localStorage.setItem(shareStore,JSON.stringify(fresh))
+ clearTimeout(shareTimer);shareRevision++;shareAll=fresh
+ checkedConfig=null
+ shareNote=paused?'Partage suspendu après restauration. Vérifie les captures à partager.':''
 }
 window.addEventListener('online',()=>{if(activeShare()&&!checkedProfile)scheduleShare()})
 
@@ -425,7 +472,7 @@ function chooseShared(){
   if(config.auto&&!!config.details===next.details&&excluded.size===next.excluded.length&&next.excluded.every(id=>excluded.has(id))){
    dlg.close();home();return
   }
-  setShareConfig(next)
+  if(!setShareConfig(next))return
   shareNote=S.catches.length?'Envoi des captures en cours…':'';dlg.close();home()
  }
  count()
@@ -507,7 +554,8 @@ function mountDuo(){
  }
  $('#shareChoose').onclick=chooseShared
  if($('#shareStop'))$('#shareStop').onclick=()=>{
-  setShareConfig({...shareConfig(),auto:false});clearTimeout(shareTimer);home()
+  if(!setShareConfig({...shareConfig(),auto:false})){home(true);return}
+  clearTimeout(shareTimer);home()
   alert('Partage automatique désactivé. Ce qui a déjà été envoyé reste visible : utilise « Partager à la main » pour le modifier.')
  }
  if($('#duoRival'))$('#duoRival').onchange=e=>{duo.rival=e.target.value;home()}
@@ -624,6 +672,7 @@ function showArchive(){
  update()
 }
 function selectScores(duel){
+ const ownerGeneration=authGeneration
  const captures=[...S.catches]
  const rows=localScores()
  if(players.length===2){
@@ -663,7 +712,7 @@ function selectScores(duel){
  $('#publish').onclick=()=>run(async()=>{const details=$('#shareDetails').checked
   const selected=rows.flatMap((score,i)=>checks[i].checked
    ?[{...score,...(details&&captures[i]?shareableDetails(captures[i]):{})}]:[])
-  const updated=await request('/rest/v1/rpc/dex_rivals',{op:'share',argument:duel.id,scores:selected})
+  const updated=await request('/rest/v1/rpc/dex_rivals',{op:'share',argument:duel.id,scores:selected},true,()=>ownerGeneration===authGeneration)
   verifySharedScores(updated,duel.id,selected)
   profile=updated
   dlg.close()

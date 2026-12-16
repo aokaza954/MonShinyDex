@@ -105,7 +105,7 @@ function presetPicker(page){
 }
 function publicProfile(){
  if(!S.catches.length)return panel('Profil public','Ajoute une capture avant de partager ta collection.')
- panel('Profil public · Lecture seule',`<p>Tout détenteur du lien pourra consulter les espèces et le nombre d’exemplaires, sans compte. Aucune note, date ou information de dresseur n’est incluse.</p>
+ panel('Profil public · Lecture seule',`<p>Ce lien public inclut toutes tes espèces et leurs quantités, même celles exclues de Rivalités. Toute personne ayant le lien peut le transmettre. Aucune note, date ou information de dresseur n’est incluse.</p>
  <p>Le lien contient une copie fixe, non révocable. Génère un nouveau lien après tes prochaines captures.</p>
  <label>Pseudo facultatif<input id="publicNick" maxlength="24"></label>
  <label>Lien à partager<textarea readonly id="publicUrl" rows="3"></textarea></label>

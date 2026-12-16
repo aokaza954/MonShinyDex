@@ -1,4 +1,13 @@
 /* Each participant owns one local hunt per room. Supabase serializes updates and the finish. */
+// N'envoyer que les champs du protocole, y compris pour les fins restaurées.
+function raceState(p){
+ const integer=v=>Number.isSafeInteger(v)&&v>=0?v:0
+ return {version:integer(p.version),phase:integer(p.phase),previous:integer(p.previous),
+  count:integer(p.count),seconds:integer(p.seconds),running:p.running===true,
+  history:(Array.isArray(p.history)?p.history:[]).slice(-20).map(row=>({
+   number:integer(row?.number),n:integer(row?.n),result:row?.result==='Shiny raté'?'Shiny raté':'Shiny hors cible capturé'
+  }))}
+}
 function racePayload(h){
  return {
   version:h.raceVersion||0,phase:h.phases,previous:h.total,count:h.n,seconds:elapsed(h),running:!!h.run,
@@ -6,11 +15,12 @@ function racePayload(h){
  }
 }
 function raceFinish(h,record){
+ if(h.racePaused)record.racePaused=true
  if(h.raceId)record.raceFinish={room:h.raceId,account:h.raceAccount,payload:racePayload(h)}
 }
 
 function initRaceBattle({request,getSession,getProfile}){
- const raceRpc=(operation,argument='',payload={})=>request('/rest/v1/rpc/dex_race',{operation,argument,payload})
+ const raceRpc=(operation,argument='',payload={})=>request('/rest/v1/rpc/dex_race',{operation,argument,payload:['finish','sync'].includes(operation)?raceState(payload):payload})
  let activeRace=null,raceAccount='',raceRooms=[],raceBusy=false,raceTimer,raceError=''
  const ownMember=room=>room.members.find(member=>member.mine)
  const raceHunt=id=>S.hunts.find(h=>h.raceId===id&&h.raceAccount===getProfile().code)
@@ -63,9 +73,9 @@ function initRaceBattle({request,getSession,getProfile}){
   }
  }
  async function raceTick(sendOnly=false){
-  if(!getSession()||!getProfile().code||broken)return
-  const pending=S.journal.filter(j=>j.raceFinish?.account===getProfile().code)
-  const linked=S.hunts.filter(h=>h.raceAccount===getProfile().code&&h.raceId&&!h.raceClosed)
+  if(!getSession()||!getProfile().code||broken||staleDex)return
+  const pending=S.journal.filter(j=>!j.racePaused&&j.raceFinish?.account===getProfile().code)
+  const linked=S.hunts.filter(h=>!h.racePaused&&h.raceAccount===getProfile().code&&h.raceId&&!h.raceClosed)
   if(sendOnly&&!pending.length&&!linked.some(h=>raceStamp(h)!==h.raceStamp))return
   await withRace(async account=>{
    for(const entry of pending){
@@ -196,6 +206,17 @@ function initRaceBattle({request,getSession,getProfile}){
   <label>Code reçu<input name="code" required pattern="[0-9a-fA-F]{32}" maxlength="32" autocomplete="off"></label>
   ${sel('Ton jeu','game',GAMES,'','Choisir')}<button class="pri">Rejoindre</button></form></div>
   <div id="raceContent"></div></details>`
+  const paused=[...S.hunts.filter(h=>h.racePaused&&h.raceAccount===raceAccount),
+   ...S.journal.filter(j=>j.racePaused&&j.raceFinish?.account===raceAccount)]
+  if(paused.length){
+   box.insertAdjacentHTML('afterbegin','<button id="resumeRaces">Reprendre la synchronisation des courses restaurées ('+paused.length+')</button>')
+   $('#resumeRaces').onclick=()=>{
+    if(!confirm('Transmettre les compteurs et les phases de ces courses à tes adversaires ?'))return
+    for(const entry of paused)delete entry.racePaused
+    save()
+    if(!broken&&!staleDex)mountRaceBattle()
+   }
+  }
   const panel=$('#racePanel')
   panel.open=!!activeRace
   panel.ontoggle=()=>{
