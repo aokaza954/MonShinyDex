@@ -287,7 +287,7 @@ async function getVisualData(){
  if(visual.model==='seasonal')return seasonalVisualData(image)
  if(visual.model==='bingo')return bingoVisualData()
  if(visual.model==='team'){
-  let members=goal?goalMembers(goal,owned).map(m=>({capture:m.c,label:m.mask?'?':m.label}))
+  let members=goal?goalMembers(goal,owned).map(m=>({capture:m.c,target:m.mask?null:m.id,label:m.mask?'?':m.label}))
    :Array.from({length:6},(_,i)=>{
     const capture=S.catches.find(c=>c.id===visual.team[i])
     return {capture,label:capture?(capture.nick||name(capture.sp)):'À trouver'}
@@ -296,7 +296,21 @@ async function getVisualData(){
   if(!visual.fields.missing)members=members.filter(m=>m.capture)
   const shown=members.slice(0,12)
   return {ready:true,title:visual.title||(goal?.title||'Dream Team'),detail:ownedCount+' / '+total+' shiny',extra:members.length-shown.length,
-   members:await Promise.all(shown.map(async m=>({...m,image:await image(m.capture)})))}
+   members:await Promise.all(shown.map(async m=>{
+    if(m.capture||!m.target)return {...m,image:await image(m.capture)}
+    const source=await loadVisualSprite(sprite(m.target)).catch(()=>null)
+    if(!source)return {...m,image:null}
+    const shadow=document.createElement('canvas')
+    shadow.width=source.naturalWidth||source.width
+    shadow.height=source.naturalHeight||source.height
+    const ctx=shadow.getContext('2d')
+    ctx.drawImage(source,0,0)
+    ctx.globalCompositeOperation='source-in'
+    ctx.fillStyle=visualInk(visual.transparent?'#121e2a':visual.background,visual.accent).foreground
+    ctx.globalAlpha=.5
+    ctx.fillRect(0,0,shadow.width,shadow.height)
+    return {...m,image:shadow}
+   }))}
  }
  if(!capture)return {ready:false,title:visual.title||visualModels[visual.model]}
  const recap=visual.model==='recap'?huntRecapData(capture):null
