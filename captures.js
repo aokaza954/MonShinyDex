@@ -108,8 +108,9 @@ function evolutionPanel(c){
  $('#evolutionBack').onclick=()=>tab==='vit'?openCapture(c.id):openSpecies(source)
  dlg.querySelectorAll('[data-target]').forEach(button=>button.onclick=()=>{
   const target=Number(button.dataset.target)
+  const before={...c}
   evolveCapture(c,target)
-  save()
+  save(false,[[before,c]])
   render()
   tab==='vit'?openCapture(c.id):openSpecies(target)
  })
