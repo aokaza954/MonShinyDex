@@ -109,11 +109,13 @@ function persistRivalSession(){
 }
 function clearRivalSession(){
  authGeneration++
+ checkedProfile=checkedConfig=null;shareNote='';clearTimeout(shareTimer)
  session='';refreshToken='';expiresAt=0;rememberId='';profile={}
  try{localStorage.removeItem(rivalSessionKey)}catch{}
 }
 function acceptRivalSession(result,remember){
  authGeneration++
+ checkedProfile=checkedConfig=null;shareNote='';clearTimeout(shareTimer)
  session=result.access_token
  refreshToken=result.refresh_token||''
  expiresAt=Date.now()+1000*(Number(result.expires_in)||3600)
@@ -156,6 +158,7 @@ async function renewRivalSession(force=false){
 }
 function clearRivalMemory(){
  authGeneration++
+ checkedProfile=checkedConfig=null;shareNote='';clearTimeout(shareTimer)
  session='';refreshToken='';expiresAt=0;rememberId='';profile={}
 }
 async function restoreRivalSession(){
@@ -176,14 +179,18 @@ window.addEventListener('storage',event=>{
 })
 
 async function request(path,data,retry=true){
+ const generation=authGeneration
+ const checkSession=()=>{if(generation!==authGeneration)throw Error('Compte modifié pendant la requête.')}
  if(path.startsWith('/rest/')&&session)await renewRivalSession()
+ checkSession()
 
  const headers={apikey:key,'Content-Type':'application/json'}
  if(session)headers.Authorization='Bearer '+session
  const response=await fetch(server+path,{method:'POST',headers,body:JSON.stringify(data)})
  const result=await response.json()
+ checkSession()
  if(response.status===401&&path.startsWith('/rest/')){
-  if(retry&&refreshToken){await renewRivalSession(true);return request(path,data,false)}
+  if(retry&&refreshToken){await renewRivalSession(true);checkSession();return request(path,data,false)}
   clearRivalSession()
   if(tab==='rivals')home()
  }
@@ -332,33 +339,72 @@ function shareReceipt(scores){
  const count=scores.filter(s=>Object.keys(shareableDetails(s)).length).length
  return count?count+' capture(s) envoyée(s) avec leurs détails.':scores.length+' score(s) envoyé(s), sans détail supplémentaire.'
 }
+// Les sauvegardes sans modification de capture ne passent pas par ce filtre.
+function projection(config){
+ const excluded=new Set(config.excluded)
+ return c=>!c||excluded.has(c.id)?null:{...toScore(c),...(config.details?shareableDetails(c):{})}
+}
+function activeShare(){
+ return session&&profile.code&&!broken&&!staleDex&&shareConfig().auto
+}
+let checkedProfile,checkedConfig,checkedGeneration,shareRevision=0
+function needsShareCheck(){
+ const config=shareConfig()
+ if(checkedGeneration!==authGeneration||!checkedProfile||checkedProfile.code!==profile.code||config!==checkedConfig)return true
+ if(checkedProfile===profile)return false
+ // Le Dex adverse et les noms peuvent changer sans modifier nos envois.
+ const mine=p=>p.duels.filter(d=>d.accepted).map(d=>[d.id,d.mine])
+ return JSON.stringify(mine(checkedProfile))!==JSON.stringify(mine(profile))
+}
 function scheduleShare(){
+ shareRevision++
  clearTimeout(shareTimer)
- if(session&&profile.code&&shareConfig().auto)shareTimer=setTimeout(autoShare,1500)
+ if(!activeShare())return
+ const generation=authGeneration
+ shareTimer=setTimeout(()=>{if(generation===authGeneration)autoShare()},1500)
 }
 async function autoShare(){
  /* Un appareil sans capture ne doit pas effacer le partage existant */
- if(!session||!profile.code||!shareConfig().auto||broken||!S.catches.length)return
+ if(!activeShare()||!S.catches.length)return
  if(sharing||busy)return scheduleShare()
  sharing=true
- const excluded=new Set(shareConfig().excluded)
- const scores=S.catches.filter(c=>!excluded.has(c.id)).map(c=>({...toScore(c),...(shareConfig().details?shareableDetails(c):{})})),mark=signature(scores)
+ const generation=authGeneration,revision=shareRevision,config=shareConfig(),account=profile.code
+ const current=()=>generation===authGeneration&&profile.code===account&&config===shareConfig()&&revision===shareRevision&&activeShare()
  let changed=false
  try{
+  const scores=S.catches.map(projection(config)).filter(Boolean),mark=signature(scores)
   for(const duel of profile.duels.filter(d=>d.accepted)){
    if(signature(duel.mine)===mark)continue
-   profile=await request('/rest/v1/rpc/dex_rivals',{op:'share',argument:duel.id,scores})
-   verifySharedScores(profile,duel.id,scores)
+   const result=await request('/rest/v1/rpc/dex_rivals',{op:'share',argument:duel.id,scores})
+   if(generation!==authGeneration||profile.code!==account||result.code!==account)return
+   verifySharedScores(result,duel.id,scores)
+   // Une modification pendant le transfert peut même rétablir les valeurs initiales.
+   const target=profile.duels.find(d=>d.id===duel.id)
+   if(target)target.mine=scores
+   if(!current())return
    changed=true
   }
   const receipt=shareReceipt(scores)
   if(shareNote!==receipt){shareNote=receipt;changed=true}
- }catch(error){shareNote='Partage non envoyé : '+error.message;changed=true}
+ }catch(error){if(!current())return;checkedProfile=null;shareNote='Partage non envoyé : '+error.message;changed=true}
  finally{sharing=false}
- if(changed&&tab==='rivals')home()
+ if(changed&&tab==='rivals')home(true)
 }
 const baseSave=save
-save=function(countersOnly){baseSave(countersOnly);scheduleShare();scheduleRace()}
+save=function(countersOnly,changes){
+ baseSave(countersOnly)
+ scheduleRace()
+ if(!changes?.length||!activeShare())return
+ const score=projection(shareConfig())
+ if(changes.some(([a,b])=>JSON.stringify(score(a))!==JSON.stringify(score(b))))scheduleShare()
+}
+window.rivalRestore=previous=>{
+ if(!activeShare())return
+ const score=projection(shareConfig())
+ const mark=rows=>signature(rows.map(score).filter(Boolean))
+ if(mark(previous)!==mark(S.catches))scheduleShare()
+}
+window.addEventListener('online',()=>{if(activeShare()&&!checkedProfile)scheduleShare()})
 
 function chooseShared(){
  const config=shareConfig(),excluded=new Set(config.excluded)
@@ -375,7 +421,11 @@ function chooseShared(){
  for(const [id,value] of [['shareYes',true],['shareNo',false]])$('#'+id).onclick=()=>{checks.filter(c=>!c.parentElement.hidden).forEach(c=>{c.checked=value});count()}
  $('#shareList').onchange=count
  $('#shareSave').onclick=()=>{
-  setShareConfig({auto:true,details:$('#shareDetails').checked,excluded:checks.filter(c=>!c.checked).map(c=>c.value)})
+  const next={auto:true,details:$('#shareDetails').checked,excluded:checks.filter(c=>!c.checked).map(c=>c.value)}
+  if(config.auto&&!!config.details===next.details&&excluded.size===next.excluded.length&&next.excluded.every(id=>excluded.has(id))){
+   dlg.close();home();return
+  }
+  setShareConfig(next)
   shareNote=S.catches.length?'Envoi des captures en cours…':'';dlg.close();home()
  }
  count()
@@ -473,7 +523,7 @@ function duelCard(duel){
  return `<article class="rival-card" data-duel="${esc(duel.id)}"><h3>${esc(duel.name)}</h3><p class="mut">${status}</p>
  <div class="row">${actions}${duel.accepted?'':remove}</div>${duel.accepted?`<details><summary>Gérer la rivalité</summary>${remove}</details>`:''}</article>`
 }
-function home(){
+function home(skipShare=false){
  let body='<p class="mut">Invitations en attente de configuration Supabase.</p>'
  if(server&&key){
   if(!session)body='<label class="inline-check"><input type="checkbox" id="rememberRivals">Rester connecté sur cet appareil</label><div id="googleLogin"></div><form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button> <button type="button" id="resend">Renvoyer le mail de confirmation</button></form>'
@@ -494,7 +544,13 @@ function home(){
  $('#rivals').innerHTML=body
  if($('#duo'))mountDuo()
  mountRaceBattle()
- scheduleShare()
+ if(skipShare!==true&&activeShare()){
+  const check=needsShareCheck()
+  checkedGeneration=authGeneration
+  checkedProfile=profile
+  checkedConfig=shareConfig()
+  if(check)scheduleShare()
+ }
 
  inviteUI()
  if($('#book'))$('#book').onchange=e=>run(async()=>{await readWorkbook(e.target.files[0]);showArchive()})
