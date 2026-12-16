@@ -55,7 +55,7 @@ function phase(h){
   h.phases++
   h.total+=h.n
   h.n=0
-  save();dlg.close();render()
+  save(false,captureId&&sp?[[null,S.catches.at(-1)]]:[]);dlg.close();render()
  }
 }
 function forms(){
@@ -216,7 +216,9 @@ function restore(raw){
   throw Error('Impossible d’écrire dans le stockage du navigateur.')
  }
  previousClicks.clear()
+ const oldCaptures=S.catches
  S=next;broken=false;party='';active=null;dlg.close();render()
+ window.rivalRestore?.(oldCaptures)
  return true
 }
 function backup(){
