@@ -16,7 +16,7 @@ function updateBackupReminder(){
  reminder.hidden=!(tab==='dex'&&hasData&&due&&!broken)
 }
 function exportDex(){
- if(broken)return alert('Les données locales sont illisibles. Utilise une sauvegarde précédente.')
+ if(broken&&!writeFailed)return alert('Les données locales sont illisibles. Utilise une sauvegarde précédente.')
  download(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}),
   'monshinydex-'+new Date().toLocaleDateString('sv')+'.json')
  setBackupDate('last')
