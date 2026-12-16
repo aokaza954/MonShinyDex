@@ -57,7 +57,7 @@ function undoHuntClick(h){
  if(!h||!canUndoClick(h))return
  h.n=previousClicks.get(h.id).before
  previousClicks.delete(h.id)
- save();render()
+ save(true);refreshCounter(h)
 }
 function renderMobileHunt(main,h){
  main.innerHTML=`<div class="focus-hunt-wrap">

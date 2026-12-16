@@ -83,13 +83,66 @@ function syncVisualTheme(root){
   button.setAttribute('aria-pressed',String(button.dataset.visualTheme===visual.theme))
  }
 }
+function teamSlot(i){
+ const c=S.catches.find(c=>c.id===visual.team[i])
+ return c?`${img(c.sp,c.form)}<span>${esc(c.nick||name(c.sp))}</span>`:`+ Place ${i+1}`
+}
+function bindTeamPicker(root,preview){
+ const slots=root.querySelector('.visual-slots')
+ if(!slots)return
+ const dialog=root.querySelector('.team-picker')
+ const search=dialog.querySelector('input'),list=dialog.querySelector('.team-results')
+ const more=dialog.querySelector('[data-more]')
+ let slot,results,shown
+ function append(){
+  const fragment=results.slice(shown,shown+50).map(({c,index})=>
+   `<button type="button" data-choice="${esc(c.id)}">${img(c.sp,c.form)}<span>${esc([c.nick,name(c.sp),c.form,c.game,c.date].filter(Boolean).join(' · '))} · n° ${index+1}</span></button>`
+  ).join('')
+  list.insertAdjacentHTML('beforeend',fragment)
+  shown+=50
+  more.hidden=shown>=results.length
+ }
+ const normalize=t=>t.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
+ function filter(){
+  const q=normalize(search.value.trim())
+  results=S.catches.map((c,index)=>({c,index})).filter(({c})=>
+   !q||normalize([name(c.sp),c.nick,c.game,c.form,c.sp].join(' ')).includes(q))
+  shown=0
+  list.textContent=results.length?'':'Aucun exemplaire trouvé.'
+  list.scrollTop=0
+  append()
+ }
+ slots.onclick=e=>{
+  slot=e.target.closest('[data-slot]')
+  if(!slot)return
+  search.value=''
+  filter()
+  dialog.showModal()
+  search.focus()
+ }
+ search.oninput=filter
+ more.onclick=append
+ dialog.onclose=()=>{list.replaceChildren();results=[]}
+ dialog.onclick=e=>{
+  const button=e.target.closest('button')
+  if(!button||button===more)return
+  if(button.hasAttribute('data-choice')){
+   const i=Number(slot.dataset.slot)
+   visual.team[i]=button.dataset.choice
+   slot.innerHTML=teamSlot(i)
+   saveVisualDraft()
+   preview()
+  }
+  dialog.close()
+ }
+}
 function visualSettings(root){
  const models=Object.entries(visualModels)
  if(annualYears().length)models.push(['annual',new Date().getMonth()===11?'Mon année shiny · Décembre':'Mon année shiny · Archives'])
  else if(visual.model==='annual')visual.model='capture'
  const team=visual.model==='team',annual=visual.model==='annual',seasonal=visual.model==='seasonal',bingo=visual.model==='bingo'
  const period=annual||seasonal
- const choices=S.catches.filter(c=>visual.model!=='recap'||c.huntSummary)
+ const choices=team?[]:S.catches.filter(c=>visual.model!=='recap'||c.huntSummary)
  const names=choices.map(c=>[c.id,c.nick?c.nick+' · '+name(c.sp):name(c.sp)])
  const check=(key,label)=>`<label class="row"><input type="checkbox" name="${key}" ${visual.fields[key]?'checked':''}>${label}</label>`
  root.innerHTML=`
@@ -98,7 +151,11 @@ function visualSettings(root){
  <label>Modèle<select name="model">${opts(models,visual.model)}</select></label>
  ${!annual&&new Date().getMonth()===11?'<button type="button" class="pri" id="yearInReview">Créer mon bilan de l’année</button>':''}
  ${annual?annualSource():seasonal?seasonalSource():bingo?bingoSource():team?`<label>Source<select name="goal">${opts(S.albums.map((a,i)=>[String(i),a.title]),visual.goal,'Équipe personnalisée')}</select></label>
- ${visual.goal===''?`<div class="visual-slots">${Array.from({length:6},(_,i)=>`<label>Place ${i+1}<select name="slot${i}">${opts(names,visual.team[i]||'','À trouver')}</select></label>`).join('')}</div>`:''}`
+ ${visual.goal===''?`<div class="visual-slots">${Array.from({length:6},(_,i)=>`<button type="button" data-slot="${i}">${teamSlot(i)}</button>`).join('')}</div>
+ <dialog class="team-picker" aria-label="Choisir un exemplaire">
+ <label>Rechercher un Pokémon<input type="search" placeholder="Espèce, surnom, jeu ou numéro"></label>
+ <div class="row"><button type="button" data-choice="">Vider la place</button><button type="button">Fermer</button></div>
+ <div class="team-results"></div><button type="button" data-more>Afficher la suite</button></dialog>`:''}`
  :`<label>Exemplaire<select name="capture">${opts(names,visual.capture,'Choisir une capture')}</select></label>
  ${!choices.length?'<p class="mut">Aucune capture disponible pour ce modèle.</p>':''}`}
  </div><div class="visual-controls visual-custom">
@@ -121,13 +178,14 @@ function visualSettings(root){
 function renderVisual(root){
  visualSettings(root)
  syncVisualTheme(root)
+ bindTeamPicker(root,preview)
  const annualLink=root.querySelector('#yearInReview')
  if(annualLink)annualLink.onclick=()=>{
   visual.model='annual';visual.year=String(new Date().getFullYear());saveVisualDraft();renderVisual(root)
  }
  const canvas=root.querySelector('canvas'),status=root.querySelector('#visualStatus'),button=root.querySelector('#visualDownload')
  const psdButton=root.querySelector('#visualPsd')
- let currentData=null
+ let exporting=false,currentData=null
  const shareButton=root.querySelector('#visualShare'),shareNote=root.querySelector('#visualShareNote')
  const supportsShare=typeof navigator.share==='function'&&typeof navigator.canShare==='function'
  const noShare='Le partage de fichiers est indisponible sur ce navigateur. Tu peux télécharger le PNG.'
@@ -171,7 +229,7 @@ function renderVisual(root){
    drawVisualCard(canvas,data)
    status.textContent=data.ready?'':data.message||(data.annual?'Aucune capture datée pour cette période.':'Choisis une capture pour créer ton visuel.')
    button.disabled=!data.ready
-   psdButton.disabled=!data.ready
+   psdButton.disabled=exporting||!data.ready
    if(data.ready){currentData=data;prepareShare(rev)}
   }catch(error){
    if(rev===token&&root.isConnected)status.textContent=error.message+' Vérifie ta connexion puis réessaie.'
@@ -184,10 +242,19 @@ function renderVisual(root){
   root.querySelector('[name=background]').value=theme.background
   syncVisualTheme(root);saveVisualDraft();preview()
  }
- psdButton.onclick=()=>{
-  if(!currentData)return
-  try{download(exportVisualPsd(canvas,currentData),filename().replace(/\.png$/,'.psd'))}
-  catch{status.textContent='Impossible de créer le fichier PSD.'}
+ psdButton.onclick=async()=>{
+  if(!currentData||exporting)return
+  const file=filename().replace(/\.png$/,'.psd')
+  exporting=true
+  psdButton.disabled=true
+  psdButton.textContent='Encodage PSD…'
+  try{download(await exportVisualPsd(canvas,currentData),file)}
+  catch{alert('Impossible de créer le fichier PSD. Réessaie après actualisation.')}
+  finally{
+   exporting=false
+   psdButton.disabled=!currentData
+   psdButton.textContent='Exporter en PSD'
+  }
  }
  root.oninput=e=>{
   const field=e.target,key=field.name
@@ -196,8 +263,7 @@ function renderVisual(root){
   if(key==='accent'||key==='background'){
    visual[key]=value;visual.theme='custom'
    syncVisualTheme(root)
-  }else if(key.startsWith('slot'))visual.team[Number(key.slice(4))]=value
-  else if(Object.hasOwn(visual.fields,key))visual.fields[key]=value
+  }else if(Object.hasOwn(visual.fields,key))visual.fields[key]=value
   else visual[key]=value
   saveVisualDraft()
   if(key==='model'||key==='goal'||key==='year'||key==='seasonKind'||key==='seasonPeriod'||key==='bingoGoal'||key==='bingoSize')renderVisual(root)

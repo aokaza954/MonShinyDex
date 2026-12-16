@@ -438,3 +438,10 @@ body.hunt-focus{padding:0}
 .visual-themes button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}
 .visual-themes button span{width:13px;height:13px;border:2px solid;border-radius:50%}
 #visualPsd:disabled{opacity:.5;cursor:default}
+
+.visual-slots button,.team-results button{display:flex;align-items:center;gap:6px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.visual-slots img,.team-results img{width:48px;height:48px;image-rendering:pixelated}
+.team-picker{width:min(94vw,520px)}
+.team-results{max-height:46dvh;overflow:auto;margin:10px 0}
+.team-results button{width:100%;text-align:left;margin-bottom:4px}
+.import-progress{position:fixed;inset:auto 10% 12%;padding:14px;text-align:center;background:var(--card);border:1px solid var(--accent);border-radius:12px;z-index:100}

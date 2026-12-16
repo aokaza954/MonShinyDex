@@ -210,11 +210,12 @@ function restore(raw){
  const previous=broken?localStorage.getItem(KEY):JSON.stringify(snapshot())
  try{
   if(previous)localStorage.setItem(KEY+'.previous',previous)
-  localStorage.setItem(KEY,JSON.stringify(next))
+  storeSnapshot(next)
  }catch(error){
   if(error.name==='QuotaExceededError')throw Error('Espace de stockage du navigateur insuffisant. Les données actuelles ont été conservées.')
   throw Error('Impossible d’écrire dans le stockage du navigateur.')
  }
+ previousClicks.clear()
  S=next;broken=false;party='';active=null;dlg.close();render()
  return true
 }

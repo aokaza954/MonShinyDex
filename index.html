@@ -23,7 +23,7 @@ main{padding:16px;max-width:1200px;margin:auto}
 .plus{width:100%;font-size:26px;padding:14px;margin-top:8px}
 dialog{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:14px;width:min(560px,94vw)}dialog::backdrop{background:#000a}
 form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px}
-.full{grid-column:1/-1}.pick{border-bottom:1px solid var(--line);padding:8px 0}.pick .head{flex-direction:row;align-items:center;gap:10px;color:var(--txt)}.pick .f{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.pick img{width:64px;height:64px;image-rendering:pixelated}table{width:100%;border-collapse:collapse;margin-top:12px}td{padding:6px;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
+.full{grid-column:1/-1}.pick{content-visibility:auto;contain-intrinsic-size:auto 140px;border-bottom:1px solid var(--line);padding:8px 0}.pick .head{flex-direction:row;align-items:center;gap:10px;color:var(--txt)}.pick .f{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.pick img{width:64px;height:64px;image-rendering:pixelated}table{width:100%;border-collapse:collapse;margin-top:12px}td{padding:6px;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
 
 .gen-filter{position:relative}
 .gen-filter summary{box-sizing:border-box;cursor:pointer;min-height:42px;padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
@@ -73,11 +73,61 @@ function clean(d){
 }
 function extras(d){return Object.fromEntries(['albums','journal'].map(k=>[k,Array.isArray(d[k])?d[k]:[]]))}
 let S={...empty(),...extras({})},broken=false;
-try{const raw=localStorage.getItem(KEY);if(raw)S=clean(JSON.parse(raw))}catch(e){broken=true}
-function save(){
-  if(broken)return;
-  const out={...S,hunts:S.hunts.map(h=>({...h,time:elapsed(h),run:0}))};
-  try{localStorage.setItem(KEY,JSON.stringify(out));scheduleSync()}catch(e){broken=true;alert('Sauvegarde impossible dans ce navigateur. Exporte tes données.')}
+const counterKey=KEY+'.counters'
+let counterRevision='',staleDex=false
+function readCounters(){
+  const patch=JSON.parse(localStorage.getItem(counterKey)||'null')
+  if(!patch||patch.revision!==counterRevision||!Array.isArray(patch.rows))return
+  const rows=new Map(patch.rows.map(row=>[row.id,row]))
+  for(const h of S.hunts){
+    const row=rows.get(h.id)
+    if(!row||!Number.isSafeInteger(row.n)||row.n<0)continue
+    h.n=row.n
+    if(!h.run)h.time=num(row.time)
+  }
+}
+try{
+  const raw=localStorage.getItem(KEY)
+  if(raw){
+    const stored=JSON.parse(raw)
+    S=clean(stored)
+    counterRevision=stored.counterRevision||''
+    readCounters()
+  }
+}catch{broken=true}
+addEventListener('storage',event=>{
+  if(event.storageArea!==localStorage)return
+  if(event.key===KEY||event.key===null){
+    staleDex=true
+    $('#update').hidden=false
+  }else if(!staleDex&&event.key===counterKey&&event.newValue){
+    readCounters()
+    previousClicks.clear()
+    for(const h of S.hunts)refreshCounter(h)
+  }
+})
+function storeSnapshot(data){
+  // La nouvelle révision invalide les anciens compteurs dès l’écriture réussie.
+  const revision=uid()
+  localStorage.setItem(KEY,JSON.stringify({...data,counterRevision:revision}))
+  staleDex=false
+  counterRevision=revision
+  localStorage.removeItem(counterKey)
+}
+function save(countersOnly=false){
+  if(broken)return
+  if(staleDex){
+    alert('Le Dex a changé dans un autre onglet. Recharge la page avant de continuer.')
+    return
+  }
+  try{
+    if(countersOnly===true){
+      const rows=S.hunts.map(h=>({id:h.id,n:h.n,time:elapsed(h)}))
+      try{localStorage.setItem(counterKey,JSON.stringify({revision:counterRevision,rows}))}
+      catch{storeSnapshot(snapshot())}
+    }else storeSnapshot(snapshot())
+    scheduleSync()
+  }catch{broken=true;alert('Sauvegarde impossible dans ce navigateur. Exporte tes données.')}
 }
 let tab='dex',F={q:'',gen:[],type:'',st:'',game:'',sort:'date'},active=null;
 const sprite=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${id}.png`;
@@ -333,11 +383,13 @@ function huntForm(id,current){
 }
 const hunt=id=>S.hunts.find(h=>h.id==id);
 function bump(h,d){
-  const button=document.activeElement
-  const action=button?.dataset.v===h.id?button.dataset.a:''
+  if(staleDex){save(true);return}
   const before=h.n
-  h.n=Math.max(0,h.n+d*h.step);rememberHuntClick(h,before);active=h.id;save();render()
-  if(action)document.querySelector(`[data-h="${CSS.escape(h.id)}"] [data-a="${action}"]`)?.focus({preventScroll:true})
+  h.n=Math.max(0,h.n+d*h.step)
+  rememberHuntClick(h,before)
+  active=h.id
+  save(true)
+  refreshCounter(h)
 }
 document.addEventListener('click',e=>{
   const card=e.target.closest('[data-h]'),b=e.target.closest('[data-a]');
@@ -394,137 +446,28 @@ document.addEventListener('keydown',e=>{
   if(direction){e.preventDefault();bump(h,direction)}
 });
 /* ---- Lecture des sauvegardes (rien n'est envoyé, tout reste dans le navigateur) ---- */
-const HOENN=[252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,290,291,292,276,277,285,286,327,278,279,283,284,320,321,300,301,352,343,344,299,324,302,339,340,370,341,342,349,350,318,319,328,329,330,296,297,309,310,322,323,363,364,365,331,332,361,362,337,338,298,325,326,311,312,303,307,308,333,334,360,355,356,315,287,288,289,316,317,357,293,294,295,366,367,368,359,353,354,336,335,369,304,305,306,351,313,314,345,346,347,348,280,281,282,371,372,373,374,375,376,377,378,379,382,383,384,380,381,385,386,358];
-const POS=['0123','0132','0213','0312','0231','0321','1023','1032','2013','3012','2031','3021','1203','1302','2103','3102','2301','3201','1230','1320','2130','3120','2310','3210'];
-const G3ORD=['GAEM','GAME','GEAM','GEMA','GMAE','GMEA','AGEM','AGME','AEGM','AEMG','AMGE','AMEG','EGAM','EGMA','EAGM','EAMG','EMGA','EMAG','MGAE','MGEA','MAGE','MAEG','MEGA','MEAG'];
-const VER={15:19,1:2,2:2,3:2,4:3,5:3,7:5,8:5,10:4,11:4,12:4,20:7,21:6,22:7,23:6,24:8,25:8,26:9,27:9,30:10,31:10,32:11,33:11,35:0,36:0,37:0,38:0,39:1,40:1,41:1};
-/* Index dans GAMES : 1 S, 2 R, 3 E → Rubis/Saphir/Émeraude, etc. */
-const BALLID={1:'Master Ball',2:'Hyper Ball',3:'Super Ball',4:'Poké Ball',5:'Safari Ball',6:'Filet Ball',7:'Scuba Ball',8:'Faiblo Ball',9:'Bis Ball',10:'Chrono Ball',11:'Luxe Ball',12:'Honor Ball',13:'Sombre Ball',14:'Soin Ball',15:'Rapide Ball'};
-const ball=i=>i?BALLID[i]||'Autre':'';
-const gameOf=v=>v in VER?GAMES[VER[v]]:'Autre';
-/* Noms allemands et anglais, pour reconnaître un nom d'espèce par défaut (gén. 2 et 3) */
-const ALT=[["Bisasam","Bulbasaur"],["Bisaknosp","Ivysaur"],["Bisaflor","Venusaur"],["Glumanda","Charmander"],["Glutexo","Charmeleon"],["Glurak","Charizard"],["Schiggy","Squirtle"],["Schillok","Wartortle"],["Turtok","Blastoise"],["Raupy","Caterpie"],["Safcon","Metapod"],["Smettbo","Butterfree"],["Hornliu","Weedle"],["Kokuna","Kakuna"],["Bibor","Beedrill"],["Taubsi","Pidgey"],["Tauboga","Pidgeotto"],["Tauboss","Pidgeot"],["Rattfratz","Rattata"],["Rattikarl","Raticate"],["Habitak","Spearow"],["Ibitak","Fearow"],["Rettan","Ekans"],["Arbok","Arbok"],["Pikachu","Pikachu"],["Raichu","Raichu"],["Sandan","Sandshrew"],["Sandamer","Sandslash"],["Nidoran♀","Nidoran♀"],["Nidorina","Nidorina"],["Nidoqueen","Nidoqueen"],["Nidoran♂","Nidoran♂"],["Nidorino","Nidorino"],["Nidoking","Nidoking"],["Piepi","Clefairy"],["Pixi","Clefable"],["Vulpix","Vulpix"],["Vulnona","Ninetales"],["Pummeluff","Jigglypuff"],["Knuddeluff","Wigglytuff"],["Zubat","Zubat"],["Golbat","Golbat"],["Myrapla","Oddish"],["Duflor","Gloom"],["Giflor","Vileplume"],["Paras","Paras"],["Parasek","Parasect"],["Bluzuk","Venonat"],["Omot","Venomoth"],["Digda","Diglett"],["Digdri","Dugtrio"],["Mauzi","Meowth"],["Snobilikat","Persian"],["Enton","Psyduck"],["Entoron","Golduck"],["Menki","Mankey"],["Rasaff","Primeape"],["Fukano","Growlithe"],["Arkani","Arcanine"],["Quapsel","Poliwag"],["Quaputzi","Poliwhirl"],["Quappo","Poliwrath"],["Abra","Abra"],["Kadabra","Kadabra"],["Simsala","Alakazam"],["Machollo","Machop"],["Maschock","Machoke"],["Machomei","Machamp"],["Knofensa","Bellsprout"],["Ultrigaria","Weepinbell"],["Sarzenia","Victreebel"],["Tentacha","Tentacool"],["Tentoxa","Tentacruel"],["Kleinstein","Geodude"],["Georok","Graveler"],["Geowaz","Golem"],["Ponita","Ponyta"],["Gallopa","Rapidash"],["Flegmon","Slowpoke"],["Lahmus","Slowbro"],["Magnetilo","Magnemite"],["Magneton","Magneton"],["Porenta","Farfetch’d"],["Dodu","Doduo"],["Dodri","Dodrio"],["Jurob","Seel"],["Jugong","Dewgong"],["Sleima","Grimer"],["Sleimok","Muk"],["Muschas","Shellder"],["Austos","Cloyster"],["Nebulak","Gastly"],["Alpollo","Haunter"],["Gengar","Gengar"],["Onix","Onix"],["Traumato","Drowzee"],["Hypno","Hypno"],["Krabby","Krabby"],["Kingler","Kingler"],["Voltobal","Voltorb"],["Lektrobal","Electrode"],["Owei","Exeggcute"],["Kokowei","Exeggutor"],["Tragosso","Cubone"],["Knogga","Marowak"],["Kicklee","Hitmonlee"],["Nockchan","Hitmonchan"],["Schlurp","Lickitung"],["Smogon","Koffing"],["Smogmog","Weezing"],["Rihorn","Rhyhorn"],["Rizeros","Rhydon"],["Chaneira","Chansey"],["Tangela","Tangela"],["Kangama","Kangaskhan"],["Seeper","Horsea"],["Seemon","Seadra"],["Goldini","Goldeen"],["Golking","Seaking"],["Sterndu","Staryu"],["Starmie","Starmie"],["Pantimos","Mr. Mime"],["Sichlor","Scyther"],["Rossana","Jynx"],["Elektek","Electabuzz"],["Magmar","Magmar"],["Pinsir","Pinsir"],["Tauros","Tauros"],["Karpador","Magikarp"],["Garados","Gyarados"],["Lapras","Lapras"],["Ditto","Ditto"],["Evoli","Eevee"],["Aquana","Vaporeon"],["Blitza","Jolteon"],["Flamara","Flareon"],["Porygon","Porygon"],["Amonitas","Omanyte"],["Amoroso","Omastar"],["Kabuto","Kabuto"],["Kabutops","Kabutops"],["Aerodactyl","Aerodactyl"],["Relaxo","Snorlax"],["Arktos","Articuno"],["Zapdos","Zapdos"],["Lavados","Moltres"],["Dratini","Dratini"],["Dragonir","Dragonair"],["Dragoran","Dragonite"],["Mewtu","Mewtwo"],["Mew","Mew"],["Endivie","Chikorita"],["Lorblatt","Bayleef"],["Meganie","Meganium"],["Feurigel","Cyndaquil"],["Igelavar","Quilava"],["Tornupto","Typhlosion"],["Karnimani","Totodile"],["Tyracroc","Croconaw"],["Impergator","Feraligatr"],["Wiesor","Sentret"],["Wiesenior","Furret"],["Hoothoot","Hoothoot"],["Noctuh","Noctowl"],["Ledyba","Ledyba"],["Ledian","Ledian"],["Webarak","Spinarak"],["Ariados","Ariados"],["Iksbat","Crobat"],["Lampi","Chinchou"],["Lanturn","Lanturn"],["Pichu","Pichu"],["Pii","Cleffa"],["Fluffeluff","Igglybuff"],["Togepi","Togepi"],["Togetic","Togetic"],["Natu","Natu"],["Xatu","Xatu"],["Voltilamm","Mareep"],["Waaty","Flaaffy"],["Ampharos","Ampharos"],["Blubella","Bellossom"],["Marill","Marill"],["Azumarill","Azumarill"],["Mogelbaum","Sudowoodo"],["Quaxo","Politoed"],["Hoppspross","Hoppip"],["Hubelupf","Skiploom"],["Papungha","Jumpluff"],["Griffel","Aipom"],["Sonnkern","Sunkern"],["Sonnflora","Sunflora"],["Yanma","Yanma"],["Felino","Wooper"],["Morlord","Quagsire"],["Psiana","Espeon"],["Nachtara","Umbreon"],["Kramurx","Murkrow"],["Laschoking","Slowking"],["Traunfugil","Misdreavus"],["Icognito","Unown"],["Woingenau","Wobbuffet"],["Girafarig","Girafarig"],["Tannza","Pineco"],["Forstellka","Forretress"],["Dummisel","Dunsparce"],["Skorgla","Gligar"],["Stahlos","Steelix"],["Snubbull","Snubbull"],["Granbull","Granbull"],["Baldorfish","Qwilfish"],["Scherox","Scizor"],["Pottrott","Shuckle"],["Skaraborn","Heracross"],["Sniebel","Sneasel"],["Teddiursa","Teddiursa"],["Ursaring","Ursaring"],["Schneckmag","Slugma"],["Magcargo","Magcargo"],["Quiekel","Swinub"],["Keifel","Piloswine"],["Corasonn","Corsola"],["Remoraid","Remoraid"],["Octillery","Octillery"],["Botogel","Delibird"],["Mantax","Mantine"],["Panzaeron","Skarmory"],["Hunduster","Houndour"],["Hundemon","Houndoom"],["Seedraking","Kingdra"],["Phanpy","Phanpy"],["Donphan","Donphan"],["Porygon2","Porygon2"],["Damhirplex","Stantler"],["Farbeagle","Smeargle"],["Rabauz","Tyrogue"],["Kapoera","Hitmontop"],["Kussilla","Smoochum"],["Elekid","Elekid"],["Magby","Magby"],["Miltank","Miltank"],["Heiteira","Blissey"],["Raikou","Raikou"],["Entei","Entei"],["Suicune","Suicune"],["Larvitar","Larvitar"],["Pupitar","Pupitar"],["Despotar","Tyranitar"],["Lugia","Lugia"],["Ho-Oh","Ho-Oh"],["Celebi","Celebi"],["Geckarbor","Treecko"],["Reptain","Grovyle"],["Gewaldro","Sceptile"],["Flemmli","Torchic"],["Jungglut","Combusken"],["Lohgock","Blaziken"],["Hydropi","Mudkip"],["Moorabbel","Marshtomp"],["Sumpex","Swampert"],["Fiffyen","Poochyena"],["Magnayen","Mightyena"],["Zigzachs","Zigzagoon"],["Geradaks","Linoone"],["Waumpel","Wurmple"],["Schaloko","Silcoon"],["Papinella","Beautifly"],["Panekon","Cascoon"],["Pudox","Dustox"],["Loturzel","Lotad"],["Lombrero","Lombre"],["Kappalores","Ludicolo"],["Samurzel","Seedot"],["Blanas","Nuzleaf"],["Tengulist","Shiftry"],["Schwalbini","Taillow"],["Schwalboss","Swellow"],["Wingull","Wingull"],["Pelipper","Pelipper"],["Trasla","Ralts"],["Kirlia","Kirlia"],["Guardevoir","Gardevoir"],["Gehweiher","Surskit"],["Maskeregen","Masquerain"],["Knilz","Shroomish"],["Kapilz","Breloom"],["Bummelz","Slakoth"],["Muntier","Vigoroth"],["Letarking","Slaking"],["Nincada","Nincada"],["Ninjask","Ninjask"],["Ninjatom","Shedinja"],["Flurmel","Whismur"],["Krakeelo","Loudred"],["Krawumms","Exploud"],["Makuhita","Makuhita"],["Hariyama","Hariyama"],["Azurill","Azurill"],["Nasgnet","Nosepass"],["Eneco","Skitty"],["Enekoro","Delcatty"],["Zobiris","Sableye"],["Flunkifer","Mawile"],["Stollunior","Aron"],["Stollrak","Lairon"],["Stolloss","Aggron"],["Meditie","Meditite"],["Meditalis","Medicham"],["Frizelbliz","Electrike"],["Voltenso","Manectric"],["Plusle","Plusle"],["Minun","Minun"],["Volbeat","Volbeat"],["Illumise","Illumise"],["Roselia","Roselia"],["Schluppuck","Gulpin"],["Schlukwech","Swalot"],["Kanivanha","Carvanha"],["Tohaido","Sharpedo"],["Wailmer","Wailmer"],["Wailord","Wailord"],["Camaub","Numel"],["Camerupt","Camerupt"],["Qurtel","Torkoal"],["Spoink","Spoink"],["Groink","Grumpig"],["Pandir","Spinda"],["Knacklion","Trapinch"],["Vibrava","Vibrava"],["Libelldra","Flygon"],["Tuska","Cacnea"],["Noktuska","Cacturne"],["Wablu","Swablu"],["Altaria","Altaria"],["Sengo","Zangoose"],["Vipitis","Seviper"],["Lunastein","Lunatone"],["Sonnfel","Solrock"],["Schmerbe","Barboach"],["Welsar","Whiscash"],["Krebscorps","Corphish"],["Krebutack","Crawdaunt"],["Puppance","Baltoy"],["Lepumentas","Claydol"],["Liliep","Lileep"],["Wielie","Cradily"],["Anorith","Anorith"],["Armaldo","Armaldo"],["Barschwa","Feebas"],["Milotic","Milotic"],["Formeo","Castform"],["Kecleon","Kecleon"],["Shuppet","Shuppet"],["Banette","Banette"],["Zwirrlicht","Duskull"],["Zwirrklop","Dusclops"],["Tropius","Tropius"],["Palimpalim","Chimecho"],["Absol","Absol"],["Isso","Wynaut"],["Schneppke","Snorunt"],["Firnontor","Glalie"],["Seemops","Spheal"],["Seejong","Sealeo"],["Walraisa","Walrein"],["Perlu","Clamperl"],["Aalabyss","Huntail"],["Saganabyss","Gorebyss"],["Relicanth","Relicanth"],["Liebiskus","Luvdisc"],["Kindwurm","Bagon"],["Draschel","Shelgon"],["Brutalanda","Salamence"],["Tanhel","Beldum"],["Metang","Metang"],["Metagross","Metagross"],["Regirock","Regirock"],["Regice","Regice"],["Registeel","Registeel"],["Latias","Latias"],["Latios","Latios"],["Kyogre","Kyogre"],["Groudon","Groudon"],["Rayquaza","Rayquaza"],["Jirachi","Jirachi"],["Deoxys","Deoxys"]];
-const span=(map,from,chars)=>[...chars].forEach((c,i)=>map[from+i]=c);
-const AZ='ABCDEFGHIJKLMNOPQRSTUVWXYZ',az=AZ.toLowerCase(),D='0123456789';
-const C2={0x7F:' ',0xE0:"'",0xE3:'-',0xE6:'?',0xE7:'!',0xE8:'.',0xEF:'♂',0xF3:'/',0xF4:',',0xF5:'♀'},C3={0:' ',0xAB:'!',0xAC:'?',0xAD:'.',0xAE:'-',0xB4:"'",0xB5:'♂',0xB6:'♀',0xB8:',',0xBA:'/'},C4={0x1AB:'!',0x1AC:'?',0x1AD:',',0x1AE:'.',0x1B1:'/',0x1B3:"'",0x1BB:'♂',0x1BC:'♀',0x1BD:'+',0x1BE:'-',0x1DE:' ',0x19F:'Œ',0x1A0:'œ'};
-span(C2,0x80,AZ);span(C2,0xA0,az);span(C2,0xF6,D);
-span(C3,1,'ÀÁÂÇÈÉÊË');span(C3,0x16,'à');span(C3,0x19,'çèéêë');span(C3,0x20,'îï');span(C3,0x24,'ô');span(C3,0xA1,D);span(C3,0xBB,AZ);span(C3,0xD5,az);
-span(C4,0x121,D+AZ+az);for(let i=0;i<64;i++)C4[0x15F+i]=String.fromCharCode(0xC0+i);
-function decode(map,codes,end){let s='';for(const c of codes){if(c===end)break;s+=map[c]??'?'}return /^\?*$/.test(s)?'':s.trim()}
-const plain=s=>s.normalize('NFD').replace(/[^a-z0-9]/gi,'').toUpperCase();
-const custom=(nick,sp)=>nick&&![name(sp),...(ALT[sp-1]||[])].some(n=>plain(n)==plain(nick))?nick:'';
-const u16=(b,o)=>b[o]|b[o+1]<<8;
-const u32=(b,o)=>(u16(b,o)|u16(b,o+2)<<16)>>>0;
-const sum16=(b,from,to)=>{let s=0;for(let i=from;i<to;i+=2)s+=u16(b,i);return s&0xFFFF};
-const metDate=(b,o)=>{const[y,m,d]=[b[o],b[o+1],b[o+2]];return y<100&&m>=1&&m<=12&&d>=1&&d<=31?`${2000+y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`:''};
-const utf16=(b,o,n)=>{let s='';for(let i=0;i<n;i++){const c=u16(b,o+i*2);if(!c||c==0xFFFF)break;s+=String.fromCharCode(c)}return s};
-
-function lcrng(data,seed){
-  for(let i=0;i<data.length;i+=2){
-    seed=(Math.imul(seed,0x41C64E6D)+0x6073)>>>0;
-    data[i]^=seed>>>16&0xFF;data[i+1]^=seed>>>24;
-  }
-}
-
-/* Générations 4 à 7 : on cherche partout les fiches dont la somme de contrôle est juste */
-function scanPk(buf,size){
-  const block=(size-8)/4,old=size==136,out=[];
-  const work=new Uint8Array(size-8),rec=new Uint8Array(size);
-  for(let o=0;o+size<=buf.length;o+=4){
-    if(u16(buf,o+4)!=0&&!old)continue;
-    const chk=u16(buf,o+6),pid=u32(buf,o);
-    if(!chk&&!pid)continue;
-    work.set(buf.subarray(o+8,o+size));
-    lcrng(work,old?chk:pid);
-    if(sum16(work,0,work.length)!=chk)continue;
-    const order=POS[((pid>>>13)&31)%24];
-    rec.set(buf.subarray(o,o+8));
-    for(let i=0;i<4;i++){const k=+order[i];rec.set(work.subarray(k*block,(k+1)*block),8+i*block)}
-    const sp=u16(rec,8),ver=rec[old?0x5F:0xDF],tid=u16(rec,12),sid=u16(rec,14);
-    if(!BY.has(sp)||sp>(old?649:807)||!(ver in VER))continue;
-    if(u32(rec,old?0x38:0x74)>>>30&1)continue;
-    const flags=rec[old?0x40:0x1D],gen45=old&&ver!=20&&ver!=21&&ver!=22&&ver!=23;
-    const named=u32(rec,old?0x38:0x74)>>>31&&!gen45;
-    const pv=old?pid:u32(rec,0x18);
-    const hatched=!!metDate(rec,old?0x78:0xD1);
-    const gen5Origin=ver>=20&&ver<=23;
-    const natureIndex=old?(gen5Origin?rec[0x41]:pid%25):rec[0x1C];
-    out.push({sp,method:hatched?'Œufs':'',shiny:(tid^sid^(pv&0xFFFF)^(pv>>>16))<(old?8:16),
-      pid:String(pv),sig:`${pv}:${tid}:${sid}`,game:gameOf(ver),ivs:readIVs(u32(rec,old?0x38:0x74)),
-      nature:natures[natureIndex]||'',
-      distinctions:readDistinctions(rec,old?flagsPK4:flagsPK7),
-      leafCrown:old&&(rec[0x41]&0x3f)===0x3f,
-      ability:abilityNames[rec[old?0x15:0x14]]||'',sex:flags&4?'':flags&2?'F':'M',
-      ball:ball(old?([7,8,10,11,12].includes(ver)?Math.max(rec[0x83],rec[0x86]):rec[0x83]):rec[0xDC]),
-      nick:named?utf16(rec,old?0x48:0x40,old?11:13):gen45&&u32(rec,0x38)>>>31?decode(C4,Array.from({length:11},(_,i)=>u16(rec,0x48+i*2)),0xFFFF):'',
-      date:metDate(rec,old?0x7B:0xD4)});
-  }
-  return out;
-}
-
-/* Génération 3 */
-function gen3(buf){
-  if(buf.length<0xE000)return[];
-  const slot=base=>{
-    const sec={};let index=-1;
-    for(let i=0;i<14;i++){
-      const o=base+i*0x1000;
-      if(o+0x1000>buf.length||u32(buf,o+0xFF8)!=0x08012025)continue;
-      sec[u16(buf,o+0xFF4)]=buf.subarray(o,o+0xF80);index=u32(buf,o+0xFFC);
+function workerTask(url,data,transfer){
+  return new Promise((resolve,reject)=>{
+    const worker=new Worker(url)
+    const timeout=setTimeout(()=>finish(null,'Délai de traitement dépassé.'),60000)
+    function finish(result,error){
+      clearTimeout(timeout)
+      worker.terminate()
+      if(error)reject(new Error(error))
+      else resolve(result)
     }
-    return{sec,index,n:Object.keys(sec).length};
-  };
-  const slots=[slot(0),slot(0xE000)].filter(s=>s.n==14).sort((a,b)=>b.index-a.index);
-  if(!slots.length)return[];
-  const sec=slots[0].sec,pc=new Uint8Array(9*0xF80),out=[];
-  for(let i=5;i<14;i++)pc.set(sec[i],(i-5)*0xF80);
-  const read=(b,o)=>{
-    if(o+80>b.length)return;
-    const pid=u32(b,o),ot=u32(b,o+4);
-    if(!pid&&!ot)return;
-    const d=b.slice(o+32,o+80),key=(pid^ot)>>>0;
-    for(let i=0;i<48;i++)d[i]^=key>>>(8*(i%4))&0xFF;
-    if(sum16(d,0,48)!=u16(b,o+28))return;
-    const ord=G3ORD[pid%24],g=ord.indexOf('G')*12,m=ord.indexOf('M')*12;
-    const id=u16(d,g),sp=id<=251?id:HOENN[id-277],origin=u16(d,m+2),ver=origin>>>7&15;
-    if(!id||!BY.has(sp)||u32(d,m+4)>>>30&1)return;
-    const tid=ot&0xFFFF,sid=ot>>>16;
-    out.push({sp,shiny:(tid^sid^(pid&0xFFFF)^(pid>>>16))<8,pid:String(pid),sig:`${pid}:${tid}:${sid}`,
-      game:ver>=1&&ver<=5?gameOf(ver):'Autre',ivs:readIVs(u32(d,m+4)),distinctions:readG3Ribbons(u32(d,m+8)),nature:natures[pid%25],sex:'',ball:ball(origin>>>11&15),nick:b[o+18]==1?'':custom(decode(C3,b.subarray(o+8,o+18),0xFF),sp),date:'',method:ver&&!(origin&127)?'Œufs':''});
-  };
-  for(let o=4;o<4+420*80;o+=80)read(pc,o);
-  for(let o=0;o<=sec[1].length-80;o+=4)read(sec[1],o);
-  return out;
-}
-
-/* Génération 2 (versions occidentales) */
-function gen2(buf){
-  if(buf.length<0x8000||buf.length>0x8100)return[];
-  const out=[],lists=[[20,32],[6,48]];
-  for(const[cap,size]of lists)for(let o=0;o+cap+2+cap*size<=0x8000;o++){
-    const n=buf[o];
-    if(n<1||n>cap||buf[o+n+1]!=0xFF)continue;
-    const base=o+cap+2;let ok=true;
-    for(let i=0;i<n&&ok;i++){
-      const listed=buf[o+1+i],p=base+i*size,sp=buf[p],lvl=buf[p+0x1F];
-      ok=sp>=1&&sp<=251&&(listed==sp||listed==0xFD)&&lvl>=1&&lvl<=100;
+    worker.onmessage=e=>finish(e.data.result,e.data.error)
+    worker.onerror=e=>{
+      e.preventDefault()
+      finish(null,'Impossible de charger le traitement. Vérifie la mise à jour du site.')
     }
-    if(!ok)continue;
-    for(let i=0;i<n;i++){
-      if(buf[o+1+i]==0xFD)continue;
-      const p=base+i*size,sp=buf[p],a=buf[p+0x15],b=buf[p+0x16],atk=a>>4,tid=buf[p+6]<<8|buf[p+7];
-      out.push({sp,shiny:(a&15)==10&&b==0xAA&&[2,3,6,7,10,11,14,15].includes(atk),
-        dvs:[((atk&1)<<3)|((a&1)<<2)|((b>>4&1)<<1)|(b&1),atk,a&15,b>>4,b&15],sig:`g2:${tid}:${a}:${b}:${sp}`,game:GAMES[1],sex:'',ball:'',nick:custom(decode(C2,buf.subarray(base+cap*size+cap*11+i*11,base+cap*size+cap*11+i*11+11),0x50),sp),date:'',method:''});
-    }
-  }
-  return out;
+    worker.onmessageerror=()=>finish(null,'Résultat illisible.')
+    try{worker.postMessage(data,transfer)}
+    catch(error){finish(null,error.message)}
+  })
 }
-
-function readSave(buf){
-  let all=gen2(buf);
-  if(!all.length)all=gen3(buf);
-  if(!all.length)all=scanPk(buf,136).concat(scanPk(buf,232));
-  return[...new Map(all.map(p=>[p.sig,p])).values()];
+function decodeSave(bytes,gen){
+  return workerTask('./save-worker.js',{bytes,gen,species:BY,games:GAMES},[bytes.buffer])
 }
 
 function proposeShinies(all){
@@ -544,16 +487,8 @@ function proposeShinies(all){
       complete:'Déjà dans le Dex · fiche de '+who,
       ambiguous:'Correspondance incertaine · coche uniquement pour ajouter un nouvel exemplaire'
     }
-    const value=key=>capture?.[key]||p[key]||''
-    const ivs=ivStats.map((_,j)=>capture?.ivs?.[j]??p.ivs?.[j]??null)
-    const pid=capturePID(capture||{})||capturePID(p)
-    return `<div class="pick"><label class="head"><input type="checkbox" name="p" value="${i}" ${kind==='new'?'checked':''}>${img(p.sp)}<span><b>${esc(name(p.sp))}</b><br><strong>${esc(messages[kind])}</strong><br>${captureTraits(p)}</span></label>${decorationBadges(p)}
-    <details ${kind==='update'?'open':''}><summary>Voir ou modifier les valeurs</summary>
-    <fieldset class="import-fields" ${kind==='new'?'':'disabled'}><div class="f">
-    ${field('Surnom','nick'+i,value('nick'))}${sel('Nature','nature'+i,natures,value('nature'),'—')}
-    ${field('Date de capture','date'+i,value('date'),'date')}${sel('Méthode','method'+i,METHODS,value('method'),'—')}
-    ${field('Rencontres','n'+i,capture?.n||'','number')}${pidField(pid,i)}${ivFields(ivs,'_'+i)}
-    </div></fieldset></details></div>`
+    return `<div class="pick"><label class="head"><input type="checkbox" name="p" value="${i}" ${kind==='new'?'checked':''}>${img(p.sp)}<span><b style="display:block">${esc(name(p.sp))}</b>${esc(messages[kind])}<br>${captureTraits(p)}</span></label>${decorationBadges(p)}
+    <details><summary>Voir ou modifier les valeurs</summary></details></div>`
   }).join('')
   dlg.innerHTML=`<form><h2>${shiny.length} shiny détecté(s)</h2>
   <p>${counts.new} nouveau(x) · ${counts.update} à compléter · ${counts.complete} déjà dans le Dex${counts.ambiguous?' · '+counts.ambiguous+' à vérifier':''}</p>
@@ -562,12 +497,38 @@ function proposeShinies(all){
   ${shiny.length?`<label>Méthode pour les lignes sans méthode<select id="allm">${methodOptions('','—')}</select></label>`:''}
   ${rows}<p class="row">${shiny.length?'<button class="pri">Enregistrer la sélection</button>':''}<button type="button" data-a="close">Fermer</button></p></form>`
   const form=dlg.querySelector('form'),bulk=form.querySelector('#allm')
-  const methods=new Set([...form.querySelectorAll('select[name^=method]')].filter(s=>!s.value))
-  if(bulk)bulk.onchange=()=>methods.forEach(s=>s.value=bulk.value)
-  methods.forEach(s=>s.addEventListener('change',()=>methods.delete(s)))
-  form.onchange=e=>{
-    if(e.target.name==='p')e.target.closest('.pick').querySelector('fieldset').disabled=!e.target.checked
+  const methods=new Set()
+  function defaults(i){
+    const p=shiny[i],capture=matches[i].capture
+    const value=key=>capture?.[key]||p[key]||''
+    return {nick:value('nick'),nature:value('nature'),date:value('date'),method:value('method'),
+      n:num(capture?.n),pid:capturePID(capture||{})||capturePID(p),
+      ivs:ivStats.map((_,j)=>capture?.ivs?.[j]??p.ivs?.[j]??null)}
   }
+  form.addEventListener('toggle',event=>{
+    const details=event.target
+    if(!details.open||details.querySelector('fieldset'))return
+    const check=details.closest('.pick').querySelector('[name=p]')
+    const i=check.value,d=defaults(i)
+    details.insertAdjacentHTML('beforeend',`<fieldset class="import-fields" ${check.checked?'':'disabled'}><div class="f">
+      ${field('Surnom','nick'+i,d.nick)}${sel('Nature','nature'+i,natures,d.nature,'—')}
+      ${field('Date de capture','date'+i,d.date,'date')}${sel('Méthode','method'+i,METHODS,d.method||bulk.value,'—')}
+      ${field('Rencontres','n'+i,d.n||'','number')}${pidField(d.pid,i)}${ivFields(d.ivs,'_'+i)}
+    </div></fieldset>`)
+    if(!d.method)methods.add(details.querySelector('[name=method'+i+']'))
+  },true)
+  if(bulk)bulk.onchange=()=>methods.forEach(s=>s.value=bulk.value)
+  form.onchange=e=>{
+    methods.delete(e.target)
+    if(e.target.name==='p'){
+      const fields=e.target.closest('.pick').querySelector('fieldset')
+      if(fields)fields.disabled=!e.target.checked
+    }
+  }
+  form.addEventListener('invalid',e=>{
+    const details=e.target.closest('details')
+    if(details)details.open=true
+  },true)
   form.oninput=e=>{if(e.target.name.startsWith('pid'))validatePID(e.target)}
   form.onsubmit=e=>{
     e.preventDefault()
@@ -576,10 +537,13 @@ function proposeShinies(all){
     for(const i of selected){
       const {shiny:_,...p}=shiny[Number(i)]
       const existing=matches[i].capture
-      const edit=Object.fromEntries(['nick','nature','date','method'].map(key=>[key,data.get(key+i)]))
-      edit.n=num(data.get('n'+i))
-      edit.pid=normalizePID(data.get('pid'+i))
-      edit.ivs=readIVFields(data,'_'+i)
+      const edit=defaults(i)
+      if(data.has('nick'+i)){
+        for(const key of ['nick','nature','date','method'])edit[key]=data.get(key+i)
+        edit.n=num(data.get('n'+i))
+        edit.pid=normalizePID(data.get('pid'+i))
+        edit.ivs=readIVFields(data,'_'+i)
+      }else if(!edit.method)edit.method=bulk.value
       if(existing){
         if(isEvolution(existing.sp,p.sp))evolveCapture(existing,p.sp)
         for(const key of ['sig','ability','ball','sex','dvs']){
@@ -597,25 +561,38 @@ function proposeShinies(all){
   dlg.open||dlg.showModal()
 }
 
+let importing=false
 async function importFile(file){
+  if(!file||importing)return
+  importing=true
+  const status=document.createElement('div')
+  status.className='import-progress'
+  status.setAttribute('role','status')
+  status.textContent='Lecture de la sauvegarde…'
+  ;(dlg.open?dlg:document.body).append(status)
+  try{await readImport(file)}
+  catch(error){alert(error.message||'Impossible de lire la sauvegarde.')}
+  finally{status.remove();importing=false}
+}
+async function readImport(file){
   if(!file)return;
   if(file.size>8e6)return alert('Fichier trop gros.');
   const buf=new Uint8Array(await file.arrayBuffer());
-  if(/\.json$/i.test(file.name)||buf[0]==123){
+  const individual=/\.pk([89])$/i.exec(file.name);
+  if(/\.json$/i.test(file.name)||(!individual&&buf[0]===123&&!/\.sav$/i.test(file.name))){
     let data;
     try{data=JSON.parse(new TextDecoder().decode(buf));}
     catch(e){return alert('Fichier JSON invalide.');}
     try{return restore(data);}
     catch(e){return alert(e.message==='format'?'Format de sauvegarde invalide.':e.message);}
   }
-  const individual=/\.pk([89])$/i.exec(file.name);
-  const all=individual?readSwitchPokemon(buf,Number(individual[1])):readSave(buf);
+  const all=await decodeSave(buf,individual?Number(individual[1]):0)
   if(!all.length)return alert('Aucun Pokémon lu. Formats pris en charge : parties des générations 2 à 7 et fiches individuelles .pk8 ou .pk9.');
   proposeShinies(all);
 }
 
 setInterval(()=>tickHuntClocks(),1000);
-addEventListener('pagehide',save);
+addEventListener('pagehide',()=>{if(!staleDex&&S.hunts.some(h=>h.run))save(true)});
 </script><script src="./captures.js?v=vitrine-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js?v=mobile-ux-1"></script><script src="./hunt-widget.js?v=mobile-ux-1"></script><script src="./hunt-recap.js?v=visuel-1"></script><script src="./capture-sheet.js?v=visuel-1"></script><script src="./visual-psd.js?v=saisons-1"></script><script src="./annual-visual.js?v=favori-1"></script><script src="./bingo-visual.js?v=bingo-1"></script><script src="./visual-studio.js?v=bingo-1"></script><script src="./mobile-hunt.js"></script><script src="./dex.js?v=bingo-1"></script><script src="./vitrine.js?v=vitrine-1"></script><script src="./race-battle.js"></script><script src="./rivals.js?v=mobile-ux-1"></script><script src="./mobile.js"></script><script>
 if('serviceWorker' in navigator){
   const check=()=>navigator.serviceWorker.ready.then(r=>r.active?.postMessage('check')).catch(()=>{})

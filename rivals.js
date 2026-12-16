@@ -358,7 +358,7 @@ async function autoShare(){
  if(changed&&tab==='rivals')home()
 }
 const baseSave=save
-save=function(){baseSave();scheduleShare();scheduleRace()}
+save=function(countersOnly){baseSave(countersOnly);scheduleShare();scheduleRace()}
 
 function chooseShared(){
  const config=shareConfig(),excluded=new Set(config.excluded)

@@ -10,9 +10,29 @@ function huntCard(h,compact=false,focus=false){
  <div class="hunt-actions"><button class="pri hunt-increment" ${attrs('inc')}>+${h.step}</button><button ${attrs('dec')}>−${h.step}</button>
  ${focus?`<button class="hunt-undo" ${attrs('undoHunt')} ${canUndoClick(h)?'':'disabled'}>Annuler le dernier clic</button>`:''}
  <button ${attrs('found')}>Capturé !</button><button ${attrs('phase')}>Phase</button></div>
- <dl class="hunt-metrics"><div><dt>Taux de base</dt><dd>1/${h.odds}</dd></div><div><dt>Chance sur la phase</dt><dd>${h.n?luck(h.n,h.odds):'0 %'}</dd></div><div><dt>Cumul</dt><dd>${encounterCount(h.total+h.n)}</dd></div></dl>
+ <dl class="hunt-metrics"><div><dt>Taux de base</dt><dd>1/${h.odds}</dd></div><div><dt>Chance sur la phase</dt><dd data-chance>${h.n?luck(h.n,h.odds):'0 %'}</dd></div><div><dt>Cumul</dt><dd data-total>${encounterCount(h.total+h.n)}</dd></div></dl>
  <div class="row hunt-tools"><button ${attrs('timer')}>${h.run?'Pause':'Chrono'}</button><span data-hunt-clock="${esc(h.id)}">${dur(elapsed(h))}</span></div>
  </article>`
+}
+function refreshCounter(h){
+ function update(doc){
+  const card=doc.querySelector(`[data-h="${CSS.escape(h.id)}"]`)
+  if(!card)return
+  card.querySelector('.hunt-counter strong').textContent=encounterCount(h.n)
+  card.querySelector('[data-chance]').textContent=h.n?luck(h.n,h.odds):'0 %'
+  card.querySelector('[data-total]').textContent=encounterCount(h.total+h.n)
+  const undo=card.querySelector('.hunt-undo')
+  if(undo)undo.disabled=!canUndoClick(h)
+ }
+ for(const card of document.querySelectorAll('.hunt-widget')){
+  card.classList.toggle('hunt-selected',card.dataset.h===active)
+ }
+ update(document)
+ const popup=huntWindows.get(h.id)
+ try{
+  if(popup&&!popup.closed)update(popup.document)
+  else huntWindows.delete(h.id)
+ }catch{huntWindows.delete(h.id)}
 }
 function runHuntAction(action,h){
  if(!h)return
