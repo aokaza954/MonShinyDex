@@ -36,6 +36,16 @@ form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));ga
 <header><h1><em>✦</em> Mon<span>Shiny</span>Dex</h1><button id="more" aria-controls="nav" aria-expanded="false">☰ Menu</button><nav id="nav"></nav><button id="installApp">Installer MonShinyDex</button></header>
 <section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle shasse</button></div></div><div id="prog"></div>
 <div id="backupReminder" class="row" hidden><span>Garde une copie du Dex hors du navigateur.</span><div class="row"><button data-a="export">Exporter le JSON</button><button data-a="backupLater">Plus tard</button></div></div></section><main id="main"></main>
+<footer style="text-align:center;padding:12px 0 94px"><button id="reviewNotes" aria-haspopup="dialog">✦ Patchnotes</button></footer>
+<dialog id="patchnotes" aria-labelledby="notesTitle">
+ <form method="dialog">
+  <div class="row" style="justify-content:space-between"><h2 id="notesTitle"><span aria-hidden="true" style="color:var(--gold)">✦</span> Patchnotes</h2><button aria-label="Fermer" autofocus>✕</button></div>
+  <small class="mut">Les 5 dernières nouveautés · Heure de Paris</small>
+  <ol style="list-style:none;padding:0"></ol>
+  <button class="pri" style="width:100%">J’ai compris</button>
+ </form>
+</dialog>
+
 <nav id="mobileNav" aria-label="Navigation principale">
 <button data-a="tab" data-v="dex">Pokédex</button><button data-a="tab" data-v="vit">Vitrine</button>
 <button data-a="tab" data-v="hunt">Shasses</button><button id="mobileMore" aria-controls="nav" aria-expanded="false">Plus</button>
@@ -486,7 +496,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id=='q'){F.q=e.target.value;grid()}});
 document.addEventListener('keydown',e=>{
-  if(tab!=='hunt'||dlg.open)return
+  if(tab!=='hunt'||dlg.open||$('#patchnotes').open)return
   const h=hunt(active)||S.hunts[0]
   const direction=huntKeyDirection(e,h)
   if(direction){e.preventDefault();bump(h,direction)}
@@ -643,6 +653,43 @@ async function readImport(file){
 setInterval(()=>tickHuntClocks(),1000);
 addEventListener('pagehide',()=>{if(!staleDex&&S.hunts.some(h=>h.run))save(true)});
 </script><script src="./captures.js?v=vitrine-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js?v=mobile-ux-1"></script><script src="./hunt-widget.js?v=mobile-ux-1"></script><script src="./hunt-recap.js?v=visuel-1"></script><script src="./capture-sheet.js?v=visuel-1"></script><script src="./visual-psd.js?v=saisons-1"></script><script src="./annual-visual.js?v=favori-1"></script><script src="./bingo-visual.js?v=bingo-1"></script><script src="./visual-studio.js?v=bingo-1"></script><script src="./mobile-hunt.js"></script><script src="./dex.js?v=bingo-1"></script><script src="./vitrine.js?v=vitrine-1"></script><script src="./race-battle.js"></script><script src="./rivals.js?v=mobile-ux-1"></script><script src="./mobile.js"></script><script>
+;(()=>{
+ // À chaque publication, ajouter en tête les changements datés (UTC).
+ // Le dernier horodatage identifie la version, même en mode hors ligne.
+ const notes=[
+  ['2026-12-16T13:30:40Z','Shasses','Chaque clic est enregistré immédiatement. Les compteurs inchangés prennent moins de place.'],
+  ['2026-12-16T13:30:40Z','Sauvegarde','Si le navigateur manque de place, tu peux exporter tes derniers changements en JSON avant de fermer.'],
+  ['2026-12-16T13:24:37Z','Rivalités','Un clic sur ton compteur ne relance plus le partage de ton Dex.'],
+  ['2026-12-16T13:24:37Z','Changement de compte','Une réponse tardive de ton ancien compte ne remplace plus le partage du compte actif.'],
+  ['2026-12-16T13:13:32Z','Mises à jour','MonShinyDex réutilise les fichiers déjà à jour pour limiter les téléchargements.']
+ ]
+ const box=$('#patchnotes'),key=KEY+'.patchnotes',release=notes[0][0]
+ const date=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})
+ box.style.width='min(510px,94vw)'
+ box.querySelector('ol').innerHTML=notes.slice(0,5).map(([at,title,body])=>
+  `<li style="padding:11px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><strong style="color:var(--cyan)">${esc(title)}</strong><small class="mut"><time datetime="${at}">${date.format(new Date(at))}</time></small></div>${esc(body)}</li>`
+ ).join('')
+ function show(manual=false){
+  if(document.hidden||box.open||dlg.open)return
+  try{
+   if(!manual){
+    if((localStorage.getItem(key)||'')>=release)return
+    localStorage.setItem(key,release)
+   }
+  }catch{if(!manual)return}
+  box.showModal()
+  box.scrollTop=0
+ }
+ $('#reviewNotes').onclick=()=>show(true)
+ function check(){
+  if(document.hidden)return
+  if(dlg.open){dlg.addEventListener('close',check,{once:true});return}
+  if(navigator.locks)navigator.locks.request(key,()=>show()).catch(()=>show())
+  else show()
+ }
+ addEventListener('pageshow',check)
+ document.addEventListener('visibilitychange',check)
+})()
 if('serviceWorker' in navigator){
   const check=()=>navigator.serviceWorker.ready.then(r=>r.active?.postMessage('check')).catch(()=>{})
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update')document.querySelector('#update').hidden=false})
