@@ -98,7 +98,7 @@ function syncVisualTheme(root){
 }
 function teamSlot(i){
  const c=S.catches.find(c=>c.id===visual.team[i])
- return c?`${img(c.sp,c.form)}<span>${esc(c.nick||name(c.sp))}</span>`:`+ Place ${i+1}`
+ return c?`${img(c.sp,c.form,c.sex)}<span>${esc(c.nick||name(c.sp))}</span>`:`+ Place ${i+1}`
 }
 function bindTeamPicker(root,preview){
  const slots=root.querySelector('.visual-slots')
@@ -109,7 +109,7 @@ function bindTeamPicker(root,preview){
  let slot,results,shown
  function append(){
   const fragment=results.slice(shown,shown+50).map(({c,index})=>
-   `<button type="button" data-choice="${esc(c.id)}">${img(c.sp,c.form)}<span>${esc([c.nick,name(c.sp),c.form,c.game,c.date].filter(Boolean).join(' · '))} · n° ${index+1}</span></button>`
+   `<button type="button" data-choice="${esc(c.id)}">${img(c.sp,c.form,c.sex)}<span>${esc([c.nick,name(c.sp),c.form,c.game,c.date].filter(Boolean).join(' · '))} · n° ${index+1}</span></button>`
   ).join('')
   list.insertAdjacentHTML('beforeend',fragment)
   shown+=50
@@ -297,7 +297,7 @@ async function getVisualData(){
  const owned=got()
  const capture=S.catches.find(c=>c.id===visual.capture&&(visual.model!=='recap'||c.huntSummary))
  const goal=visual.goal===''?null:S.albums[Number(visual.goal)]
- const image=c=>c&&!hidden(c.sp,owned)?loadVisualSprite(sprite(formSprite(c.sp,c.form))):null
+ const image=c=>c&&!hidden(c.sp,owned)?loadVisualSprite(sprite(formSprite(c.sp,c.form,c.sex))):null
  if(visual.model==='annual')return annualVisualData(image)
  if(visual.model==='seasonal')return seasonalVisualData(image)
  if(visual.model==='bingo')return bingoVisualData()

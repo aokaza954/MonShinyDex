@@ -31,7 +31,7 @@ async function bingoVisualData(){
  const loaded=await Promise.all(picked.map(async m=>{
   const game=m.c?.game||goal.game||''
   const [image,sigil]=await Promise.all([
-   m.c||!m.mask?loadVisualSprite(sprite(m.id)).catch(()=>null):null,
+   m.c||!m.mask?loadVisualSprite(sprite(formSprite(m.id,m.c?.form,m.c?.sex))).catch(()=>null):null,
    visual.fields.game?loadGameSigil(game):null
   ])
   return {m,image,game,sigil}

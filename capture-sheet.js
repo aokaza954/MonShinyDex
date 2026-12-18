@@ -47,7 +47,7 @@ function captureCard(c,index,canEvolve,{readOnly=false}={}){
  const details=capturePairs(rows)+stats+decorationBadges(c)+notes
  return `<article class="capture-sheet">
  <div class="capture-title"><h3>${esc(title)} <small>· Exemplaire ${index+1}</small></h3>${source?`<span class="capture-source">${source}</span>`:''}</div>
- <div class="capture-overview"><div class="capture-portrait">${img(c.sp,c.form)}${captureBall(c.ball)}</div>${overview}</div>
+ <div class="capture-overview"><div class="capture-portrait">${img(c.sp,c.form,c.sex)}${captureBall(c.ball)}</div>${overview}</div>
  ${details?`<details class="capture-details"><summary>Détails de la capture</summary><div>${details}</div></details>`:''}
  ${huntSummaryDetails(c.huntSummary)}
  ${readOnly?'':`<div class="row capture-actions">${huntRecapButton(c)}${visualButton('capture',c.id)}<button data-a="edit" data-v="${esc(c.id)}">Modifier</button>

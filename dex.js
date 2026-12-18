@@ -4,21 +4,13 @@ const regions={Alola:'19 20 26 27 28 37 38 50 51 52 53 74 75 76 88 89 103 105',G
 function regional(sp){
  return Object.keys(regions).filter(r=>regions[r].split(' ').includes(String(sp)))
 }
-const displayForms={
- 487:[['Alternative',487],['Origine',10007]]
-}
-const normalizeForm=value=>String(value??'').trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/^forme\s+/,'')
-function formSprite(id,form){
- const key=normalizeForm(form)
- return displayForms[id]?.find(([label])=>normalizeForm(label)===key)?.[1]??id
-}
 function formFields(c){
  const forms=displayForms[c.sp]
  if(forms){
-  const current=forms.find(([label])=>normalizeForm(label)===normalizeForm(c.form))?.[0]
   const choices=forms.map(([label])=>label)
-  if(c.form&&!current)choices.push(c.form)
-  return `<label>Forme<select name="form">${opts(choices,current||c.form||choices[0])}</select></label>${field('Partie','party',c.party)}`
+  // Conserver à l’identique les anciens libellés, même les alias.
+  if(c.form&&!choices.includes(c.form))choices.push(c.form)
+  return `<label>Forme<select name="form">${opts(choices,c.form,'Non renseignée')}</select></label>${field('Partie','party',c.party)}`
  }
  return `<label>Forme<input name="form" list="variants" value="${esc(c.form)}"><datalist id="variants">${opts(regional(c.sp))}</datalist></label>${field('Partie','party',c.party)}`
 }
@@ -64,7 +56,7 @@ function forms(){
   const variants=regional(sp)
   if(!variants.length)continue
   for(const r of ['',...variants]){
-   const owned=S.catches.some(c=>c.sp===sp&&(c.form||'').trim().toLowerCase()===r.toLowerCase())
+   const owned=S.catches.some(c=>c.sp===sp&&regionalMatch(c,r))
    rows.push(`<button data-a="new" data-v="${sp}" data-region="${r}" class="${owned?'got':''}">${owned?'✓ ':''}${S.spoil&&!owned?'#'+sp:esc(n)} · ${r||'Origine'}</button>`)
   }
  }
@@ -101,7 +93,7 @@ function renderAlbums(page){
   if(done)complete++
   return `<article class="goal"><h3>${esc(a.title)}</h3><div class="row"><small class="mut">${esc(a.game||'Tous les jeux')}</small><strong>${done?'✦ Terminé · ':''}${count} / ${members.length}</strong></div>
   <progress aria-label="Progression" value="${count}" max="${members.length}"></progress>
-  <div class="targets">${members.map(({id,c,mask,label})=>`<button class="${c?'owned':'missing'}" data-member="${id}" data-index="${i}">${mask?'<span>?</span>':img(id,c?.form)}${esc(label)}<small>${c?'✓ Voir':'＋ Shasser'}</small></button>`).join('')}</div>
+  <div class="targets">${members.map(({id,c,mask,label})=>`<button class="${c?'owned':'missing'}" data-member="${id}" data-index="${i}">${mask?'<span>?</span>':img(id,c?.form,c?.sex)}${esc(label)}<small>${c?'✓ Voir':'＋ Shasser'}</small></button>`).join('')}</div>
   <div class="row"><button data-album="${i}">Modifier</button><button data-png="${i}">Exporter en PNG</button>${visualButton('team',i)}<button data-a="visual" data-model="bingo" data-v="${i}">Créer un bingo</button></div></article>`
  }).join('')
  page.innerHTML=`<div class="row"><button class="pri" id="createObjective">+ Nouvel objectif</button><b>${complete} / ${S.albums.length} objectifs terminés</b></div><div class="goals">${cards||'<p>Choisis un trio de starters, une Dream Team Quest ou crée ta propre liste. Tes captures compteront automatiquement.</p>'}</div>`
@@ -140,7 +132,7 @@ async function goalImage(a){
    const pics=await Promise.all(row.map(async m=>{
     if(m.mask)return null
     const pic=new Image()
-    pic.crossOrigin='anonymous';pic.src=sprite(formSprite(m.id,m.c?.form))
+    pic.crossOrigin='anonymous';pic.src=sprite(formSprite(m.id,m.c?.form,m.c?.sex))
     await pic.decode()
     return pic
    }))
@@ -320,7 +312,7 @@ function poster(){
  function choose(){
   panel('Créer mon image',`<div class="row"><button id="all">Tout choisir</button><button id="none">Tout retirer</button><button id="unique">Un par espèce</button><button id="pins">Favoris</button><button id="num">Ordre du Pokédex</button><button id="preview" class="pri"></button></div><div class="grid" id="tiles"></div>`)
   function draw(){
-   $('#tiles').innerHTML=list.map(c=>`<button class="tile ${selected.has(c.id)?'on':''}" data-pick="${c.id}">${img(c.sp,c.form)}${esc(c.nick||name(c.sp))}<small>${esc(c.game)}</small></button>`).join('')
+   $('#tiles').innerHTML=list.map(c=>`<button class="tile ${selected.has(c.id)?'on':''}" data-pick="${c.id}">${img(c.sp,c.form,c.sex)}${esc(c.nick||name(c.sp))}<small>${esc(c.game)}</small></button>`).join('')
    $('#preview').textContent='Aperçu · '+list.filter(c=>selected.has(c.id)).length
   }
   $('#tiles').onclick=e=>{
@@ -358,7 +350,7 @@ function poster(){
    $('#sheet').querySelectorAll('canvas').forEach((canvas,i)=>{
     const capture=rows[i]
     posterCard(canvas,null,label(capture))
-    getSprite(formSprite(capture.sp,capture.form)).then(pic=>{
+    getSprite(formSprite(capture.sp,capture.form,capture.sex)).then(pic=>{
      if(canvas.isConnected)posterCard(canvas,pic,label(capture))
     }).catch(()=>{})
    })
@@ -403,7 +395,7 @@ function poster(){
      ctx.font='16px system-ui';ctx.fillStyle='#afc1d3'
      const pagination=selection.length>pageSize?' · '+(1+i/pageSize)+' / '+Math.ceil(selection.length/pageSize):''
      ctx.fillText(subtitle+pagination,canvas.width/2,81)
-     const pics=await Promise.all(page.map(c=>getSprite(formSprite(c.sp,c.form))))
+     const pics=await Promise.all(page.map(c=>getSprite(formSprite(c.sp,c.form,c.sex))))
      const tile=document.createElement('canvas')
      page.forEach((c,j)=>{
       const row=Math.floor(j/cols),rowCount=Math.min(cols,page.length-row*cols)
@@ -528,3 +520,29 @@ function driveUI(){
 setInterval(()=>{if(auto&&!document.hidden)driveTask('sync')},60000)
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
 render()
+
+function bindFormPreview(form,sp){
+ if((!displayForms[sp]&&!femaleSprites[sp])||hidden(sp,got()))return
+ const picker=form.elements.namedItem('form')
+ const sex=form.elements.namedItem('sex')
+ const preview=document.createElement('img')
+ preview.width=preview.height=80
+ preview.className='form-preview'
+ preview.crossOrigin='anonymous'
+ picker.after(preview)
+ const update=()=>{
+  preview.hidden=false
+  preview.alt=[name(sp),picker.value].filter(Boolean).join(' · ')
+  preview.src=sprite(formSprite(sp,picker.value,sex.value))
+ }
+ preview.onerror=()=>{preview.hidden=true}
+ sex.onchange=update
+ picker.onchange=update
+ update()
+}
+function regionalMatch(c,region){
+ const label=knownForm(c.sp,c.form)?.[0]||String(c.form||'').trim()
+ if(!region)return !label||label===displayForms[c.sp]?.[0][0]
+ return normalizeForm(label)===normalizeForm(region)||
+  (c.sp===128&&region==='Paldea'&&label.startsWith('Forme de Paldea ('))
+}

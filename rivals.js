@@ -490,7 +490,7 @@ function chooseShared(){
  ${config.auto?'':'<p class="mut">Ceci remplace ton partage actuel, y compris les scores Excel ajoutés à la main.</p>'}
  ${shareDetailsOption(config.details)}
  <div class="row"><input type="search" id="shareSearch" placeholder="Pokémon, surnom ou jeu" aria-label="Rechercher une capture"><button id="shareYes">Tout cocher</button><button id="shareNo">Tout décocher</button></div>
- <div id="shareList">${rows.map(c=>`<label class="share-row"><input type="checkbox" value="${esc(c.id)}" ${excluded.has(c.id)?'':'checked'}>${img(c.sp,c.form)}<span><b>${esc(name(c.sp))}</b>${c.nick?' · '+esc(c.nick):''}<br><small class="mut">${esc([c.game,c.method,c.n?c.n+' rencontres':''].filter(Boolean).join(' · '))}</small></span></label>`).join('')||'<p>Aucune capture pour le moment.</p>'}</div>
+ <div id="shareList">${rows.map(c=>`<label class="share-row"><input type="checkbox" value="${esc(c.id)}" ${excluded.has(c.id)?'':'checked'}>${img(c.sp,c.form,c.sex)}<span><b>${esc(name(c.sp))}</b>${c.nick?' · '+esc(c.nick):''}<br><small class="mut">${esc([c.game,c.method,c.n?c.n+' rencontres':''].filter(Boolean).join(' · '))}</small></span></label>`).join('')||'<p>Aucune capture pour le moment.</p>'}</div>
  <div class="row rival-share"><span id="shareCount" role="status"></span><button class="pri" id="shareSave">${config.auto?'Enregistrer':'Activer le partage'}</button></div>`)
  const checks=Array.from($('#shareList').querySelectorAll('input'))
  const count=()=>{$('#shareCount').textContent=checks.filter(c=>c.checked).length+' / '+checks.length+' partagée(s)'}
@@ -514,10 +514,12 @@ const duoLabels={both:'Tous les deux',me:'Toi seul',rival:'Rival seul',none:'Auc
 function duoData(duel){
  const group=rows=>rows.reduce((map,s)=>{const k=cleanName(s.pokemon);map.set(k,[...(map.get(k)||[]),s]);return map},new Map())
  /* Pour moi : ce que j'ai sur cet appareil, à défaut ce que j'ai partagé */
+ const samples=new Map()
+ for(const c of S.catches)if(!samples.has(c.sp))samples.set(c.sp,c)
  const local=group(S.catches.map(toScore)),mine=group(duel.mine),other=group(duel.other)
  return SPECIES.map(([id,label,gen])=>{
   const k=cleanName(label),me=local.get(k)||mine.get(k)||[],rival=other.get(k)||[]
-  return{id,label,gen,me,rival,state:me.length?(rival.length?'both':'me'):(rival.length?'rival':'none'),secret:local.has(k)&&!mine.has(k)}
+  return{id,label,gen,me,rival,portrait:samples.get(id)||me[0]||rival[0],state:me.length?(rival.length?'both':'me'):(rival.length?'rival':'none'),secret:local.has(k)&&!mine.has(k)}
  })
 }
 function drawDuo(duel){
@@ -530,7 +532,7 @@ function drawDuo(duel){
  const rows=pool.filter(r=>(duo.filter==='all'||r.state===duo.filter)&&(!q||String(r.id)===q||(!hidden(r.id,owned)&&cleanName(r.label).includes(q))))
  paged($('#duoList'),rows,r=>{
   const secret=hidden(r.id,owned)
-  return `<button class="duo-tile duo-${r.state}" data-species="${r.id}">${secret?'<span class="ph">?</span>':img(r.id)}<small>#${String(r.id).padStart(4,'0')}</small><strong>${secret?'???':esc(r.label)}</strong><span>${duoLabels[r.state]}${r.secret?' · non partagé':''}</span></button>`
+  return `<button class="duo-tile duo-${r.state}" data-species="${r.id}">${secret?'<span class="ph">?</span>':img(r.id,r.portrait?.form,r.portrait?.sex)}<small>#${String(r.id).padStart(4,'0')}</small><strong>${secret?'???':esc(r.label)}</strong><span>${duoLabels[r.state]}${r.secret?' · non partagé':''}</span></button>`
  },[duel.id,duo.filter,duo.q,duo.gen].join('|'),'<p class="mut">Aucun Pokémon pour ces filtres.</p>')
 }
 function duoDetail(duel,id){

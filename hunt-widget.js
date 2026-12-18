@@ -203,7 +203,7 @@ function renderHuntJournal(){
   const label=known?name(entry.sp):'?'
   const capture=entry.captureId?S.catches.find(c=>c.id===entry.captureId):null
   const nickname=known?(capture?capture.nick:entry.nick)||label:label
-  return `<div class="hunt-journal-row" aria-label="${missed?'Shiny raté':'Shiny capturé'}">${known?img(entry.sp):'<span class="hunt-journal-placeholder">?</span>'}
+  return `<div class="hunt-journal-row" aria-label="${missed?'Shiny raté':'Shiny capturé'}">${known?img(entry.sp,capture?.sp===entry.sp?capture.form:'',capture?.sex):'<span class="hunt-journal-placeholder">?</span>'}
    <div>${missed?'':`<strong>${esc(nickname)}</strong><small>${esc(entry.game)}</small>`}
    <span>${encounterCount(entry.n)} rencontres</span></div></div>`
  }).join('')||'<p class="mut">Aucune phase enregistrée.</p>'}</div></details>`

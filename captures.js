@@ -97,9 +97,11 @@ function evolutionChoices(source){
 }
 function evolveCapture(c,target){
  c.pastSpecies=[...new Set([...(c.pastSpecies||[]),c.sp])]
+ const inherited=[[422,423],[412,413],[585,586],[669,670],[670,671],[710,711]].some(([a,b])=>a===c.sp&&b===target)
+ const label=inherited&&knownForm(c.sp,c.form)?.[0]
  c.sp=target
- // La forme appartient à l’ancienne espèce. Les caractéristiques du spécimen restent.
- delete c.form
+ if(label&&knownForm(target,label))c.form=label
+ else delete c.form
 }
 function evolutionPanel(c){
  const source=c.sp

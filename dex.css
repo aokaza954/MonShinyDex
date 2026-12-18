@@ -484,3 +484,4 @@ html[data-appearance] :is(#grid .got,.is-fav .vit-open){background:radial-gradie
 html[data-appearance] :is(.targets button,.bar){background:var(--bg)}
 html[data-appearance] .targets small{color:var(--cyan)}
 html[data-appearance] progress{accent-color:var(--cyan)}
+.form-preview{display:block;margin:auto;image-rendering:pixelated}.form-preview[hidden]{display:none}

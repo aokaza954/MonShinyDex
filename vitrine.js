@@ -34,7 +34,7 @@ function teamBlock(){
   if(!c)return '<li class="team-slot empty"><button data-vit="pick"><span aria-hidden="true">+</span>Ajouter un favori</button></li>'
   const label=esc(c.nick||name(c.sp))
   return `<li class="team-slot" data-fav="${esc(c.id)}">
-  <button class="team-open" data-vit="open" data-id="${esc(c.id)}"><span class="pedestal">${img(c.sp,c.form)}${captureBall(c.ball)}</span><strong>${vitTitle(c)}</strong><small>${[c.game&&esc(c.game),vitCount(c)].filter(Boolean).join(' · ')}</small></button>
+  <button class="team-open" data-vit="open" data-id="${esc(c.id)}"><span class="pedestal">${img(c.sp,c.form,c.sex)}${captureBall(c.ball)}</span><strong>${vitTitle(c)}</strong><small>${[c.game&&esc(c.game),vitCount(c)].filter(Boolean).join(' · ')}</small></button>
   <div class="team-tools"><button data-vit="left" data-id="${esc(c.id)}" aria-label="Avancer ${label}" ${i?'':'disabled'}>‹</button><button class="starred" data-vit="star" data-id="${esc(c.id)}" aria-label="Retirer ${label} des favoris">★</button><button data-vit="right" data-id="${esc(c.id)}" aria-label="Reculer ${label}" ${i<team.length-1?'':'disabled'}>›</button></div></li>`
  }).join('')
  return `<section class="fav-team" aria-labelledby="favTitle">
@@ -45,7 +45,7 @@ function teamBlock(){
 function vitCard(c){
  const label=esc(c.nick||name(c.sp)),count=vitCount(c)
  return `<article class="vit-card${c.pin?' is-fav':''}" data-capture="${esc(c.id)}">
- <button class="vit-open" data-vit="open" data-id="${esc(c.id)}">${captureBall(c.ball)}${img(c.sp,c.form)}<strong>${vitTitle(c)}</strong><span class="mut">${c.nick?esc(name(c.sp)):'&nbsp;'}</span><span class="chips">${c.game?`<i>${esc(c.game)}</i>`:''}${count?`<i>${count}</i>`:''}</span></button>
+ <button class="vit-open" data-vit="open" data-id="${esc(c.id)}">${captureBall(c.ball)}${img(c.sp,c.form,c.sex)}<strong>${vitTitle(c)}</strong><span class="mut">${c.nick?esc(name(c.sp)):'&nbsp;'}</span><span class="chips">${c.game?`<i>${esc(c.game)}</i>`:''}${count?`<i>${count}</i>`:''}</span></button>
  <button class="vit-star${c.pin?' starred':''}" data-vit="star" data-id="${esc(c.id)}" aria-pressed="${Boolean(c.pin)}" aria-label="Favori : ${label}">${c.pin?'★':'☆'}</button></article>`
 }
 function vitFiltered(){
@@ -87,7 +87,7 @@ function pickTeam(){
   // Favoris en tête à l’ouverture, pour les retrouver sans chercher.
   const rows=S.catches.filter(c=>!q||norm(c.nick).includes(q)||norm(name(c.sp)).includes(q)).sort((a,b)=>Number(before.includes(b.id))-Number(before.includes(a.id))||Number(Boolean(b.pin))-Number(Boolean(a.pin)))
   $('#pickCount').textContent=`${chosen.length} / ${teamSize} choisis`
-  $('#pickGrid').innerHTML=rows.length?rows.map(c=>`<button class="tile ${chosen.includes(c.id)?'on':''}" data-pick="${esc(c.id)}" aria-pressed="${chosen.includes(c.id)}">${img(c.sp,c.form)}${esc(c.nick||name(c.sp))}<small>${esc(c.game)}</small></button>`).join(''):'<p class="mut">Aucune capture.</p>'
+  $('#pickGrid').innerHTML=rows.length?rows.map(c=>`<button class="tile ${chosen.includes(c.id)?'on':''}" data-pick="${esc(c.id)}" aria-pressed="${chosen.includes(c.id)}">${img(c.sp,c.form,c.sex)}${esc(c.nick||name(c.sp))}<small>${esc(c.game)}</small></button>`).join(''):'<p class="mut">Aucune capture.</p>'
  }
  $('#pickSearch').oninput=draw
  $('#pickGrid').onclick=e=>{

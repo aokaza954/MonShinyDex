@@ -80,6 +80,7 @@ function renderCollectionStats(){
   <section class="rival-card"><h3>Shasse la plus longue</h3><p>${longest?esc(label(longest.sp))+' · '+statNumber.format(longest.huntSummary.total)+' rencontres':'Aucun bilan avec un cumul connu.'}</p></section>
   <section class="rival-card"><h3>Capture la moins probable</h3><p>${luckiest?esc(label(luckiest.c.sp))+' · '+percentStats.format(luckiest.probability):'Aucune phase finale avec un taux connu.'}</p><p class="mut">Probabilité théorique sur la phase finale au taux renseigné.</p></section>
   ${statBars('Captures par génération',generation)}
+  ${statBars('Formes renseignées · Top 5',statGroups(captures,c=>c.form&&name(c.sp)+' · '+(knownForm(c.sp,c.form)?.[0]||c.form)).sort((a,b)=>b[1]-a[1]).slice(0,5))}
   ${statBars('Natures les plus fréquentes',top('nature'))}
   ${statBars('Balls les plus utilisées',top('ball'))}
  </div>

@@ -23,7 +23,7 @@ function openHuntRecap(capture){
  if(!capture?.huntSummary)return
  const data=huntRecapData(capture)
  panel('Bilan de shasse',`<section class="recap">
- <div class="recap-target">${img(capture.sp,capture.form)}<div><h3>${esc(data.title)}</h3><p class="mut">${esc(data.context)}</p></div></div>
+ <div class="recap-target">${img(capture.sp,capture.form,capture.sex)}<div><h3>${esc(data.title)}</h3><p class="mut">${esc(data.context)}</p></div></div>
  <dl class="race-numbers recap-metrics"><div><dt>Rencontres au total</dt><dd>${data.count}</dd></div><div><dt>Temps de shasse</dt><dd>${data.time}</dd></div><div><dt>Phase de capture</dt><dd>${data.phase}</dd></div></dl>
  <ol class="recap-phases">${data.rows.map(row=>`<li class="${row.finish?'recap-finish':''}"><div><strong>${esc(row.label)}</strong><small>${esc(row.detail)}</small></div><span>${row.count} rencontres</span></li>`).join('')}</ol>
  <div class="row"><button id="exportHuntRecap" class="pri">Exporter en PNG</button>${visualButton('recap',capture.id)}<button data-a="open" data-v="${capture.sp}">Voir la fiche du shiny</button></div>
@@ -40,7 +40,7 @@ function openHuntRecap(capture){
 async function exportHuntRecap(capture,data){
  const spriteImage=new Image()
  spriteImage.crossOrigin='anonymous'
- spriteImage.src=sprite(formSprite(capture.sp,capture.form))
+ spriteImage.src=sprite(formSprite(capture.sp,capture.form,capture.sex))
  try{await spriteImage.decode()}catch{}
  const rowsPerImage=30
  const pages=Math.max(1,Math.ceil(data.rows.length/rowsPerImage))

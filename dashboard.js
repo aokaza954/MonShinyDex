@@ -153,7 +153,7 @@ function shareArtwork(kind,data){
  const canvas=$('#artCanvas'),ctx=canvas.getContext('2d'),select=$('#artTheme'),btn=$('#artSave'),info=$('#artInfo')
  const list=kind==='team'?data:kind==='hunt'?[data]:[],owned=got()
  const masked=c=>hidden(c.sp,owned)
- const images=list.map(c=>masked(c)?null:loadVisualSprite(sprite(formSprite(c.sp,c.form))).catch(()=>null))
+ const images=list.map(c=>masked(c)?null:loadVisualSprite(sprite(formSprite(c.sp,c.form,c.sex))).catch(()=>null))
  Promise.all(images).then(sprites=>{
   if(!canvas.isConnected)return
   function draw(){
