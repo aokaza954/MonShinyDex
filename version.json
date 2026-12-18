@@ -1,9 +1,10 @@
 {
-  "./index.html": "184cb0bc1849f4dc057d8b54a362a8d5ccb1b013e9ec7fd23957b5689758362f",
+  "./index.html": "df65977d6a6f10ce034bb986f16b36606ba35eb57d11dc846a2719ae87f97341",
   "./profil.html": "765e194ad05c60ddcd1f2e39601f41651282d8f1ad9edb37790689279eb30a71",
-  "./dex.css?v=psd-1": "e5d8e3cc5851849b9f6e37e7c8e6ff0224eeaf7b2dea4bd19b41fd9beb282edf",
+  "./dex.css?v=psd-1": "170e90517466ec8ed151d50d55f82f1999e4e00637957d3ae14fdf9e3738ea5d",
   "./forms.js": "f6bb791eeb5e48a28b19c5140d684411ee587b69ee6fbb47c17f84c9f28ad2b9",
   "./games.js": "2f0c024ddc1a4db4da096b4f9d0467bc5c43064bf1e0b016bd0f06cb736ceb3b",
+  "./dex-forms.js": "47924b68216c1c3847ae53def92499fd53867b670532e6d38d9ea8df48dc8e24",
   "./captures.js?v=vitrine-1": "33c9bea1fa0353848db29ea63d72038b697de7cb50b3f671f868f7f3b0bf075d",
   "./distinctions.js": "b0b50545ea0d44ab834127156d983c5a542bffa285725eaa6a18fa9b34c12f31",
   "./collection-stats.js?v=mobile-ux-1": "f5ceb0086b26ac27294282668a0ced55435ad682fe014887f80af99cb3786038",

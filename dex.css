@@ -485,3 +485,11 @@ html[data-appearance] :is(.targets button,.bar){background:var(--bg)}
 html[data-appearance] .targets small{color:var(--cyan)}
 html[data-appearance] progress{accent-color:var(--cyan)}
 .form-preview{display:block;margin:auto;image-rendering:pixelated}.form-preview[hidden]{display:none}
+
+/* Le mode d’affichage reste accessible sans déplier les filtres. */
+.dex-search-row{align-items:flex-end}
+.dex-search-row #q{flex:1 1 13rem;width:auto}
+.dex-form-view{flex:0 1 auto;min-width:0}
+.dex-form-view select{max-width:100%}
+#grid .dex-form-label{font-size:.8em;color:var(--mut);line-height:1.2}
+@media(max-width:540px){.dex-search-row #q{flex:1 1 100%}.dex-form-view{width:100%}}
