@@ -493,3 +493,51 @@ html[data-appearance] progress{accent-color:var(--cyan)}
 .dex-form-view select{max-width:100%}
 #grid .dex-form-label{font-size:.8em;color:var(--mut);line-height:1.2}
 @media(max-width:540px){.dex-search-row #q{flex:1 1 100%}.dex-form-view{width:100%}}
+
+/* Rivalités — lecture du partage, courses et favoris */
+#rivals .rival-focus h3,#rivals .rival-focus h4{margin:0 0 7px}
+.rival-focus .row{align-items:center}
+.rival-favs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:10px 0}
+.rival-favs>div{display:grid;justify-items:center;align-content:start;text-align:center;border:1px solid var(--line);border-radius:11px;padding:7px 3px;overflow-wrap:anywhere;min-width:0}
+.rival-favs img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated}
+.rival-favs b,.rival-favs small{font-size:.77rem;line-height:1.3}
+.rival-favs small{color:var(--mut)}
+.rival-favs>p{grid-column:1/-1}
+.duo-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.duo-views button{white-space:normal;min-height:44px}
+.duo-views button[aria-pressed=true]{border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 17%,var(--card));box-shadow:inset 0 -3px var(--cyan)}
+.duo-counts{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.duo-counts b{font-size:.72rem;border:1px solid var(--line);border-radius:8px;padding:2px 5px}
+#raceBattle #raceStatus{font-size:.78rem}
+#raceBattle .race-grid .rival-card{margin:0;min-width:0}
+#raceBattle .race-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.share-preview{margin:12px 0;overflow-wrap:anywhere}
+.share-preview ul{max-height:230px;overflow:auto}
+@media(max-width:650px){
+ .rival-favs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #duo .row input,#duo .row select{min-width:0;max-width:100%}
+ #duoChips button{white-space:normal;flex:1 1 43%;font-size:.8rem;min-height:42px}
+ #raceBattle .race-grid:not(.race-setup){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #raceBattle .race-grid .rival-card{padding:9px}
+ #raceBattle .race-numbers{gap:7px}
+ #raceBattle .race-controls button{min-width:0;flex:1 1 100%;white-space:normal}
+ #raceBattle .race-grid h4{overflow-wrap:anywhere}
+}
+#raceBattle .race-heading{margin:8px 0;align-items:center;gap:7px}
+#raceBattle .race-heading h4{margin:0;font-size:1rem}
+#raceBattle .race-grid h4{margin:0 0 3px}
+#raceBattle .race-grid p{margin:4px 0;font-size:.8rem}
+#raceBattle .race-numbers{margin:7px 0}
+#raceBattle .race-numbers dt{font-size:.75rem}
+#raceBattle .race-numbers dd{font-size:1rem}
+#raceBattle .race-controls [data-race-action]{flex:1 1 15%;min-height:44px}
+#raceBattle .race-grid .race-lead{font-size:.8rem}
+#raceBattle .race-grid .race-lead+span{font-size:.8rem}
+#duo .duo-tile>span:not(.ph){font-size:12px;color:var(--tone)}
+#duo .duo-tile.duo-none>span:not(.ph){color:var(--mut)}
+@media(max-width:650px){
+ #raceBattle .race-numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #raceBattle .race-numbers div:last-child{grid-column:1/-1}
+ #raceBattle .race-controls [data-race-action=inc],#raceBattle .race-controls [data-race-action=dec]{flex:1 1 43%}
+ #raceBattle .race-controls [data-race-action=timer],#raceBattle .race-controls [data-race-action=phase],#raceBattle .race-controls [data-race-action=found]{flex:1 1 28%}
+}

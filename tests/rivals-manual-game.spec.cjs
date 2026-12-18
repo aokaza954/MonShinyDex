@@ -10,7 +10,7 @@ function sandbox(){
  const context=vm.createContext({sent,
   esc:String, name:()=> 'Pikachu', BY:new Map([[25,[25,'Pikachu',1]]]),num:Number,
   S:{catches:[]},dlg:{close(){}},authGeneration:1,profile:{},panel(){},home(){},run:callback=>callback(),
-  request(_path,payload){sent.push(payload);return Promise.resolve({duels:[{id:payload.argument,mine:payload.scores}]})},
+  request(_path,payload){if(payload.op==='list')return Promise.resolve({duels:[{...context.currentDuel,accepted:true}]});sent.push(payload);return Promise.resolve({duels:[{id:payload.argument,mine:payload.scores}]})},
   $:id=>{
    if(!dom.has(id))dom.set(id,{
     insertAdjacentHTML(where,html){if(id==='#picks'&&where==='beforebegin')context.$('#shareDetails').checked=html.includes(' checked')},
@@ -26,7 +26,10 @@ function sandbox(){
   source.slice(source.indexOf('const cleanName'),source.indexOf('function parseRows'))+
   source.slice(source.indexOf('const scoreText'),source.indexOf('// Les sauvegardes sans modification'))+
   source.slice(source.indexOf('function localScores'),source.indexOf('function compare'))+
-  source.slice(source.indexOf('function selectScores'),source.indexOf('window.renderRivals')),context)
+  source.slice(source.indexOf('function selectScores'),source.indexOf('window.renderRivals'))
+  .replace('function selectScores(duel){','function selectScores(duel){globalThis.currentDuel=duel;')
+  .replace('previewShare([duel],selected,()=>run(async()=>{','return previewShare([duel],selected,()=>run(async()=>{')+
+  '\npreviewShare=(_duels,_selected,apply)=>apply();',context)
  return context
 }
 test('legacy manually shared scores survive save until visibly unchecked and explicitly replaced',async()=>{
