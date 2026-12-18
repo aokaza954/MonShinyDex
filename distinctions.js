@@ -410,6 +410,7 @@ function readSwitchPokemon(bytes,gen){
   sp,shiny:(tid^sid^(pid&0xffff)^(pid>>>16))<16,
   pid:String(pid),sig:`${pid}:${tid}:${sid}`,
   game:switchOriginGame(record,gen),
+  form:storedForm(sp,record[0x24],gen,0,u32(record,gen===8?0xE4:0xD0)),
   nick:packed>>>31?utf16(record,0x58,13):'',
   sex:['M','F'][gender]||'',ivs:readIVs(packed),nature:natures[record[0x20]]||'',
   ability:abilityNames[u16(record,0x14)]||'',ball:ball(record[0x124]),

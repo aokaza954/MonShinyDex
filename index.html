@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' blob: data: https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; script-src 'sha256-FgCJURI7GucSJaIiE8XjICzv3mmt59MaqZZ8PtIUSCo=' 'sha256-yyIxNNEi2VfBhSM55/2RnykmLZI8yGUb675BwQe+YKw=' 'self' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://rkxjovarsezfugsoonkg.supabase.co"><meta name="referrer" content="strict-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' blob: data: https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; script-src 'sha256-orLT1QFxYyC83RrQjBS6ksIXeOcg+rK+Ma0P7450bxo=' 'sha256-yyIxNNEi2VfBhSM55/2RnykmLZI8yGUb675BwQe+YKw=' 'self' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://rkxjovarsezfugsoonkg.supabase.co"><meta name="referrer" content="strict-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101923"><link rel="apple-touch-icon" href="./icon-180.png"><title>MonShinyDex</title>
 <style>
 :root{--bg:#14161f;--card:#1e2130;--line:#2e3348;--txt:#eef0f7;--mut:#939ab5;--gold:#ffd257;--red:#ff6b6b}
@@ -547,7 +547,7 @@ function proposeShinies(all){
       complete:'Déjà dans le Dex · fiche de '+who,
       ambiguous:'Correspondance incertaine · coche uniquement pour ajouter un nouvel exemplaire'
     }
-    return `<div class="pick"><label class="head"><input type="checkbox" name="p" value="${i}" ${kind==='new'?'checked':''}>${img(p.sp)}<span><b style="display:block">${esc(name(p.sp))}</b>${esc(messages[kind])}<br>${captureTraits(p)}</span></label>${decorationBadges(p)}
+    return `<div class="pick"><label class="head"><input type="checkbox" name="p" value="${i}" ${kind==='new'?'checked':''}>${img(p.sp,p.form,p.sex)}<span><b style="display:block">${esc(name(p.sp))}</b>${esc(messages[kind])}<br>${captureTraits(p)}</span></label>${decorationBadges(p)}
     <details><summary>Voir ou modifier les valeurs</summary></details></div>`
   }).join('')
   dlg.innerHTML=`<form><h2>${shiny.length} shiny détecté(s)</h2>

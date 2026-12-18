@@ -1,4 +1,4 @@
-importScripts('./games.js','./captures.js?v=vitrine-1','./distinctions.js')
+importScripts('./forms.js','./games.js','./captures.js?v=vitrine-1','./distinctions.js')
 let BY
 const name=id=>BY.get(id)[1]
 
@@ -72,7 +72,7 @@ function scanPk(buf,size){
     const hatched=!!metDate(rec,old?0x78:0xD1);
     const gen5Origin=ver>=20&&ver<=23;
     const natureIndex=old?(gen5Origin?rec[0x41]:pid%25):rec[0x1C];
-    out.push({sp,method:hatched?'Œufs':'',shiny:(tid^sid^(pv&0xFFFF)^(pv>>>16))<(old?8:16),
+    out.push({sp,form:storedForm(sp,flags>>>3,old?45:67,ver),method:hatched?'Œufs':'',shiny:(tid^sid^(pv&0xFFFF)^(pv>>>16))<(old?8:16),
       pid:String(pv),sig:`${pv}:${tid}:${sid}`,game:gameOf(ver,rec[0xE3]),ivs:readIVs(u32(rec,old?0x38:0x74)),
       nature:natures[natureIndex]||'',
       distinctions:readDistinctions(rec,old?flagsPK4:flagsPK7),
@@ -112,7 +112,7 @@ function gen3(buf){
     const id=u16(d,g),sp=id<=251?id:HOENN[id-277],origin=u16(d,m+2),ver=origin>>>7&15;
     if(!id||!BY.has(sp)||u32(d,m+4)>>>30&1)return;
     const tid=ot&0xFFFF,sid=ot>>>16;
-    out.push({sp,shiny:(tid^sid^(pid&0xFFFF)^(pid>>>16))<8,pid:String(pid),sig:`${pid}:${tid}:${sid}`,
+    out.push({sp,form:sp===201?unownPID(pid):'',shiny:(tid^sid^(pid&0xFFFF)^(pid>>>16))<8,pid:String(pid),sig:`${pid}:${tid}:${sid}`,
       game:ver>=1&&ver<=5?gameOf(ver):'Autre',ivs:readIVs(u32(d,m+4)),distinctions:readG3Ribbons(u32(d,m+8)),nature:natures[pid%25],sex:'',ball:ball(origin>>>11&15),nick:b[o+18]==1?'':custom(decode(C3,b.subarray(o+8,o+18),0xFF),sp),date:'',method:ver&&!(origin&127)?'Œufs':''});
   };
   for(let o=4;o<4+420*80;o+=80)read(pc,o);
@@ -136,7 +136,7 @@ function gen2(buf){
     for(let i=0;i<n;i++){
       if(buf[o+1+i]==0xFD)continue;
       const p=base+i*size,sp=buf[p],a=buf[p+0x15],b=buf[p+0x16],atk=a>>4,tid=buf[p+6]<<8|buf[p+7];
-      out.push({sp,shiny:(a&15)==10&&b==0xAA&&[2,3,6,7,10,11,14,15].includes(atk),
+      out.push({sp,form:sp===201?unownDV(a,b):'',shiny:(a&15)==10&&b==0xAA&&[2,3,6,7,10,11,14,15].includes(atk),
         // Une fiche G2 native n’indique pas de version d’origine fiable.
         dvs:[((atk&1)<<3)|((a&1)<<2)|((b>>4&1)<<1)|(b&1),atk,a&15,b>>4,b&15],sig:`g2:${tid}:${a}:${b}:${sp}`,game:'Or / Argent / Cristal',sex:'',ball:'',nick:custom(decode(C2,buf.subarray(base+cap*size+cap*11+i*11,base+cap*size+cap*11+i*11+11),0x50),sp),date:'',method:''});
     }
@@ -153,6 +153,7 @@ function readSave(buf){
   const rows=new Map();
   for(const p of all){
     const previous=rows.get(p.sig);
+    if(previous&&(previous.sp!==p.sp||previous.form!==p.form))p.form=''
     if(previous&&previous.game!==p.game){
       p.game=[...GAME_LEGACY_MEMBERS.keys()].find(group=>
         gameInScope(previous.game,group)&&gameInScope(p.game,group))||'Autre';
@@ -170,4 +171,63 @@ self.onmessage=({data})=>{
   }catch{
     self.postMessage({error:'Sauvegarde illisible ou incomplète.'})
   }
+}
+
+// PKHeX.Core/PKM/{PK4,PK5,PK6,PK7,Shared/G8PKM,PK9}.cs et Util/Conversion/FormConverter.cs.
+// Les blocs 136 et 232 octets sont communs à deux générations. Le jeu d’origine
+// ne détermine pas toujours le format après transfert.
+function unownPID(pid){
+ const bits=((pid>>>24&3)<<6)|((pid>>>16&3)<<4)|((pid>>>8&3)<<2)|(pid&3)
+ return displayForms[201][bits%28][0]
+}
+function unownDV(a,b){
+ const bits=((a&0x60)<<1)|((a&6)<<3)|((b&0x60)>>3)|((b&6)>>1)
+ return String.fromCharCode(65+Math.floor(bits/10))
+}
+const saveOrder={
+ 128:[0,1,2,3],172:[0,1],386:[0,1,2,3],412:[0,1,2],413:[0,1,2],
+ 422:[0,1],423:[0,1],479:[0,1,2,3,4,5],483:[0,1],484:[0,1],487:[0,1],492:[0,1],
+ 550:[0,1,2],585:[0,1,2,3],586:[0,1,2,3],641:[0,1],642:[0,1],645:[0,1],
+ 646:[0,2,1],647:[0,1],649:[0,1,2,3,4],658:[0,1],
+ 666:[1,2,3,4,5,6,0,7,8,9,10,11,12,13,14,15,16,17,18,19],
+ 669:[0,1,2,3,4],670:[0,1,2,3,4,5],671:[0,1,2,3,4],676:[0,1,2,3,4,5,6,7,8,9],
+ 710:[0,1,2,3],711:[0,1,2,3],718:[0,1,1,0],720:[0,1],741:[0,1,2,3],744:[0,1],
+ 745:[0,1,2],800:[0,1,2],801:[0,1],849:[0,1],854:[0,1],855:[0,1],
+ 892:[0,1],893:[0,1],898:[0,1,2],901:[0,1],905:[0,1],925:[1,0],
+ 931:[0,1,2,3],978:[0,1,2],982:[0,1],999:[0,1],1012:[0,1],1013:[0,1],1017:[0,1,2,3]
+}
+function storedForm(sp,code,format,origin,decoration){
+ const choices=displayForms[sp]
+ if(!choices||!Number.isInteger(code)||code<0)return ''
+ const gen=format===45?5:format===67?7:format
+ let pos=saveOrder[sp]?.[code]
+ if(sp===201)pos=code
+ if(sp===25){
+  // Pas de distinction sûre costume/casquette pour un PK6 transférable.
+  if(!code||gen<7||(format===67&&![30,31,32,33].includes(origin)))return ''
+  pos=code<=7||gen>=8&&code<=9?code+6:undefined
+ }
+ if(sp===133)return '' // Évoli partenaire : PB7 non pris en charge
+ if(sp===172&&format!==45)return ''
+ if((sp===483||sp===484)&&gen<8)return ''
+ if(sp===128&&gen<9||sp===550&&code===2&&gen<8)return ''
+ if(sp===493||sp===773){
+  // En G4 le type inconnu décale les types suivants. Éviter les cas ambigus.
+  if(format===45&&code>=9&&origin<20)return ''
+  if(code>17||code===17&&gen<6)return ''
+  const type=displayForms[773][code]?.[1]
+  pos=sp===773?code:code===0?0:choices.findIndex(([,s])=>s===String(type).replace('773-','493-'))
+ }
+ if(sp===774)pos=code%7
+ if(sp===774&&code>=14)return ''
+ if(sp===869){
+  if(code>=9||!Number.isInteger(decoration)||decoration<0||decoration>6)return ''
+  pos=decoration*9+code
+ }
+ if(pos===undefined&&code){
+  const region=sp===52&&code===2?'Galar':code===(sp===80||sp===555?2:1)?choices[1]?.[0]:''
+  const first={Alola:7,Galar:8,Hisui:8,Paldea:9}[region]
+  if(first&&gen>=first)return region
+ }
+ return choices[pos]?.[0]||''
 }

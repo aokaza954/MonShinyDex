@@ -27,7 +27,7 @@ function crypt(bytes,seed){
   bytes.writeUInt16LE(bytes.readUInt16LE(i)^(seed>>>16),i)
  }
 }
-function g3(version){
+function g3(version,species=25){
  const save=Buffer.alloc(0xe000)
  for(let i=0;i<14;i++){
   save.writeUInt16LE(i,i*4096+0xff4)
@@ -35,18 +35,22 @@ function g3(version){
  }
  const card=save.subarray(5*4096+4,5*4096+84)
  card.writeUInt32LE(1,4)
- card.writeUInt16LE(25,32)
+ card.writeUInt16LE(species,32)
  card.writeUInt16LE((version<<7)|1,32+36+2)
  const data=card.subarray(32)
  card.writeUInt16LE(checksum(data),28)
  for(let i=0;i<48;i+=4)data[i]^=1
  return save
 }
-function pk(version,{gen=4,language=3,met=0,encrypted=true}={}){
+function pk(version,{gen=4,language=3,met=0,encrypted=true,species=25,form=0,decoration=0}={}){
  const ds=gen<=5,switchCard=gen>7
  const record=Buffer.alloc(ds?136:switchCard?328:232)
  record.writeUInt32LE(1,0) // PID ou constante de chiffrement, permutation 0
- record.writeUInt16LE(25,8)
+ record.writeUInt16LE(species,8)
+ if(switchCard){
+  record[0x24]=form
+  record.writeUInt32LE(decoration,gen===8?0xE4:0xD0)
+ }else record[ds?0x40:0x1D]=form<<3
  record.writeUInt16LE(1,12)
  if(!ds)record.writeUInt32LE(1,switchCard?0x1C:0x18)
  if(switchCard)record[0x20]=1 // même nature que le PID de la fiche DS
@@ -256,4 +260,32 @@ test('Sauvegardes : deux Pikachu de versions différentes restent deux exemplair
    await page.close()
   }
  }finally{await browser.close()}
+})
+
+test('Formes • Zarbi DV, PID et ponctuation, sauvegardes chiffrées et signatures contradictoires',()=>{
+ for(const id of [19,201,422,423,479,487,646,666,869])known.set(id,[id,String(id)])
+ const g2=Buffer.alloc(32768)
+ g2[0]=1;g2[1]=201;g2[2]=255;g2[22]=201;g2[22+31]=10;g2[22+21]=0x2a;g2[22+22]=0xaa
+ assert.equal(read(g2)[0].form,'I')
+ assert.equal(read(g3(3,201))[0].form,'A')
+ assert.equal(worker.unownPID(0x010202),'!')
+ assert.equal(worker.unownPID(0x010203),'?')
+ for(const [gen,ver] of [[4,7],[5,21],[6,24],[7,32],[8,44],[9,50]]){
+  const one=(species,form)=>read(pk(ver,{gen,species,form}),gen>=8?gen:0)[0].form
+  assert.equal(one(422,0),'Mer Occident')
+  assert.equal(one(423,1),'Mer Orient')
+  assert.equal(one(201,27),'?')
+  assert.equal(one(422,3),'')
+  assert.equal(one(487,1),'Origine')
+  assert.equal(one(479,2),'Motisma Lavage')
+ }
+ const block=form=>pk(12,{species:422,form})
+ assert.equal(read(Buffer.concat([block(0),block(1),block(1)]))[0].form,'')
+ assert.equal(read(pk(21,{gen:5,species:646,form:1}))[0].form,'Kyurem Blanc')
+ assert.equal(read(pk(24,{gen:6,species:666,form:6}))[0].form,'Motif Floraison')
+ assert.equal(read(pk(32,{gen:7,species:19,form:1}))[0].form,'Alola')
+ assert.equal(read(pk(44,{gen:8,species:869,form:0,decoration:0}),8)[0].form,'Lait Vanille Fraise en Sucre')
+ assert.equal(worker.storedForm(925,0,9),'Famille de Trois')
+ assert.equal(worker.storedForm(80,1,8),'')
+ assert.equal(worker.storedForm(80,2,8),'Galar')
 })
