@@ -41,7 +41,7 @@ test('Visuel: sigles réels, compatibilité ancienne et rendu Bingo à 16 %',asy
   const cardPng=canvas.toBuffer('image/png').toString('hex',0,8)
   const cardGame=card.fields.find(row=>row[0]==='game')[2]
   const originalGame=S.catches[0].game
-  return {cardPng,cardGame,originalGame,cardSigil:!!card.sigil,sigilSize:bingoSize,game:data.cells[0].game,known:!!data.cells[0].sigil,legacy:data.cells[1].game,legacySigil:!!data.cells[1].sigil,png:before.toString('hex',0,8),changed:!before.equals(after),
+  return {cardPng,cardGame,originalGame,cardSigil:!!card.sigil,sigilSize:bingoSize,game:data.cells[0].game,known:!!data.cells[0].sigil,legacy:data.cells[1].game,legacySigil:data.cells[1].sigil?.length,png:before.toString('hex',0,8),changed:!before.equals(after),
    missing:!!await loadGameSigil('Pokémon GO'),other:!!await loadGameSigil('SoulSilver')}
  })()`,context)
  assert.equal(result.cardPng,'89504e470d0a1a0a')
@@ -51,10 +51,11 @@ test('Visuel: sigles réels, compatibilité ancienne et rendu Bingo à 16 %',asy
  assert.equal(result.known,true)
  assert.equal(result.game,'HeartGold')
  assert.equal(result.legacy,'HeartGold / SoulSilver')
- assert.equal(result.legacySigil,false)
+ assert.equal(result.legacySigil,2)
  assert.equal(result.missing,false)
  assert.equal(result.other,true)
  assert.equal(result.png,'89504e470d0a1a0a')
  assert.equal(result.changed,true)
  assert.ok(Math.abs(result.sigilSize-(1000-36)/3*.16)<1e-8)
 })
+

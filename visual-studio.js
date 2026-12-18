@@ -47,7 +47,7 @@ function visualInk(background,selected){
  }
  return {foreground,accent:foreground}
 }
-const visualModels={capture:'Carte de capture',recap:'Bilan de shasse',team:'Dream Team / Objectif',seasonal:'Mois / Saison',bingo:'Bingo Card'}
+const visualModels={capture:'Carte de capture',recap:'Bilan de shasse',favorites:'Mes six favoris',team:'Dream Team / Objectif',seasonal:'Mois / Saison',bingo:'Bingo Card'}
 const visualSprites=new Map()
 function loadVisualSprite(url){
  if(!visualSprites.has(url)){
@@ -63,17 +63,43 @@ function loadVisualSprite(url){
  }
  return visualSprites.get(url)
 }
-function loadGameSigil(game){
- const url=gameSigilPath(game)
- return url?loadVisualSprite(url).catch(()=>null):Promise.resolve(null)
+// Les choix temporaires restent propres au visuel ouvert.
+const visualVersions=new Map()
+function cardVersion(key,game){
+ return visualVersions.get(String(key))||game||''
 }
+function versionControls(root,data,preview){
+ const box=root.querySelector('#versionChoices')
+ const items=data.versions||data.cells||data.members||[]
+ const entries=items.filter(m=>m.versionKey!=null)
+ box.hidden=!entries.length||!visual.fields.game
+ const body=box.querySelector('div')
+ body.innerHTML=entries.map((m,i)=>`<label>${i+1} · ${esc(m.label||name(m.id))}<select data-version="${esc(m.versionKey)}">${gameOptions(visualVersions.get(String(m.versionKey)),'Automatique · '+esc(m.sourceGame||'Jeu inconnu'))}</select></label>`).join('')
+ body.onchange=e=>{
+  const field=e.target
+  visualVersions.set(field.dataset.version,field.value)
+  preview()
+ }
+}
+async function loadGameSigil(game){
+ const games=GAME_LEGACY_MEMBERS.get(game)||[game]
+ const paths=games.map(gameSigilPath)
+ if(!paths.every(Boolean))return null
+ const images=await Promise.all(paths.map(url=>loadVisualSprite(url).catch(()=>null)))
+ if(!images.every(Boolean))return null
+ return images.length===1?images[0]:images
+}
+const visualBounds=new WeakMap()
 function drawGameSigil(ctx,image,x,y,size){
  if(!image)return
- const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height
- if(!w||!h)return
- const ratio=size/Math.max(w,h)
- ctx.save();ctx.imageSmoothingEnabled=true
- ctx.drawImage(image,x+(size-w*ratio)/2,y+(size-h*ratio)/2,w*ratio,h*ratio)
+ const group=Array.isArray(image)?image:[image]
+ const side=group.length===1?size:size*(group.length===2?.72:.58)
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high'
+ group.forEach((img,i)=>{
+  const box=visiblePixels(img),ratio=side/Math.max(box[2],box[3])
+  const w=box[2]*ratio,h=box[3]*ratio
+  ctx.drawImage(img,...box,x+size-side*(group.length-i)+(side-w)/2,y+size-side+(side-h)/2,w,h)
+ })
  ctx.restore()
 }
 function saveVisualDraft(){
@@ -81,7 +107,8 @@ function saveVisualDraft(){
 }
 function openVisual(model,id){
  visual.model=model
- if(model==='team')visual.goal=String(id)
+ if(model==='favorites')visual.title=''
+ else if(model==='team')visual.goal=String(id)
  else if(model==='bingo')visual.bingoGoal=String(id)
  else {visual.capture=id;visual.cardGame=''}
  saveVisualDraft()
@@ -141,6 +168,7 @@ function bindTeamPicker(root,preview){
   if(!button||button===more)return
   if(button.hasAttribute('data-choice')){
    const i=Number(slot.dataset.slot)
+   visualVersions.delete(String(i))
    visual.team[i]=button.dataset.choice
    slot.innerHTML=teamSlot(i)
    saveVisualDraft()
@@ -150,12 +178,14 @@ function bindTeamPicker(root,preview){
  }
 }
 function visualSettings(root){
+ visualVersions.clear()
+ const fav=visual.model==='favorites'
  const models=Object.entries(visualModels)
  if(annualYears().length)models.push(['annual',new Date().getMonth()===11?'Mon année shiny · Décembre':'Mon année shiny · Archives'])
  else if(visual.model==='annual')visual.model='capture'
  const team=visual.model==='team',annual=visual.model==='annual',seasonal=visual.model==='seasonal',bingo=visual.model==='bingo'
  const period=annual||seasonal
- const choices=team?[]:S.catches.filter(c=>visual.model!=='recap'||c.huntSummary)
+ const choices=team||fav?[]:S.catches.filter(c=>visual.model!=='recap'||c.huntSummary)
  const names=choices.map(c=>[c.id,c.nick?c.nick+' · '+name(c.sp):name(c.sp)])
  const check=(key,label)=>`<label class="row"><input type="checkbox" name="${key}" ${visual.fields[key]?'checked':''}>${label}</label>`
  root.innerHTML=`
@@ -163,7 +193,7 @@ function visualSettings(root){
  <div class="visual-controls visual-source">
  <label>Modèle<select name="model">${opts(models,visual.model)}</select></label>
  ${!annual&&new Date().getMonth()===11?'<button type="button" class="pri" id="yearInReview">Créer mon bilan de l’année</button>':''}
- ${annual?annualSource():seasonal?seasonalSource():bingo?bingoSource():team?`<label>Source<select name="goal">${opts(S.albums.map((a,i)=>[String(i),a.title]),visual.goal,'Équipe personnalisée')}</select></label>
+ ${fav?`<p class="mut">Vitrine · ${Math.min(6,favorites().length)} / 6 favoris</p><button data-a="tab" data-v="vit">Gérer mes favoris</button>`:annual?annualSource():seasonal?seasonalSource():bingo?bingoSource():team?`<label>Source<select name="goal">${opts(S.albums.map((a,i)=>[String(i),a.title]),visual.goal,'Équipe personnalisée')}</select></label>
  ${visual.goal===''?`<div class="visual-slots">${Array.from({length:6},(_,i)=>`<button type="button" data-slot="${i}">${teamSlot(i)}</button>`).join('')}</div>
  <dialog class="team-picker" aria-label="Choisir un exemplaire">
  <label>Rechercher un Pokémon<input type="search" placeholder="Espèce, surnom, jeu ou numéro"></label>
@@ -172,17 +202,17 @@ function visualSettings(root){
  :`<label>Exemplaire<select name="capture">${opts(names,visual.capture,'Choisir une capture')}</select></label>
  ${choices.some(c=>c.id===visual.capture)?`<label>Version sur la carte<select name="cardGame">${gameOptions(visual.cardGame,'Jeu de la capture')}</select></label>`:''}
  ${!choices.length?'<p class="mut">Aucune capture disponible pour ce modèle.</p>':''}`}
- </div><div class="visual-controls visual-custom">
+ <details id="versionChoices" hidden><summary>Versions sur le visuel</summary><p class="mut">Ces choix ne modifient pas tes captures.</p><div></div></details></div><div class="visual-controls visual-custom">
  <details open><summary>Personnaliser</summary>
  <label>Titre<input name="title" maxlength="70" value="${esc(visual.title)}" placeholder="Titre du modèle"></label>
  <label>Pseudo<input name="author" maxlength="40" value="${esc(visual.author)}" placeholder="Facultatif"></label>
- ${period?'<p class="mut">Carte · Portrait 1080 × 1350</p>':bingo?`<p class="mut">Carte · 1080 × ${bingoGrid(S.albums[Number(visual.bingoGoal)]?.ids.length||0).height}</p>`:`<label>Format<select name="format">${opts([['square','Carré · 1080 × 1080'],['portrait','Portrait · 1080 × 1350']],visual.format)}</select></label>`}
+ ${fav?'<p class="mut">Carré · 1080 × 1080</p>':period?'<p class="mut">Carte · Portrait 1080 × 1350</p>':bingo?`<p class="mut">Carte · 1080 × ${bingoGrid(S.albums[Number(visual.bingoGoal)]?.ids.length||0).height}</p>`:`<label>Format<select name="format">${opts([['square','Carré · 1080 × 1080'],['portrait','Portrait · 1080 × 1350']],visual.format)}</select></label>`}
  <fieldset class="visual-themes"><legend>Thème · <span id="themeStatus"></span></legend>
  <div class="row">${Object.entries(visualThemes).map(([id,theme])=>`<button type="button" data-visual-theme="${id}" aria-pressed="false"><span aria-hidden="true" style="background:${theme.accent};border-color:${theme.background}"></span>${theme.label}</button>`).join('')}</div></fieldset>
  <div class="row"><label>Accent<input name="accent" type="color" value="${esc(visual.accent)}"></label><label>Fond<input name="background" type="color" value="${esc(visual.background)}"></label></div>
  <label class="inline-check"><input name="transparent" type="checkbox" ${visual.transparent?'checked':''}>Fond transparent</label>
  </details>
- <details><summary>Informations affichées</summary>${bingo?check('game','Sigle du jeu')+check('lines','Lignes complètes (BINGO)'):period?(check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('count','Rencontres et records')+check('time','Temps de shasse')):team?check('missing','Emplacements manquants')+check('game','Sigle du jeu'):check('game','Jeu')+check('ball','Ball')+check('method','Méthode')+check('date','Date')+check('count','Rencontres')+(visual.model==='recap'?check('phases','Phases et durée'):'')}</details>
+ <details><summary>Informations affichées</summary>${fav?check('game','Sigle du jeu')+check('count','Rencontres'):bingo?check('game','Sigle du jeu')+check('lines','Lignes complètes (BINGO)'):period?(check('game','Sigle du jeu')+check('ball','Ball')+check('method','Méthode')+check('count','Rencontres et records')+check('time','Temps de shasse')):team?check('missing','Emplacements manquants')+check('game','Sigle du jeu'):check('game','Sigle du jeu')+check('ball','Ball')+check('method','Méthode')+check('date','Date')+check('count','Rencontres')+(visual.model==='recap'?check('phases','Phases et durée'):'')}</details>
  </div><div class="visual-output"><canvas id="visualCanvas" aria-label="Aperçu de la carte"></canvas>
  <p id="visualStatus" class="mut" role="status"></p><div class="row visual-actions"><button type="button" class="pri" id="visualDownload" disabled>Exporter en PNG</button>
  <button type="button" id="visualPsd" disabled>Exporter en PSD</button>
@@ -239,8 +269,9 @@ function renderVisual(root){
   status.textContent='Préparation de l’aperçu…'
   try{
    const data=await getVisualData()
-   if(rev!==token||!root.isConnected)return
+   if(rev!==token||!canvas.isConnected)return
    drawVisualCard(canvas,data)
+   versionControls(root,data,preview)
    status.textContent=data.ready?'':data.message||(data.annual?'Aucune capture datée pour cette période.':'Choisis une capture pour créer ton visuel.')
    button.disabled=!data.ready
    psdButton.disabled=exporting||!data.ready
@@ -298,6 +329,14 @@ async function getVisualData(){
  const capture=S.catches.find(c=>c.id===visual.capture&&(visual.model!=='recap'||c.huntSummary))
  const goal=visual.goal===''?null:S.albums[Number(visual.goal)]
  const image=c=>c&&!hidden(c.sp,owned)?loadVisualSprite(sprite(formSprite(c.sp,c.form,c.sex))):null
+ if(visual.model==='favorites'){
+  const list=favorites().slice(0,6)
+  return {favorites:true,ready:!!list.length,message:'Ajoute un favori dans la Vitrine.',members:await Promise.all(list.map(async c=>{
+   const game=visual.fields.game?cardVersion(c.id,c.game):''
+   return {versionKey:c.id,sourceGame:c.game,game,label:c.nick||name(c.sp),count:visual.fields.count?c.n:0,
+    sprite:await image(c),sigil:await loadGameSigil(game)}
+  }))}
+ }
  if(visual.model==='annual')return annualVisualData(image)
  if(visual.model==='seasonal')return seasonalVisualData(image)
  if(visual.model==='bingo')return bingoVisualData()
@@ -311,11 +350,12 @@ async function getVisualData(){
   if(!visual.fields.missing)members=members.filter(m=>m.capture)
   const shown=members.slice(0,12)
   return {ready:true,title:visual.title||(goal?.title||'Dream Team'),detail:ownedCount+' / '+total+' shiny',extra:members.length-shown.length,
-   members:await Promise.all(shown.map(async m=>{
+   members:await Promise.all(shown.map(async (m,i)=>{
+    const sourceGame=m.capture?.game||goal?.game||'',versionKey=i
+    const game=visual.fields.game?cardVersion(i,sourceGame):''
+    m={...m,versionKey,sourceGame,game,sigil:await loadGameSigil(game)}
     if(m.capture||!m.target){
-     const game=visual.fields.game?m.capture?.game:''
-     const [portrait,sigil]=await Promise.all([image(m.capture),game?loadGameSigil(game):null])
-     return {...m,image:portrait,game,sigil}
+     return {...m,image:await image(m.capture)}
     }
     const source=await loadVisualSprite(sprite(m.target)).catch(()=>null)
     if(!source)return {...m,image:null}
@@ -346,6 +386,7 @@ async function getVisualData(){
   recap:recap?{...recap,rows:visual.fields.phases?recap.rows:[]}:null}
 }
 function drawVisualCard(canvas,data,layers){
+ if(data.favorites)return drawFavorites(canvas,data.members,layers)
  if(data.bingo)return drawBingoVisual(canvas,data,layers)
  if(data.annual)return drawAnnualVisual(canvas,data,layers)
  const w=480,h=visual.format==='portrait'?600:480,k=1080/w
@@ -373,7 +414,7 @@ function drawVisualCard(canvas,data,layers){
    if(member.image)sprites.drawImage(member.image,x-size/2,y,size,size)
    else text('?',x,y+size*.7,28,600,accent,100,'center')
    text(member.label,x,y+size+13,13,650,fg,128,'center')
-   if(member.sigil)drawGameSigil(sprites,member.sigil,x+size/2-18,y+size-18,18)
+   if(member.sigil)drawGameSigil(sprites,member.sigil,x+64-23,y+size-23,23)
    else if(member.game)text(member.game,x+size/2,y+size-1,9,800,fg,65,'right')
   })
   if(data.extra)text('+'+data.extra+' autres cibles',24,h-20,12)
@@ -391,7 +432,8 @@ function drawVisualCard(canvas,data,layers){
   if(visual.fields.count){text(recap.count+' rencontres',w/2,y,23,750,accent,w-48,'center');y+=27}
   if(visual.fields.phases){text(recap.time+' · Phase '+recap.phase,w/2,y,14,600,fg,w-48,'center');y+=23}
  }
- for(const [,label,value] of data.fields||[]){
+ for(const [key,label,value] of data.fields||[]){
+  if(key==='game'&&data.sigil)continue
   line(y);y+=19;text(label,24,y,13,650);text(value,w-24,y,14,550,fg,290,'right');y+=12
  }
  if(recap?.rows.length){
@@ -405,4 +447,48 @@ function drawVisualCard(canvas,data,layers){
    y+=28
   })
  }
+}
+
+function visiblePixels(img){
+ if(visualBounds.has(img))return visualBounds.get(img)
+ const c=document.createElement('canvas');c.width=img.width;c.height=img.height
+ const ctx=c.getContext('2d');ctx.drawImage(img,0,0)
+ const pixels=ctx.getImageData(0,0,c.width,c.height).data
+ let l=c.width,r=0,t=c.height,b=0
+ for(let i=3;i<pixels.length;i+=4)if(pixels[i]){
+ const p=i>>2,x=p%c.width,y=Math.floor(p/c.width)
+ l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}
+ const box=r<l?[0,0,img.width,img.height]:[l,t,r-l+1,b-t+1];visualBounds.set(img,box);return box
+}
+function drawFavorites(canvas,members,layers){
+ canvas.width=canvas.height=1080
+ const [back,frame,sprites,ink]=visualContexts(canvas,1,layers)
+ let c=back
+ const bg=visual.transparent?'#121e2a':visual.background
+ const {foreground:fg,accent:mint}=visualInk(bg,visual.accent),gold='#ffd47c'
+ const g=c.createLinearGradient(0,0,300,1080);g.addColorStop(0,bingoMix(bg,mint,.17));g.addColorStop(1,bg);c.fillStyle=g;if(!visual.transparent)c.fillRect(0,0,1080,1080)
+ function text(s,x,y,size,color,align='center',weight=700){const c=ink;c.font=weight+' '+size+'px system-ui';c.fillStyle=color;c.textAlign=align;c.fillText(s,x,y,align==='center'&&y>300?264:align==='left'?740:960)}
+ function star(x,y,r,color,n=4){const c=frame;c.fillStyle=color;c.beginPath();for(let i=0;i<2*n;i++){let a=Math.PI*i/n-Math.PI/2,d=i%2?r*.41:r;c.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d)}c.closePath();c.fill()}
+ for(let i=1;i<110;i++)star(i*2677%1080,i*i*73%1080,3+i%8,'#b4ede520')
+ star(62,65,15,mint);text(visual.author||'MonShinyDex',86,75,29,mint,'left');text(new Date().getFullYear(),1032,75,29,mint,'right')
+ text(visual.title||'Mes six favoris',540,184,80,fg)
+ for(const x of [393,687]){c.fillStyle='#69cbbe75';c.fillRect(x-110,230,220,2)}star(540,231,15,gold)
+ c=frame
+ const w=312
+ members.slice(0,6).forEach(({sprite,sigil,label,count,game},i)=>{
+ const x=48+168*(3-Math.min(3,members.length-3*Math.floor(i/3)))+336*(i%3),y=(members.length<4?440:282)+368*Math.floor(i/3)
+ for(const ctx of new Set([frame,sprites,ink])){ctx.save();ctx.translate(x,y)}
+ c.beginPath();c.roundRect(0,0,w,344,32);c.fillStyle=bingoMix(bg,mint,.19);c.fill();c.strokeStyle=bingoMix(bg,mint,.62);c.lineWidth=2;c.stroke()
+ c.strokeStyle='#68caba52';c.beginPath();c.arc(156,139,112,0,Math.PI*2);c.moveTo(44,139);c.lineTo(268,139);c.stroke()
+ star(34,35,16,gold,5)
+ function place(img,cx,cy,size,smooth){
+ const c=sprites,box=visiblePixels(img),k=size/Math.max(box[2],box[3]),dw=box[2]*k,dh=box[3]*k
+ c.imageSmoothingEnabled=smooth;c.imageSmoothingQuality='high';c.drawImage(img,...box,cx-dw/2,cy-dh/2,dw,dh)}
+ if(sprite)place(sprite,156,game&&!sigil?128:138,Math.min(212,visiblePixels(sprite)[3]*3.6),false)
+ const s=w*.16
+ if(sigil)drawGameSigil(sprites,sigil,w-16-s,248-s,s)
+ else if(game)text(game,156,252,18,mint)
+ text(label,156,count?288:303,30,fg);if(count)text(encounterCount(count)+' rencontres',156,322,21,mint,'center',550)
+ for(const ctx of new Set([frame,sprites,ink]))ctx.restore()
+ })
 }

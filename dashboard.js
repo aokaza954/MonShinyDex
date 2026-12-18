@@ -154,7 +154,7 @@ function shareArtwork(kind,data){
  const list=kind==='team'?data:kind==='hunt'?[data]:[],owned=got()
  const masked=c=>hidden(c.sp,owned)
  const images=list.map(c=>masked(c)?null:loadVisualSprite(sprite(formSprite(c.sp,c.form,c.sex))).catch(()=>null))
- Promise.all(images).then(sprites=>{
+ Promise.all([Promise.all(images),loadGameSigil(data.game)]).then(([sprites,sigil])=>{
   if(!canvas.isConnected)return
   function draw(){
    const t=visualThemes[select.value],{foreground:fg,accent}=visualInk(t.background,t.accent)
@@ -176,7 +176,8 @@ function shareArtwork(kind,data){
     const h=data
     icon(0,540,324,310)
     text(masked(h)?'#'+h.sp:name(h.sp),540,510,60)
-    text([h.game,h.method].filter(Boolean).join(' · '),540,568,32,accent)
+    if(sigil)drawGameSigil(ctx,sigil,866,222,144)
+    text([!sigil&&h.game,h.method].filter(Boolean).join(' · '),540,568,32,accent)
     block(56,618,968,286,accent,.09)
     text(encounterCount(h.n),540,785,144,accent,880)
     text('rencontres  ·  phase '+(h.phases+1),540,857,38)
@@ -216,5 +217,5 @@ document.addEventListener('click',e=>{
   const h=hunt(button.dataset.artHunt)
   if(h)shareArtwork('hunt',{...h})
  }
- if(e.target.closest('#artTeam'))shareArtwork('team',favorites().slice(0,6))
+ if(e.target.closest('#artTeam'))openVisual('favorites')
 })

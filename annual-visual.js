@@ -93,13 +93,17 @@ async function periodVisualData(image,{period,captures,heroId,title,season}){
  const data=annualStats(captures)
  const ballUrl=fields.ball&&data.ball&&!data.ball.includes(' / ')?/src="([^"]+)"/.exec(captureBall(data.ball))?.[1]:null
  const favorite=S.catches.find(c=>c.id===visual.favorite)||null
+ const versions=[{versionKey:'period',label:'Jeu le plus fréquent',sourceGame:data.game}]
+ data.game=cardVersion('period',data.game)
+ const favoriteGame=favorite&&cardVersion('favorite:'+favorite.id,favorite.game)
+ if(favorite)versions.push({versionKey:'favorite:'+favorite.id,label:favorite.nick||name(favorite.sp),sourceGame:favorite.game})
  const favoriteImage=favorite?await Promise.resolve(image(favorite)).catch(()=>null):null
  const [heroImage,shortImage,longImage,ballImage,gameImage]=await Promise.all([
   image(hero),fields.count?image(data.shortest):null,fields.count?image(data.longest):null,
   ballUrl?loadVisualSprite(ballUrl).catch(()=>null):null,
   fields.game?loadGameSigil(data.game):null
  ])
- return {ready:!!hero,annual:true,period,season,favorite:favorite&&{capture:favorite,image:favoriteImage},captures:captures.length,...data,heroImage,shortImage,longImage,ballImage,gameImage,fields,
+ return {ready:!!hero,annual:true,period,season,versions,favorite:favorite&&{game:favoriteGame,capture:favorite,image:favoriteImage,sigil:fields.game?await loadGameSigil(favoriteGame):null},captures:captures.length,...data,heroImage,shortImage,longImage,ballImage,gameImage,fields,
   title:visual.title||title}
 }
 function drawSnowflake(ctx,x,y,radius,angle){
@@ -237,8 +241,9 @@ function drawAnnualVisual(canvas,data,layers){
   frame.globalAlpha=.1;frame.fillStyle=accent;frame.fillRect(24,y,432,104);frame.globalAlpha=1
   text('★ '+(visual.favoriteTitle||'Mon favori'),38,y+25,14,700,accent,400)
   show(image,34,y+22,80)
-  text(capture.nick||name(capture.sp),124,y+54,24,780,fg,320)
-  text([capture.nick&&name(capture.sp),capture.game].filter(Boolean).join(' · '),124,y+73,12,500,mut,320)
+  text(capture.nick||name(capture.sp),124,y+54,24,780,fg,data.favorite.sigil?204:320)
+  if(data.favorite.sigil)drawGameSigil(sprites,data.favorite.sigil,398,y+16,46)
+  text([capture.nick&&name(capture.sp),data.fields.game&&!data.favorite.sigil&&data.favorite.game].filter(Boolean).join(' · '),124,y+73,12,500,mut,320)
   const when=/^\d{4}-\d{2}-\d{2}$/.test(capture.date||'')?capture.date.split('-').reverse().join('/'):capture.date
   text([annualCount(capture)>0&&encounterCount(annualCount(capture))+' rencontres',when].filter(Boolean).join(' · '),124,y+94,13,700,accent,320)
  }
@@ -246,7 +251,7 @@ function drawAnnualVisual(canvas,data,layers){
  habits.forEach(([label,value,image],i)=>{
   const x=24+i*foot
   text(label,x,538+shift,13,700,mut,foot-9)
-  if(label==='Jeu')drawGameSigil(sprites,image,x,545+shift,18)
+  if(label==='Jeu'&&image){drawGameSigil(sprites,image,x+(Array.isArray(image)?30:0),542+shift,24);return}
   else show(image,x,545+shift,18)
   text(value,x+(image?23:0),560+shift,14,700,accent,foot-(image?32:9))
  })

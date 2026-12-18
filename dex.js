@@ -136,6 +136,7 @@ async function goalImage(a){
     await pic.decode()
     return pic
    }))
+   const sigils=await Promise.all(row.map(m=>loadGameSigil(m.c?.game||a.game)))
    row.forEach(({c,label,mask},j)=>{
     let pic=pics[j]
     if(pic&&!c){
@@ -146,6 +147,7 @@ async function goalImage(a){
      pic=shade
     }
     posterCard(tile,pic,(c?'✓ ':mask?'? ':'')+label)
+    drawGameSigil(tile.getContext('2d'),sigils[j],141,120,27)
     ctx.drawImage(tile,mid-row.length*95+j*190+3,108+i/cols*200)
    })
   }
@@ -350,8 +352,10 @@ function poster(){
    $('#sheet').querySelectorAll('canvas').forEach((canvas,i)=>{
     const capture=rows[i]
     posterCard(canvas,null,label(capture))
-    getSprite(formSprite(capture.sp,capture.form,capture.sex)).then(pic=>{
-     if(canvas.isConnected)posterCard(canvas,pic,label(capture))
+    Promise.all([getSprite(formSprite(capture.sp,capture.form,capture.sex)),loadGameSigil(capture.game)]).then(([pic,sigil])=>{
+     if(!canvas.isConnected)return
+     posterCard(canvas,pic,label(capture))
+     drawGameSigil(canvas.getContext('2d'),sigil,141,120,27)
     }).catch(()=>{})
    })
   }
@@ -396,12 +400,14 @@ function poster(){
      const pagination=selection.length>pageSize?' · '+(1+i/pageSize)+' / '+Math.ceil(selection.length/pageSize):''
      ctx.fillText(subtitle+pagination,canvas.width/2,81)
      const pics=await Promise.all(page.map(c=>getSprite(formSprite(c.sp,c.form,c.sex))))
+     const sigils=await Promise.all(page.map(c=>loadGameSigil(c.game)))
      const tile=document.createElement('canvas')
      page.forEach((c,j)=>{
       const row=Math.floor(j/cols),rowCount=Math.min(cols,page.length-row*cols)
       const rowWidth=rowCount*stepX-cardGap
       const x=Math.round((canvas.width-rowWidth)/2)+j%cols*stepX
       posterCard(tile,pics[j],labels[i+j])
+      drawGameSigil(tile.getContext('2d'),sigils[j],141,120,27)
       ctx.drawImage(tile,x,102+row*stepY)
      })
      files.push(await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG indisponible')))))

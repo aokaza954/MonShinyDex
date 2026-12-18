@@ -28,19 +28,19 @@ async function bingoVisualData(){
  const owned=got(),members=goalMembers(goal,owned)
  const {size,rows,height}=bingoGrid(members.length),free=size===5&&visual.bingoFree&&members.length>0
  const slots=size*rows,needed=slots-(free?1:0),picked=members.slice(0,needed)
- const loaded=await Promise.all(picked.map(async m=>{
-  const game=m.c?.game||goal.game||''
+ const loaded=await Promise.all(picked.map(async (m,versionKey)=>{
+  const sourceGame=m.c?.game||goal.game||'',game=cardVersion(versionKey,sourceGame)
   const [image,sigil]=await Promise.all([
    m.c||!m.mask?loadVisualSprite(sprite(formSprite(m.id,m.c?.form,m.c?.sex))).catch(()=>null):null,
    visual.fields.game?loadGameSigil(game):null
   ])
-  return {m,image,game,sigil}
+  return {m,image,game,sigil,versionKey,sourceGame}
  }))
  const cells=[]
  for(let i=0,k=0;i<slots;i++){
   if(free&&i===Math.floor(slots/2)){cells.push({free:true});continue}
   const item=loaded[k++]
-  cells.push(item?{id:item.m.id,owned:Boolean(item.m.c),mask:item.m.mask,image:item.image,game:item.game,sigil:item.sigil}:{empty:true})
+  cells.push(item?{id:item.m.id,label:item.m.label,versionKey:item.versionKey,sourceGame:item.sourceGame,owned:Boolean(item.m.c),mask:item.m.mask,image:item.image,game:item.game,sigil:item.sigil}:{empty:true})
  }
  return {ready:true,bingo:true,size,height,cells,title:visual.title||'Bingo · '+goal.title,goal}
 }
