@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' blob: data: https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; script-src 'sha256-orLT1QFxYyC83RrQjBS6ksIXeOcg+rK+Ma0P7450bxo=' 'sha256-yyIxNNEi2VfBhSM55/2RnykmLZI8yGUb675BwQe+YKw=' 'self' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://rkxjovarsezfugsoonkg.supabase.co"><meta name="referrer" content="strict-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' blob: data: https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; script-src 'sha256-BNn+TpsmGLliYf7+P2hQBO2xmvRkpCFQHzvQ8AkLS8Q=' 'sha256-yyIxNNEi2VfBhSM55/2RnykmLZI8yGUb675BwQe+YKw=' 'self' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://rkxjovarsezfugsoonkg.supabase.co"><meta name="referrer" content="strict-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101923"><link rel="apple-touch-icon" href="./icon-180.png"><title>MonShinyDex</title>
 <style>
 :root{--bg:#14161f;--card:#1e2130;--line:#2e3348;--txt:#eef0f7;--mut:#939ab5;--gold:#ffd257;--red:#ff6b6b}
@@ -540,10 +540,10 @@ function proposeShinies(all){
     const advanced=capture&&isEvolution(capture.sp,p.sp)
     const kind=status==='match'?(captureNeedsUpdate(capture,p)?'update':'complete'):status
     counts[kind]++
-    const who=capture?.nick||name(capture?.sp??p.sp), preciseGame=importGameRefinement(capture,p)
+    const who=capture?.nick||name(capture?.sp??p.sp), preciseGame=importGameRefinement(capture,p), preciseForm=importFormRefinement(capture,p)
     const messages={
       new:'Nouvel exemplaire',
-      update:'Mettre à jour la fiche de '+who+(advanced?' · évolution vers '+name(p.sp):'')+(preciseGame?' · préciser le jeu : '+preciseGame:''),
+      update:'Mettre à jour la fiche de '+who+(advanced?' · évolution vers '+name(p.sp):'')+(preciseGame?' · préciser le jeu : '+preciseGame:'')+(preciseForm?' · préciser la forme : '+preciseForm:''),
       complete:'Déjà dans le Dex · fiche de '+who,
       ambiguous:'Correspondance incertaine · coche uniquement pour ajouter un nouvel exemplaire'
     }
@@ -607,6 +607,8 @@ function proposeShinies(all){
       }else if(!edit.method)edit.method=bulk.value
       if(existing){
         changes.push([{...existing},existing])
+        const preciseForm=importFormRefinement(existing,p)
+        if(preciseForm&&edit.pid===capturePID(p)&&!edit.ivs.some((v,j)=>Number.isInteger(v)&&Number.isInteger(p.ivs?.[j])&&v!==p.ivs[j]))existing.form=preciseForm
         const preciseGame=importGameRefinement(existing,p)
         if(preciseGame&&edit.pid===capturePID(p))existing.game=preciseGame
         if(isEvolution(existing.sp,p.sp))evolveCapture(existing,p.sp)

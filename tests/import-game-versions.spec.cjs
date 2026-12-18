@@ -161,7 +161,7 @@ test('Réimport : variantes HeartGold / SoulSilver, sans assouplir les preuves',
   assert.equal(local.game,game)
  }
 })
-for (const [label,mobile] of [['HeartGold / SoulSilver',false],['HeartGold SoulSilver',false],['HeartGold/SoulSilver',true]])
+for (const [label,mobile] of [['HeartGold / SoulSilver',false],['HeartGold SoulSilver',false],['HeartGold/SoulSilver',true],['Sancoki',true]])
 test('Sauvegardes : précision, annulation et réimport sans doublon ('+label+(mobile?' · mobile':'')+')',
 
  {skip:!process.env.BASE_URL},async()=>{
@@ -174,7 +174,8 @@ test('Sauvegardes : précision, annulation et réimport sans doublon ('+label+(m
   page.on('pageerror',err=>errors.push(err.message))
   page.on('dialog',dialog=>{errors.push(dialog.message());dialog.dismiss()})
   await page.route('https://**',route=>route.abort())
-  const legacy={game:label,sp:25,id:'importv1',sig:'1:1:0',nick:'Pika local',notes:'Mes notes',n:250}
+  const shell=label==='Sancoki'
+  const legacy={game:shell?'HeartGold':label,sp:shell?422:25,id:'importv1',sig:'1:1:0',nick:'Pika local',notes:'Mes notes',n:250}
   await page.addInitScript(c=>{
    if(!sessionStorage.importSeed){
     localStorage.setItem('monshinydex.v1',JSON.stringify({catches:[c],hunts:[],journal:[],albums:[],wish:[]}))
@@ -184,7 +185,7 @@ test('Sauvegardes : précision, annulation et réimport sans doublon ('+label+(m
   },legacy)
   await page.goto(process.env.BASE_URL)
   const image=Buffer.alloc(512*1024)
-  pk(7).copy(image,256)
+  pk(7,shell?{species:422,form:1}:{}).copy(image,256)
   async function upload(name,buffer,expected){
    const backup=page.locator('#nav [data-tool=backup]')
    if(mobile&&!await backup.isVisible())await page.locator('#mobileMore').click()
@@ -197,18 +198,21 @@ test('Sauvegardes : précision, annulation et réimport sans doublon ('+label+(m
   }
   const check=page.locator('#dlg .pick input[name=p]')
   const inspect=()=>page.evaluate(()=>S.catches)
-  const text=await upload('partie.sav',image,/préciser le jeu : HeartGold/)
-  assert.match(text,/préciser le jeu : HeartGold/)
+  const expected=shell?/préciser la forme : Mer Orient/:/préciser le jeu : HeartGold/
+  const text=await upload('partie.sav',image,expected)
+  assert.match(text,expected)
   assert.equal(await check.isChecked(),false)
   assert.equal((await inspect())[0].game,legacy.game)
   await page.locator('#dlg [data-a=close]').click()
   assert.equal((await inspect())[0].game,legacy.game)
-  await upload('partie.sav',image,/préciser le jeu : HeartGold/)
+  assert.equal((await inspect())[0].form||'','')
+  await upload('partie.sav',image,expected)
   await check.check()
   await page.getByText('Enregistrer la sélection',{exact:true}).click()
   await page.reload()
   const after=await inspect()
   assert.equal(after.length,1)
+  if(shell)assert.equal(after[0].form,"Mer Orient")
   for(const [key,value] of Object.entries({...legacy,game:'HeartGold'}))assert.equal(after[0][key],value)
   assert.match(await upload('partie.sav',image,/Déjà dans le Dex/),/Déjà dans le Dex/)
   assert.equal(await check.isChecked(),false)
@@ -288,4 +292,21 @@ test('Formes • Zarbi DV, PID et ponctuation, sauvegardes chiffrées et signatu
  assert.equal(worker.storedForm(925,0,9),'Famille de Trois')
  assert.equal(worker.storedForm(80,1,8),'')
  assert.equal(worker.storedForm(80,2,8),'Galar')
+})
+
+test('Réimport des formes : preuve forte, alias, conflits et doublons',()=>{
+ known.set(422,[422,'Sancoki'])
+ const p=read(pk(7,{species:422,form:1}))[0]
+ const c={...p,id:'old',form:''}
+ const refine=worker.importFormRefinement
+ assert.equal(refine(c,p),'Mer Orient')
+ assert.equal(refine({...c,pid:'',sig:''},p),'')
+ assert.equal(refine({...c,game:'Platine'},p),'')
+ assert.equal(refine({...c,form:'Ouest'},p),'')
+ assert.equal(refine(c,{...p,form:'Inconnue'}),'')
+ const match=(...rows)=>worker.matchImportedCaptures([p],rows)[0].status
+ assert.equal(match({...c,form:'Est'}),'match')
+ assert.equal(match({...c,form:'Ouest'}),'ambiguous')
+ assert.equal(match(c,{...c,id:'second'}),'ambiguous')
+ assert.equal(c.form,'')
 })

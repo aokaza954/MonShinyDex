@@ -164,7 +164,10 @@ function captureMatch(local,found){
  const nature=identityText(local.nature),foundNature=identityText(found.nature)
  // Un surnom peut avoir été personnalisé dans le Dex après l’import.
  if(!sameSignature&&nick&&foundNick&&nick!==foundNick||nature&&foundNature&&nature!==foundNature)return 0
- if(local.sp===found.sp&&local.form&&found.form&&identityText(local.form)!==identityText(found.form))return 0
+ if(local.sp===found.sp&&identityText(local.form)&&identityText(found.form)){
+  const canonical=c=>identityText(knownForm(c.sp,c.form)?.[0]||c.form)
+  if(canonical(local)!==canonical(found))return 0
+ }
  for(const key of ['ivs','dvs']){
   if(local[key]?.some((value,i)=>Number.isInteger(value)&&Number.isInteger(found[key]?.[i])&&value!==found[key][i]))return 0
  }
@@ -247,7 +250,18 @@ function importGameRefinement(c,p){
  if(!sig&&!ivMatch)return ''
  return gameInScope(p.game,localGame)||historicalUnysMismatch(c,p,rank)?p.game:''
 }
+// Appelé uniquement pour une correspondance unique dans l’aperçu.
+function importFormRefinement(c,p){
+ if(!c||c.sp!==p.sp||identityText(c.form)||!p.form)return ''
+ const rank=captureMatch(c,p)
+ if(!importGamesCompatible(c,p,rank))return ''
+ const zarbi=p.sp===201&&rank===3&&/^g2:\d+:\d+:\d+:201$/.test(p.sig)
+ const ivMatch=rank===2&&ivStats.every((_,i)=>Number.isInteger(c.ivs?.[i])&&c.ivs[i]===p.ivs?.[i])
+ if(!zarbi&&!importSignatureMatches(p,rank)&&!ivMatch)return ''
+ return knownForm(p.sp,p.form)?.[0]||''
+}
 function captureNeedsUpdate(c,p){
+ if(importFormRefinement(c,p))return true
  if(importGameRefinement(c,p))return true
  if(decorations(p).some(label=>!decorations(c).includes(label)))return true
  if(isEvolution(c.sp,p.sp)||(!c.sig&&p.sig)||(!capturePID(c)&&capturePID(p)))return true
