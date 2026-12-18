@@ -118,12 +118,14 @@ function persistRivalSession(){
 }
 function clearRivalSession(){
  authGeneration++
+ favoriteMark=null;favoritePending=null;clearTimeout(favoriteTimer)
  checkedProfile=checkedConfig=null;shareNote='';clearTimeout(shareTimer)
  session='';refreshToken='';expiresAt=0;rememberId='';profile={}
  try{localStorage.removeItem(rivalSessionKey)}catch{}
 }
 function acceptRivalSession(result,remember){
  authGeneration++
+ favoriteMark=null;favoritePending=null;clearTimeout(favoriteTimer)
  checkedProfile=checkedConfig=null;shareNote='';clearTimeout(shareTimer)
  session=result.access_token
  refreshToken=result.refresh_token||''
@@ -168,6 +170,7 @@ async function renewRivalSession(force=false){
 }
 function clearRivalMemory(){
  authGeneration++
+ favoriteMark=null;favoritePending=null;clearTimeout(favoriteTimer)
  checkedProfile=checkedConfig=null;shareNote='';clearTimeout(shareTimer)
  session='';refreshToken='';expiresAt=0;rememberId='';profile={}
 }
@@ -219,7 +222,7 @@ async function run(task){
  try{await task()}catch(error){alert(error.message)}finally{busy=false}
 }
 async function refresh(op='list',argument='',scores=[]){
- profile=await request('/rest/v1/rpc/dex_rivals',{op,argument,scores})
+ profile=safeProfile(await request('/rest/v1/rpc/dex_rivals',{op,argument,scores}))
  if(tab==='rivals')home()
 }
 const inviteKey='monshinydex.invitation'
@@ -401,7 +404,33 @@ function shareDetailsOption(checked){
  return `<label class="row"><input type="checkbox" id="shareDetails" ${checked?'checked':''}>Partager les détails de la capture</label>
  <p class="mut">Surnom, Ball, forme, sexe, nature, talent, IV/DV et distinctions. Le PID et les notes restent privés.</p>`
 }
-const signature=rows=>rows.map(s=>JSON.stringify(s,Object.keys(s).sort())).sort().join()
+const validShared=s=>s&&typeof s==='object'&&typeof s.pokemon==='string'&&typeof s.game==='string'
+const safeScores=rows=>Array.isArray(rows)?rows.filter(validShared):[]
+const signature=rows=>safeScores(rows).map(s=>JSON.stringify(s,Object.keys(s).sort())).sort().join()
+function safeProfile(p){
+ if(!p||typeof p!=='object')return {}
+ return {...p,duels:Array.isArray(p.duels)?p.duels.filter(d=>d&&typeof d.id==='string'&&typeof d.name==='string').map(d=>({...d,mine:safeScores(d.mine),other:safeScores(d.other),myFavorites:Array.isArray(d.myFavorites)?safeScores(d.myFavorites).slice(0,6):null,otherFavorites:Array.isArray(d.otherFavorites)?safeScores(d.otherFavorites).slice(0,6):null})):[]}
+}
+function previewChanges(before,after){
+ const pending=before.map(s=>signature([s]))
+ let added=0,unchanged=0
+ for(const s of after){const i=pending.indexOf(signature([s]));if(i<0)added++;else{unchanged++;pending.splice(i,1)}}
+ return {added,removed:pending.length,unchanged}
+}
+function previewShare(duels,selected,apply){
+ const html=duels.map(d=>{const x=previewChanges(d.mine,selected);return '<h3>Vu par '+esc(d.name)+'</h3><p>Ajoutés : '+x.added+' · Retirés : '+x.removed+' · Inchangés : '+x.unchanged+'</p>'}).join('')
+ const preview=document.createElement('section')
+ preview.className='rival-card share-preview'
+ preview.innerHTML=html+'<p class="mut">'+esc(shareReceipt(selected))+'</p><details><summary>Pokémon et détails qui seront visibles</summary><ul>'+selected.map(s=>'<li>'+esc([s.pokemon,s.game,s.method,s.date,s.n,...Object.entries(shareableDetails(s)).map(([k,v])=>k+': '+v)].filter(Boolean).join(' · '))+'</li>').join('')+'</ul></details><div class="row"><button id="previewCancel">Modifier</button><button class="pri" id="previewConfirm">Confirmer le partage</button></div>'
+ const host=$('#dlg');host.append(preview)
+ const buttons=[...host.querySelectorAll('button,input,select')].filter(e=>!preview.contains(e)&&!e.disabled)
+ buttons.forEach(e=>e.disabled=true)
+ const close=()=>{preview.remove();buttons.forEach(e=>e.disabled=false)}
+ $('#previewCancel').onclick=close
+ $('#previewConfirm').onclick=()=>{close();apply()}
+ preview.scrollIntoView({block:'nearest'})
+}
+
 function verifySharedScores(result,duelId,scores){
  const stored=result.duels?.find(duel=>duel.id===duelId)?.mine
  if(!stored||signature(stored)!==signature(scores))throw Error('Le serveur n’a pas confirmé les données envoyées. Réessaie puis actualise Rivalités.')
@@ -459,12 +488,58 @@ async function autoShare(){
   if(shareNote!==receipt){shareNote=receipt;changed=true}
  }catch(error){if(!current())return;checkedProfile=null;shareNote='Partage non envoyé : '+error.message;changed=true}
  finally{sharing=false}
- if(changed&&tab==='rivals')home(true)
+ if(changed&&tab==='rivals'&&!rivalEditing())mountDuo()
+}
+const favoriteRows=()=>favorites().slice(0,6).map(c=>({pokemon:name(c.sp),game:scoreText(c.game,'Autre')}))
+let favoriteMark=null,favoriteTimer,favoriteBusy=false,favoritePending=null
+function scheduleFavorites(){
+ if(!session||!profile.code||broken||staleDex)return
+ const rows=favoriteRows(),mark=JSON.stringify(rows)
+ if(favoriteMark===null){favoriteMark=mark;return}
+ if(mark!==favoriteMark){favoriteMark=mark;if(profile.duels.some(d=>d.accepted&&Array.isArray(d.myFavorites)))favoritePending={rows,generation:authGeneration,account:profile.code}}
+ if(!favoritePending)return
+ clearTimeout(favoriteTimer);favoriteTimer=setTimeout(flushFavorites,500)
+}
+async function flushFavorites(){
+ if(favoriteBusy||busy||!favoritePending||!navigator.onLine){if(favoritePending)favoriteTimer=setTimeout(flushFavorites,2000);return}
+ const batch=favoritePending,{rows,generation,account}=batch
+ if(generation!==authGeneration||account!==profile.code){favoritePending=null;return}
+ favoriteBusy=true
+ try{
+  for(const d of profile.duels.filter(d=>d.accepted&&Array.isArray(d.myFavorites))){
+   const updated=await request('/rest/v1/rpc/dex_rivals',{op:'favorites_update',argument:d.id,scores:rows},true,()=>generation===authGeneration&&account===profile.code&&favoritePending===batch)
+   if(generation!==authGeneration)return
+   const target=profile.duels.find(x=>x.id===d.id),fresh=updated.duels?.find(x=>x.id===d.id)
+   if(target&&fresh)target.myFavorites=fresh.myFavorites
+  }
+  if(favoritePending===batch)favoritePending=null
+  favoriteNote=''
+  if(tab==='rivals'&&!rivalEditing())mountDuo()
+ }catch{favoriteNote='Favoris en attente de synchronisation.'}
+ finally{favoriteBusy=false;if(favoritePending)favoriteTimer=setTimeout(flushFavorites,2000)}
+}
+window.addEventListener('online',()=>{if(favoritePending)flushFavorites()})
+let favoriteNote=''
+function favoriteAction(duel){
+ const enabled=Array.isArray(duel.myFavorites),rows=enabled?[]:favoriteRows()
+ const generation=authGeneration
+ panel('Vu par '+duel.name,'<p>'+ (enabled?'Tes favoris seront retirés de la vue de ce rival.':'Ce rival verra les Pokémon et jeux de tes six favoris, et leurs changements. Aucun autre détail de capture n’est envoyé.')+'</p><ul>'+rows.map(s=>'<li>'+esc(s.pokemon+' · '+s.game)+'</li>').join('')+'</ul><div class="row"><button id="favoriteCancel">Annuler</button><button class="pri" id="favoriteConfirm">'+(enabled?'Retirer le partage':'Partager mes favoris')+'</button></div>')
+ $('#favoriteCancel').onclick=()=>dlg.close()
+ $('#favoriteConfirm').onclick=()=>run(async()=>{
+  const updated=await request('/rest/v1/rpc/dex_rivals',{op:enabled?'favorites_disable':'favorites_enable',argument:duel.id,scores:rows},true,()=>generation===authGeneration)
+  if(generation!==authGeneration)return
+  profile=safeProfile(updated)
+  const target=profile.duels.find(d=>d.id===duel.id)
+  if(!target||Array.isArray(target.myFavorites)===enabled)throw Error('Le serveur n’a pas confirmé le partage des favoris.')
+  favoriteMark=JSON.stringify(favoriteRows())
+  dlg.close();home(true)
+ })
 }
 const baseSave=save
 save=function(countersOnly,changes){
  baseSave(countersOnly)
  scheduleRace()
+ scheduleFavorites()
  if(!changes?.length||!activeShare())return
  const score=projection(shareConfig())
  if(changes.some(([a,b])=>JSON.stringify(score(a))!==JSON.stringify(score(b))))scheduleShare()
@@ -502,24 +577,30 @@ function chooseShared(){
   if(config.auto&&!!config.details===next.details&&excluded.size===next.excluded.length&&next.excluded.every(id=>excluded.has(id))){
    dlg.close();home();return
   }
-  if(!setShareConfig(next))return
-  shareNote=S.catches.length?'Envoi des captures en cours…':'';dlg.close();home()
+  const selected=S.catches.map(projection(next)).filter(Boolean)
+  previewShare(profile.duels.filter(d=>d.accepted),selected,()=>{
+   if(!setShareConfig(next))return
+   shareNote=S.catches.length?'Envoi des captures en cours…':'';dlg.close();home()
+  })
  }
  count()
 }
 
 /* ---- Pokédex comparé ---- */
-let duo={rival:'',filter:'all',q:'',gen:''}
-const duoLabels={both:'Tous les deux',me:'Toi seul',rival:'Rival seul',none:'Aucun des deux'}
+let duo={rival:'',filter:'all',q:'',gen:'',view:'shared'}
+const duoViewKey=id=>'monshinydex.rival.view.'+profile.code+'.'+id
+function readDuoView(id){try{return localStorage.getItem(duoViewKey(id))==='full'?'full':'shared'}catch{return 'shared'}}
+
+const duoLabels={both:'En commun',me:'Chez moi seulement',rival:'Chez mon rival seulement',none:'Aucun des deux'}
 function duoData(duel){
- const group=rows=>rows.reduce((map,s)=>{const k=cleanName(s.pokemon);map.set(k,[...(map.get(k)||[]),s]);return map},new Map())
+ const group=rows=>safeScores(rows).reduce((map,s)=>{const k=cleanName(s.pokemon);map.set(k,[...(map.get(k)||[]),s]);return map},new Map())
  /* Pour moi : ce que j'ai sur cet appareil, à défaut ce que j'ai partagé */
  const samples=new Map()
  for(const c of S.catches)if(!samples.has(c.sp))samples.set(c.sp,c)
  const local=group(S.catches.map(toScore)),mine=group(duel.mine),other=group(duel.other)
  return SPECIES.map(([id,label,gen])=>{
-  const k=cleanName(label),me=local.get(k)||mine.get(k)||[],rival=other.get(k)||[]
-  return{id,label,gen,me,rival,portrait:samples.get(id)||me[0]||rival[0],state:me.length?(rival.length?'both':'me'):(rival.length?'rival':'none'),secret:local.has(k)&&!mine.has(k)}
+  const k=cleanName(label),me=(duo.view==='full'?local:mine).get(k)||[],rival=other.get(k)||[]
+  return{id,label,gen,me,rival,portrait:(duo.view==='full'?samples.get(id):null)||me[0]||rival[0],state:me.length?(rival.length?'both':'me'):(rival.length?'rival':'none'),secret:duo.view==='full'&&local.has(k)&&!mine.has(k)}
  })
 }
 function drawDuo(duel){
@@ -527,27 +608,27 @@ function drawDuo(duel){
  const total=key=>pool.filter(r=>r.state===key).length
  const both=total('both'),me=total('me'),rival=total('rival')
  $('#duoScore').innerHTML=`<div class="duo-me"><small>${esc(profile.name)}</small><strong>${me+both}</strong></div><div class="duo-both"><small>En commun</small><strong>${both}</strong></div><div class="duo-rival"><small>${esc(duel.name)}</small><strong>${rival+both}</strong></div>`
- $('#duoChips').innerHTML=[['all','Toutes',pool.length],...Object.keys(duoLabels).map(k=>[k,duoLabels[k],total(k)])].map(([k,l,n])=>`<button data-duo="${k}" class="duo-chip duo-${k}" aria-pressed="${duo.filter===k}">${l} · ${n}</button>`).join('')
+ $('#duoChips').innerHTML=[['all','Obtenus',pool.length-total('none')],...Object.keys(duoLabels).map(k=>[k,duoLabels[k],total(k)])].map(([k,l,n])=>`<button data-duo="${k}" class="duo-chip duo-${k}" aria-pressed="${duo.filter===k}">${l} · ${n}</button>`).join('')
  const q=cleanName(duo.q).replace(/^#/,'')
- const rows=pool.filter(r=>(duo.filter==='all'||r.state===duo.filter)&&(!q||String(r.id)===q||(!hidden(r.id,owned)&&cleanName(r.label).includes(q))))
+ const rows=pool.filter(r=>(duo.filter==='all'?r.state!=='none':r.state===duo.filter)&&(!q||String(r.id)===q||((!hidden(r.id,owned)||r.me.length||r.rival.length)&&cleanName(r.label).includes(q))))
  paged($('#duoList'),rows,r=>{
-  const secret=hidden(r.id,owned)
-  return `<button class="duo-tile duo-${r.state}" data-species="${r.id}">${secret?'<span class="ph">?</span>':img(r.id,r.portrait?.form,r.portrait?.sex)}<small>#${String(r.id).padStart(4,'0')}</small><strong>${secret?'???':esc(r.label)}</strong><span>${duoLabels[r.state]}${r.secret?' · non partagé':''}</span></button>`
+  const secret=hidden(r.id,owned)&&!r.me.length&&!r.rival.length
+  return `<button class="duo-tile duo-${r.state}" data-species="${r.id}">${secret?'<span class="ph">?</span>':img(r.id,r.portrait?.form,r.portrait?.sex)}<small>#${String(r.id).padStart(4,'0')}</small><strong>${secret?'???':esc(r.label)}</strong><span>${duoLabels[r.state]}${r.secret?' · non partagé':''}</span><div class="duo-counts">${r.me.length>1?'<b>Moi ×'+r.me.length+'</b>':''}${r.rival.length>1?'<b>Rival ×'+r.rival.length+'</b>':''}</div></button>`
  },[duel.id,duo.filter,duo.q,duo.gen].join('|'),'<p class="mut">Aucun Pokémon pour ces filtres.</p>')
 }
 function duoDetail(duel,id){
  const r=duoData(duel).find(row=>row.id===id)
  if(!r)return
- if(hidden(id,got())){
+ if(hidden(id,got())&&!r.me.length&&!r.rival.length){
   panel('#'+id,'<p class="mut">Fiche masquée par le mode No spoil.</p>')
   return
  }
  const local=S.catches.filter(capture=>capture.sp===id)
- const fromScore=score=>({...shareableDetails(score),sp:id,game:score.game,method:score.method,date:score.date,n:score.n,approx:score.approx})
+ const fromScore=score=>({...shareableDetails(score),sp:id,game:score.game,method:scoreText(score.method),date:scoreText(score.date),n:Number.isSafeInteger(score.n)&&score.n>=0?score.n:0,approx:score.approx===true})
  const column=(title,rows,empty,remote=false)=>`<section class="rival-capture-column"><h3>${esc(title)}</h3>
  ${rows.length?rows.map((capture,index)=>captureCard(capture,index,false,{readOnly:true})+(remote&&!Object.keys(shareableDetails(capture)).length?'<p class="mut">Aucun détail supplémentaire partagé pour cet exemplaire.</p>':'')).join(''):`<p class="mut">${empty}</p>`}</section>`
  panel(r.label,`<p id="rivalDetailStatus" class="mut" role="status" style="margin:0"></p><p class="mut capture-meta">#${String(id).padStart(3,'0')}</p><div class="rival-capture-columns">
- ${column(profile.name,local.length?local:r.me.map(fromScore),'Aucune capture enregistrée')}
+ ${column(profile.name,duo.view==='full'?local:r.me.map(fromScore),'Aucune capture enregistrée')}
  ${column(duel.name,r.rival.map(fromScore),'Aucune capture partagée',true)}</div>`)
 }
 async function openFreshRivalCapture(duel,id){
@@ -559,9 +640,9 @@ async function openFreshRivalCapture(duel,id){
  try{
   const fresh=await request('/rest/v1/rpc/dex_rivals',{op:'list'})
   if(!dlg.open||!status.isConnected||session!==token)return
-  const updated=fresh.duels?.find(item=>item.id===duel.id&&item.accepted)
+  const updated=safeProfile(fresh).duels?.find(item=>item.id===duel.id&&item.accepted)
   if(!updated){status.textContent='Cette rivalité n’est plus disponible.';return}
-  profile=fresh
+  profile=safeProfile(fresh)
   duoDetail(updated,id)
  }catch{
   if(status.isConnected)status.textContent='Impossible d’actualiser. Dernières données connues affichées.'
@@ -570,15 +651,28 @@ async function openFreshRivalCapture(duel,id){
 function mountDuo(){
  const accepted=profile.duels.filter(d=>d.accepted),box=$('#duo')
  if(!accepted.length){box.innerHTML='<p class="mut">Ton Pokédex comparé apparaîtra ici dès qu’une rivalité sera acceptée.</p>';return}
- const duel=accepted.find(d=>d.id===duo.rival)||accepted[0]
+ const remembered=(()=>{try{return localStorage.getItem('monshinydex.rival.selected.'+profile.code)}catch{return null}})()
+ const duel=accepted.find(d=>d.id===remembered)||accepted.find(d=>d.id===duo.rival)||accepted[0]
  duo.rival=duel.id
+ duo.view=readDuoView(duel.id)
  const config=shareConfig()
- box.innerHTML=`<div class="rival-card duo-share"><div><b>Partage automatique ${config.auto?'activé':'désactivé'}</b><p class="mut" role="status">${esc(shareNote)||(config.auto?(S.catches.length?'Tes captures sont envoyées à tes rivaux.':'Aucune capture sur cet appareil : ton partage précédent est conservé.'):'Ton rival ne voit que ce que tu as partagé à la main.')}</p></div>
- <div class="row"><button class="${config.auto?'':'pri'}" id="shareChoose">${config.auto?'Choisir ce que je partage':'Activer'}</button>${config.auto?'<button id="shareStop">Désactiver</button>':''}</div></div>
- <div class="row">${accepted.length>1?`<select id="duoRival" aria-label="Rival">${opts(accepted.map(d=>[d.id,d.name]),duel.id)}</select>`:''}<input type="search" id="duoSearch" placeholder="Nom ou numéro" aria-label="Rechercher un Pokémon" value="${esc(duo.q)}"><select id="duoGen" aria-label="Génération">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),duo.gen,'Toutes générations')}</select></div>
+ box.innerHTML=`<section class="rival-card rival-focus"><div class="row"><h3>Mon rival</h3><select id="duoRival" aria-label="Rival">${opts(accepted.map(d=>[d.id,d.name]),duel.id)}</select><button id="duoPublish">Gérer le partage</button></div>
+ <h4>Les six favoris de ${esc(duel.name)}</h4><div class="rival-favs">${Array.isArray(duel.otherFavorites)?(duel.otherFavorites.map(s=>{const row=SPECIES.find(([,label])=>cleanName(label)===cleanName(s.pokemon));return '<div>'+ (row?img(row[0]):'') +'<b>'+esc(s.pokemon)+'</b><small>'+esc(s.game)+'</small></div>'}).join('')||'<p class="mut">Aucun favori sélectionné.</p>'):'<p class="mut">Favoris non partagés.</p>'}</div>
+ <button id="favoriteToggle">${Array.isArray(duel.myFavorites)?'Retirer mes favoris du partage':'Partager mes six favoris'}</button><p class="mut" role="status">${esc(favoriteNote)}</p></section>
+ <details class="rival-card duo-share"><summary>Partage automatique · ${config.auto?'activé':'désactivé'}</summary><div><b>Partage automatique ${config.auto?'activé':'désactivé'}</b><p class="mut" role="status">${esc(shareNote)||(config.auto?(S.catches.length?'Tes captures sont envoyées à tes rivaux.':'Aucune capture sur cet appareil : ton partage précédent est conservé.'):'Ton rival ne voit que ce que tu as partagé à la main.')}</p></div>
+ <div class="row"><button class="${config.auto?'':'pri'}" id="shareChoose">${config.auto?'Choisir ce que je partage':'Activer'}</button>${config.auto?'<button id="shareStop">Désactiver</button>':''}</div></details>
+ <h3>Dex comparés</h3><div class="duo-views"><button data-view="shared" aria-pressed="${duo.view==='shared'}">Ce que mon rival voit</button><button data-view="full" aria-pressed="${duo.view==='full'}">Mon Dex complet</button></div><p class="mut">${duo.view==='shared'?'Données déjà partagées avec '+esc(duel.name)+'.':'Ta collection locale ; les réglages de partage sont inchangés.'}</p>
+ <div class="row"><input type="search" id="duoSearch" placeholder="Nom ou numéro" aria-label="Rechercher un Pokémon" value="${esc(duo.q)}"><select id="duoGen" aria-label="Génération">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),duo.gen,'Toutes générations')}</select></div>
  <div id="duoScore"></div><button id="artDuel">Créer une carte de comparaison</button><div id="duoChips" class="row"></div>
  ${duel.other.length?'':`<p class="mut">${esc(duel.name)} n’a encore rien partagé.</p>`}
  <div id="duoList"></div>`
+ $('#duoPublish').onclick=()=>config.auto?chooseShared():selectScores(duel)
+ $('#favoriteToggle').onclick=()=>favoriteAction(duel)
+ box.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
+  duo.view=b.dataset.view
+  try{localStorage.setItem(duoViewKey(duel.id),duo.view)}catch{}
+  mountDuo()
+ })
  $('#artDuel').onclick=()=>{
   const pool=duoData(duel).filter(r=>!duo.gen||r.gen==duo.gen)
   shareArtwork('duel',{left:profile.name,right:duel.name,total:pool.length,scope:duo.gen?'Génération '+duo.gen:'National',
@@ -590,7 +684,7 @@ function mountDuo(){
   clearTimeout(shareTimer);home()
   alert('Partage automatique désactivé. Ce qui a déjà été envoyé reste visible : utilise « Partager à la main » pour le modifier.')
  }
- if($('#duoRival'))$('#duoRival').onchange=e=>{duo.rival=e.target.value;home()}
+ if($('#duoRival'))$('#duoRival').onchange=e=>{duo.rival=e.target.value;try{localStorage.setItem('monshinydex.rival.selected.'+profile.code,duo.rival)}catch{};home()}
  $('#duoSearch').oninput=e=>{duo.q=e.target.value;drawDuo(duel)}
  $('#duoGen').onchange=e=>{duo.gen=e.target.value;drawDuo(duel)}
  $('#duoChips').onclick=e=>{const b=e.target.closest('[data-duo]');if(b){duo.filter=b.dataset.duo;drawDuo(duel)}}
@@ -609,6 +703,7 @@ function duelCard(duel){
  <div class="row">${actions}${duel.accepted?'':remove}</div>${duel.accepted?`<details><summary>Gérer la rivalité</summary>${remove}</details>`:''}</article>`
 }
 function home(skipShare=false){
+ if(profile.code){profile=safeProfile(profile);if(favoriteMark===null)favoriteMark=JSON.stringify(favoriteRows())}
  let body='<p class="mut">Invitations en attente de configuration Supabase.</p>'
  if(server&&key){
   if(!session)body='<label class="inline-check"><input type="checkbox" id="rememberRivals">Rester connecté sur cet appareil</label><div id="googleLogin"></div><form id="login"><label>E-mail<input type="email" required name="email"></label><label>Mot de passe<input type="password" minlength="8" required name="password"></label><button class="pri">Connexion</button> <button value="signup">Créer mon compte</button> <button type="button" id="resend">Renvoyer le mail de confirmation</button></form>'
@@ -742,24 +837,27 @@ function selectScores(duel){
  $('#shareBack').onclick=()=>{dlg.close();home()}
  if(!checks.length)$('#picks').textContent='Ajoute une capture à ta collection pour partager un premier score.'
  count()
- $('#publish').onclick=()=>run(async()=>{const details=$('#shareDetails').checked
+ $('#publish').onclick=()=>{const details=$('#shareDetails').checked
   const selected=manualScorePayload(entries,checks,details,refreshDetails)
+  previewShare([duel],selected,()=>run(async()=>{
+  const fresh=await request('/rest/v1/rpc/dex_rivals',{op:'list'});const current=fresh.duels?.find(d=>d.id===duel.id&&d.accepted);if(!current||signature(current.mine)!==signature(duel.mine))throw Error('Le partage a changé. Rouvre les réglages avant de confirmer.')
   const updated=await request('/rest/v1/rpc/dex_rivals',{op:'share',argument:duel.id,scores:selected},true,()=>ownerGeneration===authGeneration)
   verifySharedScores(updated,duel.id,selected)
-  profile=updated
+  profile=safeProfile(updated)
   dlg.close()
   home()
-  $('#duo')?.insertAdjacentHTML('afterbegin',`<p class="mut" role="status">${esc(shareReceipt(selected))}</p>`)})
+  $('#duo')?.insertAdjacentHTML('afterbegin',`<p class="mut" role="status">${esc(shareReceipt(selected))}</p>`)}))}
 }
 window.renderRivals=home
+const rivalEditing=()=>dlg.open||$('#racePanel')?.open||document.activeElement?.matches('#rivals input,#rivals select')
 setInterval(()=>{
- if(!session||tab!=='rivals'||dlg.open||busy||sharing||document.hidden)return
- run(async()=>{
-  const updated=await request('/rest/v1/rpc/dex_rivals',{op:'list'})
-  if(tab!=='rivals'||dlg.open||JSON.stringify(updated)===JSON.stringify(profile))return
+ if(!session||tab!=='rivals'||rivalEditing()||busy||sharing||document.hidden)return
+ busy=true; (async()=>{
+  const updated=safeProfile(await request('/rest/v1/rpc/dex_rivals',{op:'list'}))
+  if(tab!=='rivals'||rivalEditing()||JSON.stringify(updated)===JSON.stringify(profile))return
   profile=updated;home()
- })
-},30000)
+ })().catch(()=>{}).finally(()=>{busy=false})
+},5000)
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-rivals]')){
   tab='rivals';render();window.scrollTo(0,0)

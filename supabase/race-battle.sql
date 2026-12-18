@@ -19,6 +19,7 @@ create table if not exists dex_private.race_members (
   updated_at timestamptz not null default now(),
   primary key(room,player)
 );
+alter table dex_private.race_members add column if not exists game text;
 alter table dex_private.race_rooms enable row level security;
 alter table dex_private.race_members enable row level security;
 revoke all on dex_private.race_rooms, dex_private.race_members from public, anon, authenticated;
@@ -39,6 +40,9 @@ begin
   if me is null or not exists(select 1 from dex_private.players where player=me) then
     raise exception 'Connecte-toi avec un profil Rivalités.';
   end if;
+  if operation in ('create','join','game') and (length(coalesce(payload->>'game',''))>100 or (payload ? 'game' and jsonb_typeof(payload->'game') is distinct from 'string')) then
+    raise exception 'Jeu invalide.';
+  end if;
   if operation='list' then
     return coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'species',r.species,'finished',r.finished_at is not null) order by r.created_at desc)
       from dex_private.race_rooms r join dex_private.race_members m on m.room=r.id where m.player=me),'[]'::jsonb);
@@ -47,7 +51,7 @@ begin
     insert into dex_private.race_rooms(host,species,method,odds)
       values(me,(payload->>'species')::integer,coalesce(payload->>'method',''),(payload->>'odds')::integer)
       returning * into race;
-    insert into dex_private.race_members(room,player) values(race.id,me);
+    insert into dex_private.race_members(room,player,game) values(race.id,me,nullif(payload->>'game',''));
   elsif operation='join' then
     select * into race from dex_private.race_rooms where code=upper(trim(argument)) for update;
     if race.id is null then raise exception 'Code de course inconnu.'; end if;
@@ -58,8 +62,11 @@ begin
        and not exists(select 1 from dex_private.race_members where room=race.id and player=me) then
       raise exception 'Cette course a atteint 20 participants.';
     end if;
-    insert into dex_private.race_members(room,player) values(race.id,me) on conflict do nothing;
-  elsif operation in ('read','sync','finish') then
+    insert into dex_private.race_members(room,player,game) values(race.id,me,nullif(payload->>'game','')) on conflict do nothing;
+    if race.finished_at is null then
+      update dex_private.race_members set game=nullif(payload->>'game','') where room=race.id and player=me and game is null;
+    end if;
+  elsif operation in ('read','sync','finish','game') then
     if argument !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
       raise exception 'Course indisponible.';
     end if;
@@ -67,6 +74,9 @@ begin
       raise exception 'Course indisponible.';
     end if;
     select * into race from dex_private.race_rooms where id=argument::uuid for update;
+    if operation='game' and race.finished_at is null then
+      update dex_private.race_members set game=nullif(payload->>'game','') where room=race.id and player=me and game is null;
+    end if;
     if operation in ('sync','finish') and race.finished_at is null then
       select * into member from dex_private.race_members where room=race.id and player=me;
       if member.version=(payload->>'version')::integer then
@@ -108,7 +118,7 @@ begin
   return jsonb_build_object('id',race.id,'code',race.code,'species',race.species,'method',race.method,'odds',race.odds,
     'finished',race.finished_at is not null,'accepted',accepted,
     'members',(select jsonb_agg(jsonb_build_object('name',p.nickname,'mine',m.player=me,'winner',coalesce(m.player=race.winner,false),
-      'version',m.version,'state',m.state,'updated',m.updated_at) order by m.joined_at)
+      'game',m.game,'version',m.version,'state',m.state,'updated',m.updated_at) order by m.joined_at)
       from dex_private.race_members m join dex_private.players p on p.player=m.player where m.room=race.id));
 end
 $$;
