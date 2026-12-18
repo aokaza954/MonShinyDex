@@ -182,9 +182,14 @@ function historicalUnysMismatch(c,p,rank){
   (c.game==='Noir / Blanc'&&p.game==='Noir 2')
  )
 }
+function storedGameForImport(game){
+ // Deux variations de séparateur du même groupe historique ; on ne réécrit pas la fiche.
+ return game==='HeartGold/SoulSilver'||game==='HeartGold SoulSilver'?'HeartGold / SoulSilver':game
+}
 function importGamesCompatible(c,p,rank){
  const known=game=>GAME_LEGACY_MEMBERS.has(game)||(game!=='Autre'&&GAMES.includes(game))
- return !known(c.game)||!known(p.game)||gameInScope(c.game,p.game)||gameInScope(p.game,c.game)||historicalUnysMismatch(c,p,rank)
+ const localGame=storedGameForImport(c.game)
+ return !known(localGame)||!known(p.game)||gameInScope(localGame,p.game)||gameInScope(p.game,localGame)||historicalUnysMismatch(c,p,rank)
 }
 function matchImportedCaptures(found,captures){
  const rows=found.map(p=>captures.map(c=>({capture:c,rank:captureMatch(c,p)})).filter(c=>c.rank)
@@ -232,12 +237,13 @@ function matchImportedCaptures(found,captures){
 // Seulement après le rapprochement univoque ci-dessus et avec confirmation
 // dans l’aperçu d’import. Une simple ressemblance (surnom/nature) ne suffit pas.
 function importGameRefinement(c,p){
- if(!c||!GAME_LEGACY_MEMBERS.has(c.game)||!GAMES.includes(p.game)||p.game==='Autre')return ''
+ const localGame=storedGameForImport(c?.game)
+ if(!GAME_LEGACY_MEMBERS.has(localGame)||!GAMES.includes(p.game)||p.game==='Autre')return ''
  const rank=captureMatch(c,p)
  const sig=importSignatureMatches(p,rank)
  const ivMatch=rank===2&&ivStats.every((_,i)=>Number.isInteger(c.ivs?.[i])&&c.ivs[i]===p.ivs?.[i])
  if(!sig&&!ivMatch)return ''
- return gameInScope(p.game,c.game)||historicalUnysMismatch(c,p,rank)?p.game:''
+ return gameInScope(p.game,localGame)||historicalUnysMismatch(c,p,rank)?p.game:''
 }
 function captureNeedsUpdate(c,p){
  if(importGameRefinement(c,p))return true

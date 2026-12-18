@@ -142,18 +142,35 @@ test('Réimport : les versions incompatibles ne partagent pas les données d’u
   assert.equal(match(unys,[{...unys,id:'manual',game:group,sig:'',notes:'Importé depuis une sauvegarde'}]),'ambiguous')
  }
 })
-test('Sauvegardes > Importer un fichier : confirmer une précision, recharger puis réimporter sans doublon',
+test('Réimport : variantes HeartGold / SoulSilver, sans assouplir les preuves',()=>{
+ const found=read(pk(7))[0]
+ for(const game of ['HeartGold SoulSilver','HeartGold/SoulSilver']){
+  const local={...found,id:'legacy',game}
+  assert.equal(worker.matchImportedCaptures([found],[local])[0].status,'match')
+  assert.equal(worker.importGameRefinement(local,found),'HeartGold')
+  assert.equal(worker.importGameRefinement(local,read(pk(8))[0]),'SoulSilver')
+  assert.equal(worker.importGameRefinement(local,{...found,game:'HeartGold / SoulSilver'}),'')
+  assert.equal(worker.importGameRefinement({...local,sig:'',pid:'',nick:'Test'},{...found,nick:'Test'}),'')
+  assert.equal(worker.importGameRefinement({...local,game:game+' (challenge)'},found),'')
+  assert.equal(worker.matchImportedCaptures([{...found,game:'Platine'}],[local])[0].status,'ambiguous')
+  assert.equal(worker.matchImportedCaptures([found],[local,{...local,id:'duplicate'}])[0].status,'ambiguous')
+  assert.equal(local.game,game)
+ }
+})
+for (const [label,mobile] of [['HeartGold / SoulSilver',false],['HeartGold SoulSilver',false],['HeartGold/SoulSilver',true]])
+test('Sauvegardes : précision, annulation et réimport sans doublon ('+label+(mobile?' · mobile':'')+')',
+
  {skip:!process.env.BASE_URL},async()=>{
- const {chromium}=require('playwright')
+ const {chromium,devices}=require('playwright')
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox']})
  try{
-  const page=await browser.newPage({serviceWorkers:'block'})
+  const page=await browser.newPage({...(mobile?devices['iPhone 13']:{}),serviceWorkers:'block'})
   page.setDefaultTimeout(5000)
   const errors=[]
   page.on('pageerror',err=>errors.push(err.message))
   page.on('dialog',dialog=>{errors.push(dialog.message());dialog.dismiss()})
   await page.route('https://**',route=>route.abort())
-  const legacy={game:'HeartGold / SoulSilver',sp:25,id:'importv1',sig:'1:1:0',nick:'Pika local',notes:'Mes notes',n:250}
+  const legacy={game:label,sp:25,id:'importv1',sig:'1:1:0',nick:'Pika local',notes:'Mes notes',n:250}
   await page.addInitScript(c=>{
    if(!sessionStorage.importSeed){
     localStorage.setItem('monshinydex.v1',JSON.stringify({catches:[c],hunts:[],journal:[],albums:[],wish:[]}))
@@ -162,8 +179,12 @@ test('Sauvegardes > Importer un fichier : confirmer une précision, recharger pu
    }
   },legacy)
   await page.goto(process.env.BASE_URL)
+  const image=Buffer.alloc(512*1024)
+  pk(7).copy(image,256)
   async function upload(name,buffer,expected){
-   await page.locator('#nav [data-tool=backup]').click()
+   const backup=page.locator('#nav [data-tool=backup]')
+   if(mobile&&!await backup.isVisible())await page.locator('#mobileMore').click()
+   await backup.click()
    const chooser=page.waitForEvent('filechooser')
    await page.getByText('Importer un fichier',{exact:true}).click()
    await (await chooser).setFiles({name,buffer,mimeType:'application/octet-stream'})
@@ -172,20 +193,20 @@ test('Sauvegardes > Importer un fichier : confirmer une précision, recharger pu
   }
   const check=page.locator('#dlg .pick input[name=p]')
   const inspect=()=>page.evaluate(()=>S.catches)
-  const text=await upload('partie.sav',pk(7),/préciser le jeu : HeartGold/)
+  const text=await upload('partie.sav',image,/préciser le jeu : HeartGold/)
   assert.match(text,/préciser le jeu : HeartGold/)
   assert.equal(await check.isChecked(),false)
   assert.equal((await inspect())[0].game,legacy.game)
   await page.locator('#dlg [data-a=close]').click()
   assert.equal((await inspect())[0].game,legacy.game)
-  await upload('partie.sav',pk(7),/préciser le jeu : HeartGold/)
+  await upload('partie.sav',image,/préciser le jeu : HeartGold/)
   await check.check()
   await page.getByText('Enregistrer la sélection',{exact:true}).click()
   await page.reload()
   const after=await inspect()
   assert.equal(after.length,1)
   for(const [key,value] of Object.entries({...legacy,game:'HeartGold'}))assert.equal(after[0][key],value)
-  assert.match(await upload('partie.sav',pk(7),/Déjà dans le Dex/),/Déjà dans le Dex/)
+  assert.match(await upload('partie.sav',image,/Déjà dans le Dex/),/Déjà dans le Dex/)
   assert.equal(await check.isChecked(),false)
   await page.locator('#dlg [data-a=close]').click()
   assert.match(await upload('echange.pk8',pk(8,{gen:8}),/Correspondance incertaine/),/Correspondance incertaine/)
