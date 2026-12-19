@@ -157,7 +157,7 @@ function initRaceBattle({request,getSession,getProfile}){
   if(picker.raceOptions!==options){picker.innerHTML=options;picker.raceOptions=options}
   const content=$('#raceContent')
   const room=activeRace
-  if(!room){content.innerHTML='<p class="mut">Aucune course en cours.</p>';return}
+  if(!room){content.innerHTML='<p class="mut">Aucune course en cours.</p>';if($('#raceCompactSummary'))$('#raceCompactSummary').textContent='';if($('#livingRaceExpand'))$('#livingRaceExpand').textContent='Afficher les courses';return}
   const winner=room.members.find(x=>x.winner)
   const linked=raceHunt(room.id)
   const members=room.members.map(member=>member.mine&&linked&&!room.finished
@@ -165,6 +165,8 @@ function initRaceBattle({request,getSession,getProfile}){
   const total=member=>member.state.previous+member.state.count
   const leader=Math.max(0,...members.map(total))
   const masked=hidden(room.species,got())
+  if($('#raceCompactSummary'))$('#raceCompactSummary').textContent=(room.finished?'Course terminée':'Course en cours')+' · '+(masked?'#'+room.species:name(room.species))+' · '+members.map(m=>m.name+' : '+encounterCount(total(m))).join(' / ')+(raceError?' · Hors synchronisation':'')+(raceLast?' · '+new Date(raceLast).toLocaleTimeString('fr-FR'):'')
+  if($('#livingRaceExpand'))$('#livingRaceExpand').textContent=room.finished?'Voir la course':'Reprendre la course'
   const html=`<div class="row race-heading"><h4>${room.finished?'Course terminée':'Course en cours'} · ${masked?'#'+room.species:esc(name(room.species))}</h4>
   ${room.method?esc(room.method):''} ${room.odds?' · 1/'+room.odds:''}</div>
   <details data-race-history><summary>Inviter à cette course</summary><label>Code d’invitation<input readonly value="${esc(room.code)}" aria-label="Code de la Race Battle"></label><button id="raceCopy">Copier le code</button></details>
@@ -218,7 +220,7 @@ function initRaceBattle({request,getSession,getProfile}){
   if(raceAccount!==getProfile().code){
    raceAccount=getProfile().code;activeRace=null;raceRooms=[];raceError='';raceLast=0;raceNotice=''
   }
-  box.innerHTML=`<h3>Race Battle</h3><p id="raceStatus" class="mut" role="status"></p><div id="raceContent"></div><details id="racePanel"><summary>Mes courses · Créer / rejoindre</summary>
+  box.innerHTML=`<h3>Race Battle</h3><div id="raceCompactSummary" class="mut"></div><p id="raceStatus" class="mut" role="status"></p><div id="raceContent"></div><details id="racePanel"><summary>Mes courses · Créer / rejoindre</summary>
   <label>Mes courses<select id="racePicker"><option>Choisir une course</option></select></label>
   <div class="race-grid race-setup">
   <form id="raceCreate" class="rival-card"><h4>Créer une course</h4>

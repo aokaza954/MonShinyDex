@@ -592,6 +592,122 @@ const duoViewKey=id=>'monshinydex.rival.view.'+profile.code+'.'+id
 function readDuoView(id){try{return localStorage.getItem(duoViewKey(id))==='full'?'full':'shared'}catch{return 'shared'}}
 
 const duoLabels={both:'En commun',me:'Chez moi seulement',rival:'Chez mon rival seulement',none:'Aucun des deux'}
+// Living Dex: only the two confirmed publications, never local or favorite data.
+const livingKey=id=>'monshinydex.rival.living.v1.'+profile.code+'.'+id
+function readLiving(id){
+ const defaults={mode:'compare',gens:[],showMissing:false,missingOnly:false,split:false,q:''}
+ try{
+  const v=JSON.parse(localStorage.getItem(livingKey(id))||'null')
+  if(!v||typeof v!=='object')return defaults
+  return {...defaults,mode:v.mode==='living'?'living':'compare',
+   gens:Array.isArray(v.gens)?[...new Set(v.gens.filter(g=>generations.includes(g)))]:[],
+   showMissing:v.showMissing===true||v.missingOnly===true,missingOnly:v.missingOnly===true,
+   split:v.split===true,q:typeof v.q==='string'?v.q.slice(0,100):''}
+ }catch{return defaults}
+}
+let living=readLiving('')
+function saveLiving(id){try{localStorage.setItem(livingKey(id),JSON.stringify(living))}catch{}}
+function livingRows(duel,split){
+ const catalog=split?collectDexForms(SPECIES,[],false):SPECIES.map(([sp,nm,gen])=>({sp,nm,gen,form:'',title:'',catalog:true}))
+ const byId=new Map(),byName=new Map(SPECIES.map(([id,n])=>[cleanName(n),id]))
+ const rows=catalog.map((r,i)=>{
+  const row={...r,key:'r'+i,me:[],rival:[]}
+  if(!byId.has(r.sp))byId.set(r.sp,[])
+  byId.get(r.sp).push(row)
+  return row
+ })
+ const uncertain=new Map()
+ for(const [side,scores] of [['me',duel.mine],['rival',duel.other]]){
+  for(const score of safeScores(scores)){
+   const id=byName.get(cleanName(score.pokemon)),candidates=byId.get(id)
+   if(!candidates?.length)continue
+   let row=candidates[0]
+   if(split&&displayForms[id]){
+    const raw=typeof score.form==='string'?score.form.trim():''
+    const form=knownForm(id,raw)
+    // An absent shareable form may be private. Never credit the standard form
+    // on that basis (even with a regional family). Explicit base aliases are OK.
+    row=form?candidates.find(r=>r.form===form[0]):raw&&candidates[0].category==='base'&&
+     [normalizeForm(candidates[0].title),'standard','normale','origine'].includes(normalizeForm(raw))?candidates[0]:null
+    if(!row){
+     if(!uncertain.has(id)){
+      const sample=candidates[0]
+      const unknown={...sample,key:'u'+id,form:'',title:'Forme non précisée',catalog:false,me:[],rival:[]}
+      uncertain.set(id,unknown);rows.push(unknown)
+     }
+     row=uncertain.get(id)
+    }
+   }
+   row[side].push(score)
+  }
+ }
+ for(const r of rows)r.state=r.me.length?(r.rival.length?'both':'me'):(r.rival.length?'rival':'none')
+ return rows.sort((a,b)=>a.sp-b.sp)
+}
+function livingStats(rows){
+ const counts={me:0,rival:0,both:0,none:0}
+ for(const r of rows)if(r.catalog)counts[r.state]++
+ const obtained=counts.me+counts.rival+counts.both,total=obtained+counts.none
+ return {...counts,obtained,total,percent:total?obtained/total*100:0}
+}
+function livingMask(r){return S.spoil&&r.state==='none'}
+function livingPercent(n){return n.toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'}
+function renderLiving(duel){
+ const all=livingRows(duel,living.split),pool=all.filter(r=>!living.gens.length||living.gens.includes(r.gen))
+ const stats=livingStats(pool),unit=living.split?'formes':'espèces'
+ const names={me:'Toi seul',rival:duel.name+' seul',both:'En commun',none:'Manquants'}
+ const status={me:'Toi',rival:duel.name,both:'Vous deux',none:'Non partagé'}
+ const count=key=>stats[key]
+ $('#livingSummary').innerHTML=`<div class="living-top"><div><h3>Living Dex à deux</h3><span class="mut">${living.gens.length?'Générations '+living.gens.join(' + '):'Toutes générations'} · ${unit} uniques</span></div><span class="mut">Partage confirmé</span></div>
+ <div class="living-progress"><strong>${stats.obtained} <small>/ ${stats.total}</small></strong><b>${livingPercent(stats.percent)}</b></div>
+ <div class="living-bar" role="progressbar" aria-label="Progression commune" aria-valuenow="${stats.obtained}" aria-valuemin="0" aria-valuemax="${stats.total||1}">${['me','rival','both','none'].map(k=>`<i class="living-${k}" style="width:${stats.total?100*count(k)/stats.total:0}%"></i>`).join('')}</div>
+ <div class="living-stats">${['me','rival','both','none'].map(k=>`<div class="duo-${k}"><strong>${count(k)}</strong><small>${esc(names[k])}</small></div>`).join('')}</div>`
+ $('#livingGens').innerHTML=generations.map(g=>`<button data-living-gen="${g}" aria-pressed="${living.gens.includes(g)}">G${g}</button>`).join('')
+ $('#livingGenLabel').textContent=living.gens.length?living.gens.length+' sélectionnée(s)':'Toutes'
+ $('#livingInclude').checked=living.showMissing
+ $('#livingMissing').textContent='Manquants seuls · '+stats.none
+ $('#livingMissing').setAttribute('aria-pressed',String(living.missingOnly))
+ $('#livingForms').value=living.split?'split':'grouped'
+ const q=cleanName(living.q).replace(/^#/,'')
+ const rows=pool.filter(r=>(living.missingOnly?r.catalog&&r.state==='none':living.showMissing||r.state!=='none')&&
+  (!q||String(r.sp)===q||!livingMask(r)&&cleanName(r.nm+' '+r.title).includes(q)))
+ const uncertain=pool.filter(r=>!r.catalog&&r.state!=='none').length
+ $('#livingUncertain').textContent=uncertain?uncertain+' espèce(s) avec une forme non précisée : hors progression des formes.':''
+ $('#livingResult').textContent=rows.length+' résultat(s) · par nº national'
+ $('#livingGenStats').innerHTML=generations.map(g=>{
+  const v=livingStats(all.filter(r=>r.gen===g))
+  return `<button data-living-only-gen="${g}" aria-label="Filtrer uniquement la génération ${g}" class="${living.gens.includes(g)?'on':''}"><b>G${g}</b><span>${v.obtained}/${v.total}</span><span>${livingPercent(v.percent)}</span></button>`
+ }).join('')
+ paged($('#livingList'),rows,r=>{
+  const mask=livingMask(r),sample=r.me[0]||r.rival[0]
+  const portrait=mask||!r.catalog?'<span class="ph">'+(mask?'?':'◇')+'</span>':img(r.sp,living.split?r.form:sample?.form,sample?.sex)
+  return `<button class="duo-tile duo-${r.state} living-tile" data-living-row="${r.key}" data-species="${r.sp}">
+   ${portrait}<small>#${String(r.sp).padStart(4,'0')}</small><strong>${mask?'???':esc(r.nm)}</strong>${!mask&&r.title?`<span class="living-form">${esc(r.title)}</span>`:''}
+   <span>${esc(status[r.state])}</span><div class="duo-counts">${r.me.length>1?'<b>Moi ×'+r.me.length+'</b>':''}${r.rival.length>1?'<b>Rival ×'+r.rival.length+'</b>':''}</div></button>`
+ },['living',duel.id,living.gens.join(','),living.q,living.showMissing,living.missingOnly,living.split].join('|'),'<p class="mut">Aucun Pokémon pour ces filtres.</p>')
+}
+function mountLiving(duel,box){
+ box.innerHTML=`<section class="rival-card living-panel"><div id="livingSummary"></div>
+ <div class="living-filters"><div class="living-top"><b>Générations</b><div class="row"><small id="livingGenLabel" class="mut"></small><button id="livingAllGen">Tout</button></div></div>
+ <div id="livingGens" class="living-gens"></div>
+ <input id="livingSearch" type="search" aria-label="Rechercher dans le Living Dex" placeholder="Nom ou numéro" value="${esc(living.q)}">
+ <label class="living-switch"><span>Afficher les non-possédés</span><input id="livingInclude" type="checkbox" role="switch"></label>
+ <div class="living-options"><select id="livingForms" aria-label="Formes"><option value="grouped">Formes : regroupées</option><option value="split">Formes : dissociées</option></select><button id="livingMissing" aria-pressed="false"></button></div>
+ <details class="living-gen-details"><summary>Progression par génération</summary><div id="livingGenStats"></div></details>
+ </div></section>
+ <div class="living-top"><b id="livingResult" role="status"></b><span class="mut">Données partagées</span></div><p class="mut living-privacy">Les espèces non partagées ne sont pas forcément manquantes dans vos collections privées.</p>
+ <p id="livingUncertain" class="mut"></p><div id="livingList"></div>`
+ const update=()=>{saveLiving(duel.id);renderLiving(duel)}
+ $('#livingGens').onclick=e=>{const b=e.target.closest('[data-living-gen]');if(!b)return;const g=Number(b.dataset.livingGen);living.gens=living.gens.includes(g)?living.gens.filter(x=>x!==g):[...living.gens,g].sort((a,b)=>a-b);update();$('#livingGens [data-living-gen="'+g+'"]')?.focus({preventScroll:true})}
+ $('#livingAllGen').onclick=()=>{living.gens=[];update()}
+ $('#livingSearch').oninput=e=>{living.q=e.target.value;update()}
+ $('#livingInclude').onchange=e=>{living.showMissing=e.target.checked;if(!living.showMissing)living.missingOnly=false;update()}
+ $('#livingMissing').onclick=()=>{living.missingOnly=!living.missingOnly;if(living.missingOnly)living.showMissing=true;update()}
+ $('#livingForms').onchange=e=>{living.split=e.target.value==='split';update()}
+ $('#livingGenStats').onclick=e=>{const b=e.target.closest('[data-living-only-gen]');if(b){living.gens=[Number(b.dataset.livingOnlyGen)];update()}}
+ $('#livingList').onclick=e=>{const b=e.target.closest('[data-living-row]');if(b)openFreshRivalCapture(duel,Number(b.dataset.species),b.dataset.livingRow,living.split)}
+ renderLiving(duel)
+}
 function duoData(duel){
  const group=rows=>safeScores(rows).reduce((map,s)=>{const k=cleanName(s.pokemon);map.set(k,[...(map.get(k)||[]),s]);return map},new Map())
  /* Pour moi : ce que j'ai sur cet appareil, à défaut ce que j'ai partagé */
@@ -616,10 +732,11 @@ function drawDuo(duel){
   return `<button class="duo-tile duo-${r.state}" data-species="${r.id}">${secret?'<span class="ph">?</span>':img(r.id,r.portrait?.form,r.portrait?.sex)}<small>#${String(r.id).padStart(4,'0')}</small><strong>${secret?'???':esc(r.label)}</strong><span>${duoLabels[r.state]}${r.secret?' · non partagé':''}</span><div class="duo-counts">${r.me.length>1?'<b>Moi ×'+r.me.length+'</b>':''}${r.rival.length>1?'<b>Rival ×'+r.rival.length+'</b>':''}</div></button>`
  },[duel.id,duo.filter,duo.q,duo.gen].join('|'),'<p class="mut">Aucun Pokémon pour ces filtres.</p>')
 }
-function duoDetail(duel,id){
- const r=duoData(duel).find(row=>row.id===id)
- if(!r)return
- if(hidden(id,got())&&!r.me.length&&!r.rival.length){
+function duoDetail(duel,id,livingRow=null,split=false){
+ const livingEntry=livingRow?livingRows(duel,split).find(row=>row.key===livingRow&&row.sp===id):null
+ const r=livingRow?(livingEntry?{...livingEntry,label:livingEntry.nm+(livingEntry.title?' · '+livingEntry.title:'')}:null):duoData(duel).find(row=>row.id===id)
+ if(!r){if(livingRow)panel('Living Dex','<p class="mut">Cette entrée n’est plus disponible dans le partage.</p>');return}
+ if((livingRow?livingMask(r):hidden(id,got()))&&!r.me.length&&!r.rival.length){
   panel('#'+id,'<p class="mut">Fiche masquée par le mode No spoil.</p>')
   return
  }
@@ -628,11 +745,11 @@ function duoDetail(duel,id){
  const column=(title,rows,empty,remote=false)=>`<section class="rival-capture-column"><h3>${esc(title)}</h3>
  ${rows.length?rows.map((capture,index)=>captureCard(capture,index,false,{readOnly:true})+(remote&&!Object.keys(shareableDetails(capture)).length?'<p class="mut">Aucun détail supplémentaire partagé pour cet exemplaire.</p>':'')).join(''):`<p class="mut">${empty}</p>`}</section>`
  panel(r.label,`<p id="rivalDetailStatus" class="mut" role="status" style="margin:0"></p><p class="mut capture-meta">#${String(id).padStart(3,'0')}</p><div class="rival-capture-columns">
- ${column(profile.name,duo.view==='full'?local:r.me.map(fromScore),'Aucune capture enregistrée')}
+ ${column(profile.name,!livingRow&&duo.view==='full'?local:r.me.map(fromScore),'Aucune capture enregistrée')}
  ${column(duel.name,r.rival.map(fromScore),'Aucune capture partagée',true)}</div>`)
 }
-async function openFreshRivalCapture(duel,id){
- duoDetail(duel,id)
+async function openFreshRivalCapture(duel,id,livingRow=null,split=false){
+ duoDetail(duel,id,livingRow,split)
  const status=$('#rivalDetailStatus')
  if(!status)return
  const token=session
@@ -643,7 +760,7 @@ async function openFreshRivalCapture(duel,id){
   const updated=safeProfile(fresh).duels?.find(item=>item.id===duel.id&&item.accepted)
   if(!updated){status.textContent='Cette rivalité n’est plus disponible.';return}
   profile=safeProfile(fresh)
-  duoDetail(updated,id)
+  duoDetail(updated,id,livingRow,split)
  }catch{
   if(status.isConnected)status.textContent='Impossible d’actualiser. Dernières données connues affichées.'
  }
@@ -655,8 +772,10 @@ function mountDuo(){
  const duel=accepted.find(d=>d.id===remembered)||accepted.find(d=>d.id===duo.rival)||accepted[0]
  duo.rival=duel.id
  duo.view=readDuoView(duel.id)
+ living=readLiving(duel.id)
  const config=shareConfig()
- box.innerHTML=`<section class="rival-card rival-focus"><div class="row"><h3>Mon rival</h3><select id="duoRival" aria-label="Rival">${opts(accepted.map(d=>[d.id,d.name]),duel.id)}</select><button id="duoPublish">Gérer le partage</button></div>
+ box.innerHTML=`<section class="rival-card rival-focus"><div class="row"><h3>Mon rival</h3><select id="duoRival" aria-label="Rival">${opts(accepted.map(d=>[d.id,d.name]),duel.id)}</select><button id="duoPublish">Gérer le partage</button></div></section>
+ <div class="duo-views living-tabs"><button data-duo-mode="compare" aria-pressed="${living.mode==='compare'}">Comparaison</button><button data-duo-mode="living" aria-pressed="${living.mode==='living'}">Living Dex à deux</button></div><div id="livingPane" ${living.mode==='living'?'':'hidden'}></div><div id="duoComparison" ${living.mode==='compare'?'':'hidden'}><section class="rival-card rival-focus">
  <h4>Les six favoris de ${esc(duel.name)}</h4><div class="rival-favs">${Array.isArray(duel.otherFavorites)?(duel.otherFavorites.map(s=>{const row=SPECIES.find(([,label])=>cleanName(label)===cleanName(s.pokemon));return '<div>'+ (row?img(row[0]):'') +'<b>'+esc(s.pokemon)+'</b><small>'+esc(s.game)+'</small></div>'}).join('')||'<p class="mut">Aucun favori sélectionné.</p>'):'<p class="mut">Favoris non partagés.</p>'}</div>
  <button id="favoriteToggle">${Array.isArray(duel.myFavorites)?'Retirer mes favoris du partage':'Partager mes six favoris'}</button><p class="mut" role="status">${esc(favoriteNote)}</p></section>
  <details class="rival-card duo-share"><summary>Partage automatique · ${config.auto?'activé':'désactivé'}</summary><div><b>Partage automatique ${config.auto?'activé':'désactivé'}</b><p class="mut" role="status">${esc(shareNote)||(config.auto?(S.catches.length?'Tes captures sont envoyées à tes rivaux.':'Aucune capture sur cet appareil : ton partage précédent est conservé.'):'Ton rival ne voit que ce que tu as partagé à la main.')}</p></div>
@@ -665,7 +784,8 @@ function mountDuo(){
  <div class="row"><input type="search" id="duoSearch" placeholder="Nom ou numéro" aria-label="Rechercher un Pokémon" value="${esc(duo.q)}"><select id="duoGen" aria-label="Génération">${opts([1,2,3,4,5,6,7,8,9].map(i=>[i,'Génération '+i]),duo.gen,'Toutes générations')}</select></div>
  <div id="duoScore"></div><button id="artDuel">Créer une carte de comparaison</button><div id="duoChips" class="row"></div>
  ${duel.other.length?'':`<p class="mut">${esc(duel.name)} n’a encore rien partagé.</p>`}
- <div id="duoList"></div>`
+ <div id="duoList"></div></div>`
+ box.querySelectorAll('[data-duo-mode]').forEach(b=>b.onclick=()=>{living.mode=b.dataset.duoMode;saveLiving(duel.id);mountDuo();box.querySelector('[data-duo-mode="'+living.mode+'"]')?.focus({preventScroll:true})})
  $('#duoPublish').onclick=()=>config.auto?chooseShared():selectScores(duel)
  $('#favoriteToggle').onclick=()=>favoriteAction(duel)
  box.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
@@ -689,7 +809,20 @@ function mountDuo(){
  $('#duoGen').onchange=e=>{duo.gen=e.target.value;drawDuo(duel)}
  $('#duoChips').onclick=e=>{const b=e.target.closest('[data-duo]');if(b){duo.filter=b.dataset.duo;drawDuo(duel)}}
  $('#duoList').onclick=e=>{const b=e.target.closest('[data-species]');if(b)openFreshRivalCapture(duel,Number(b.dataset.species))}
- drawDuo(duel)
+ syncLivingRace();if(living.mode==='living')mountLiving(duel,$('#livingPane'));else drawDuo(duel)
+}
+function syncLivingRace(){
+ const race=$('#raceBattle')
+ if(!race)return
+ const compact=living.mode==='living'&&profile.duels?.some(d=>d.accepted)
+ race.classList.toggle('living-race-compact',!!compact)
+ if(compact&&$('#racePanel'))$('#racePanel').open=false
+ let button=$('#livingRaceExpand')
+ if(!button){button=document.createElement('button');button.id='livingRaceExpand';button.textContent='Afficher les courses';race.prepend(button)}
+ button.hidden=!compact
+ const summary=$('#raceCompactSummary')
+ if(summary?.textContent)button.textContent=summary.textContent.startsWith('Course terminée')?'Voir la course':'Reprendre la course'
+ button.onclick=()=>{living.mode='compare';saveLiving(duo.rival);mountDuo();race.scrollIntoView({block:'start'})}
 }
 function duelCard(duel){
  const status=duel.accepted
@@ -730,6 +863,7 @@ function home(skipShare=false){
  }
  if($('#duo'))mountDuo()
  mountRaceBattle()
+ if($('#duoRival'))syncLivingRace()
  if(skipShare!==true&&activeShare()){
   const check=needsShareCheck()
   checkedGeneration=authGeneration
