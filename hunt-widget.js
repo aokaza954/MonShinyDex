@@ -44,7 +44,7 @@ function runHuntAction(action,h){
  if(action==='popHunt'){openHuntWindow(h);return}
  if(action==='editHunt'){huntForm(h.sp,h);return}
  if(action==='phase'){phase(h);return}
- if(action==='found')catchForm({id:uid(),sp:h.sp,game:h.game,method:h.method,place:h.place,
+ if(action==='found')catchForm({id:uid(),sp:h.sp,form:h.form,game:h.game,method:h.method,place:h.place,
   n:h.n,time:elapsed(h),date:new Date().toLocaleDateString('sv'),nature:h.nature,ivs:h.ivs,
   huntSummary:buildHuntSummary(h)},h.id)
 }

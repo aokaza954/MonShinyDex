@@ -652,9 +652,77 @@ function livingStats(rows){
 }
 function livingMask(r){return S.spoil&&r.state==='none'}
 function livingPercent(n){return n.toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'}
-function renderLiving(duel){
+function livingExportScope(duel){
  const all=livingRows(duel,living.split),pool=all.filter(r=>!living.gens.length||living.gens.includes(r.gen))
- const stats=livingStats(pool),unit=living.split?'formes':'espèces'
+ const q=cleanName(living.q).replace(/^#/,'')
+ const rows=pool.filter(r=>(living.missingOnly?r.catalog&&r.state==='none':living.showMissing||r.state!=='none')&&
+  (!q||String(r.sp)===q||!livingMask(r)&&cleanName(r.nm+' '+r.title).includes(q)))
+ return {all,pool,rows,stats:livingStats(pool)}
+}
+async function drawLivingExportPage(canvas,data,page){
+ const colors={me:'#65dfeb',rival:'#ffa38d',both:'#fbd785',none:'#83969e'}
+ const rows=data.rows.slice(page*60,page*60+60),cols=6,cell=166,gap=10,margin=25,width=1100,top=265
+ canvas.width=width;canvas.height=top+Math.ceil(rows.length/cols)*(cell+gap)+54
+ const ctx=canvas.getContext('2d'),height=canvas.height
+ const gradient=ctx.createLinearGradient(0,0,width,height);gradient.addColorStop(0,'#244c52');gradient.addColorStop(1,'#10212c');ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height)
+ const label=(txt,x,y,size,color,weight='600',max=width-50,align='left')=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px system-ui';ctx.textAlign=align;ctx.fillText(String(txt),x,y,max)}
+ label('✦ MonShinyDex',margin,33,20,'#79ded7');label(new Date().getFullYear(),width-margin,33,20,'#79ded7','600',100,'right')
+ label('Living Dex à deux',width/2,80,43,'#f6fafb','800',width-50,'center')
+ label(data.left+' & '+data.right,width/2,115,23,'#edf5f5','700',width-60,'center')
+ label(data.scope,width/2,142,18,'#b5cad3','500',width-60,'center')
+ label(data.stats.obtained+' / '+data.stats.total,margin,184,30,'#f6fafb','800')
+ label(livingPercent(data.stats.percent),width-margin,184,30,colors.me,'800',300,'right')
+ let x=margin
+ for(const state of ['me','rival','both','none']){
+  const w=(width-margin*2)*data.stats[state]/(data.stats.total||1)
+  ctx.fillStyle=colors[state];ctx.fillRect(x,194,w,10);x+=w
+ }
+ const legend=[['me',data.left+' seul'],['rival',data.right+' seul'],['both','En commun'],['none','Manquants']]
+ legend.forEach(([state,title],i)=>{const x=margin+i*(width-50)/4;label(data.stats[state]+' · '+title,x,236,18,colors[state],'700',247)})
+ const images=await Promise.all(rows.map(r=>r.mask||!r.catalog?null:loadVisualSprite(sprite(formSprite(r.sp,r.form,r.sex))).catch(()=>null)))
+ rows.forEach((r,i)=>{
+  const x=margin+(i%cols)*(cell+gap),y=top+Math.floor(i/cols)*(cell+gap)
+  ctx.fillStyle='#192e38';ctx.strokeStyle=colors[r.state];ctx.lineWidth=2;ctx.setLineDash(r.state==='none'?[6,4]:[])
+  ctx.beginPath();ctx.roundRect(x,y,cell,cell,12);ctx.fill();ctx.stroke();ctx.setLineDash([])
+  label('#'+String(r.sp).padStart(4,'0'),x+10,y+19,13,'#afc4ce')
+  if(images[i]){ctx.save();ctx.imageSmoothingEnabled=false;if(r.state==='none'){ctx.filter='grayscale(70%) brightness(46%)';ctx.globalAlpha=.72}ctx.drawImage(images[i],x+40,y+22,86,86);ctx.restore()}
+  else label(r.mask?'?':'◇',x+cell/2,y+78,34,'#83969e','600',cell-10,'center')
+  label(r.label,x+cell/2,y+121,17,'#edf5f5','700',cell-12,'center')
+  if(r.title)label(r.title,x+cell/2,y+140,13,'#b5cad3','500',cell-12,'center')
+  const status=r.state==='both'?'Vous deux':r.state==='me'?data.left:r.state==='rival'?data.right:'Non partagé'
+  const counts=r.state==='both'&&(r.me>1||r.rival>1)?' · ×'+r.me+'/×'+r.rival:r.me>1?' · ×'+r.me:r.rival>1?' · ×'+r.rival:''
+  label(status+counts,x+cell/2,y+158,13,colors[r.state],'600',cell-12,'center')
+ })
+ label('Données partagées · '+data.rows.length+' résultat(s) · Page '+(page+1)+' / '+Math.ceil(data.rows.length/60),width/2,height-20,16,'#b5cad3','500',width-40,'center')
+ return images.filter((im,i)=>!im&&!rows[i].mask&&rows[i].catalog).length
+}
+function openLivingExport(duel){
+ const {rows,stats}=livingExportScope(duel)
+ if(!rows.length)return alert('Aucun Pokémon dans ces filtres.')
+ // Freeze only the confirmed and filtered public rows; never use the local Dex.
+ const data={left:profile.name,right:duel.name,stats,scope:(living.gens.length?'Générations '+living.gens.join(' + '):'Toutes générations')+' · '+(living.split?'Formes dissociées':'Formes regroupées')+(living.missingOnly?' · Manquants seuls':living.showMissing?' · Avec manquants':' · Obtenus')+(living.q?' · Recherche : '+living.q:''),
+  rows:rows.map(r=>{const mask=livingMask(r),sample=r.me[0]||r.rival[0];return {sp:r.sp,state:r.state,catalog:r.catalog,mask,label:mask?'???':r.nm,title:mask?'':r.title,form:living.split?r.form:sample?.form,sex:sample?.sex,me:r.me.length,rival:r.rival.length}})}
+ const count=Math.ceil(rows.length/60)
+ panel('Visuel · Living Dex à deux',`<p class="mut">Progression des générations sélectionnées, grille correspondant aux filtres actifs. Les pages sont exportables séparément.</p><div class="row"><label>Page<select id="livingExportPage">${opts(Array.from({length:count},(_,i)=>[i,'Page '+(i+1)+' / '+count]),0)}</select></label><button class="pri" id="livingExportDownload" disabled>Exporter en PNG</button></div><p id="livingExportStatus" class="mut" role="status"></p><canvas id="livingExportCanvas" style="width:100%;height:auto;display:block"></canvas>`)
+ const canvas=$('#livingExportCanvas'),pick=$('#livingExportPage'),status=$('#livingExportStatus'),button=$('#livingExportDownload')
+ let generation=0
+ const preview=async()=>{
+  const token=++generation,page=Number(pick.value);button.disabled=true;status.textContent='Création du visuel…'
+  const temp=document.createElement('canvas')
+  try{
+   const failed=await drawLivingExportPage(temp,data,page)
+   if(token!==generation||!canvas.isConnected)return
+   canvas.width=temp.width;canvas.height=temp.height;canvas.getContext('2d').drawImage(temp,0,0)
+   status.textContent=failed?failed+' sprite(s) indisponible(s) : symbole affiché.':'Aperçu prêt.'
+   button.disabled=false
+  }catch{if(token===generation&&canvas.isConnected)status.textContent='Impossible de générer le visuel. Réessaie.'}
+ }
+ pick.onchange=preview
+ button.onclick=()=>canvas.toBlob(blob=>{if(blob)download(blob,'MonShinyDex-Living-Dex-'+(Number(pick.value)+1)+'.png')},'image/png')
+ preview()
+}
+function renderLiving(duel){
+ const {all,pool,rows,stats}=livingExportScope(duel),unit=living.split?'formes':'espèces'
  const names={me:'Toi seul',rival:duel.name+' seul',both:'En commun',none:'Manquants'}
  const status={me:'Toi',rival:duel.name,both:'Vous deux',none:'Non partagé'}
  const count=key=>stats[key]
@@ -668,9 +736,6 @@ function renderLiving(duel){
  $('#livingMissing').textContent='Manquants seuls · '+stats.none
  $('#livingMissing').setAttribute('aria-pressed',String(living.missingOnly))
  $('#livingForms').value=living.split?'split':'grouped'
- const q=cleanName(living.q).replace(/^#/,'')
- const rows=pool.filter(r=>(living.missingOnly?r.catalog&&r.state==='none':living.showMissing||r.state!=='none')&&
-  (!q||String(r.sp)===q||!livingMask(r)&&cleanName(r.nm+' '+r.title).includes(q)))
  const uncertain=pool.filter(r=>!r.catalog&&r.state!=='none').length
  $('#livingUncertain').textContent=uncertain?uncertain+' espèce(s) avec une forme non précisée : hors progression des formes.':''
  $('#livingResult').textContent=rows.length+' résultat(s) · par nº national'
@@ -687,7 +752,7 @@ function renderLiving(duel){
  },['living',duel.id,living.gens.join(','),living.q,living.showMissing,living.missingOnly,living.split].join('|'),'<p class="mut">Aucun Pokémon pour ces filtres.</p>')
 }
 function mountLiving(duel,box){
- box.innerHTML=`<section class="rival-card living-panel"><div id="livingSummary"></div>
+ box.innerHTML=`<section class="rival-card living-panel"><div id="livingSummary"></div><button class="pri" id="livingExport">Créer un visuel du Living Dex</button>
  <div class="living-filters"><div class="living-top"><b>Générations</b><div class="row"><small id="livingGenLabel" class="mut"></small><button id="livingAllGen">Tout</button></div></div>
  <div id="livingGens" class="living-gens"></div>
  <input id="livingSearch" type="search" aria-label="Rechercher dans le Living Dex" placeholder="Nom ou numéro" value="${esc(living.q)}">
@@ -705,6 +770,7 @@ function mountLiving(duel,box){
  $('#livingMissing').onclick=()=>{living.missingOnly=!living.missingOnly;if(living.missingOnly)living.showMissing=true;update()}
  $('#livingForms').onchange=e=>{living.split=e.target.value==='split';update()}
  $('#livingGenStats').onclick=e=>{const b=e.target.closest('[data-living-only-gen]');if(b){living.gens=[Number(b.dataset.livingOnlyGen)];update()}}
+ $('#livingExport').onclick=()=>openLivingExport(duel)
  $('#livingList').onclick=e=>{const b=e.target.closest('[data-living-row]');if(b)openFreshRivalCapture(duel,Number(b.dataset.species),b.dataset.livingRow,living.split)}
  renderLiving(duel)
 }

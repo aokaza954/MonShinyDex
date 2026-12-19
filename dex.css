@@ -609,3 +609,10 @@ html[data-appearance] progress{accent-color:var(--cyan)}
  #livingList{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
  .living-options>*{font-size:.75rem}
 }
+#goalPickForm:not([hidden]){padding:10px;border:1px solid var(--line);border-radius:8px;margin:6px 0;flex-wrap:wrap}
+#goalPickForm select{max-width:100%;min-width:0}
+#goalSelected:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:5px;margin:8px 0}
+.goal-target-edit{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}
+.goal-target-edit b{flex:1;overflow-wrap:anywhere}
+.goal-target-edit button{min-width:36px;min-height:36px}
+#goalEdit #only.on{background:var(--cyan);color:#10212c;border-color:var(--cyan)}
