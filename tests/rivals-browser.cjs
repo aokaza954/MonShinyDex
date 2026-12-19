@@ -86,6 +86,54 @@ const race=(user,op,arg='',payload={})=>rpc(user,'dex_race',[op,arg,JSON.stringi
  assert.match(await page.locator('#duoList [data-species="25"]').textContent(),/Moi ×4/);
  await page.locator('#duoSearch').fill('');
  console.log('Dex partagé par défaut, données privées séparées, vue mémorisée et doublons OK');
+ // Confirmed scores only, even when the comparison is on the full local Dex.
+ const livingA=[...series,{pokemon:'Électrode',game:'Légendes Pokémon : Arceus',n:10,form:'Hisui'},{pokemon:'Noctali',game:'HeartGold',n:20},{pokemon:'Zarbi',game:'HeartGold',n:30}];
+ const livingB=[score('Perle',60),score('Platine',100),{pokemon:'Électrode',game:'HeartGold',n:7,form:'Standard'},{pokemon:'Ho-Oh',game:'HeartGold',n:30}];
+ await call(a,'share',id,livingA);await call(b,'share',id,livingB);
+ await page.locator('#reload').click();await page.waitForFunction(()=>document.querySelector('#duoScore')?.textContent.includes('4'));
+ await page.locator('[data-view=full]').click();
+ await page.locator('[data-duo-mode=living]').click();
+ await page.locator('#livingGens [data-living-gen="1"]').click();
+ await page.locator('#livingGens [data-living-gen="2"]').click();
+ assert.match(await page.locator('.living-progress strong').textContent(),/5\s*\/\s*251/);
+ assert.deepEqual(await page.locator('.living-stats strong').allTextContents(),['2','1','2','246']);
+ assert.equal(await page.locator('#livingList [data-species="133"]').count(),0);
+ assert.match(await page.locator('#livingList [data-species="25"]').textContent(),/Moi ×4/);
+ await page.setViewportSize({width:320,height:844});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.setViewportSize({width:1200,height:900});
+ await page.locator('#livingInclude').check();await page.locator('#livingSearch').fill('Évoli');
+ assert.match(await page.locator('#livingList [data-species="133"]').getAttribute('class'),/duo-none/);
+ await page.locator('#livingMissing').click();
+ assert.equal(await page.locator('#livingMissing').getAttribute('aria-pressed'),'true');
+ await page.locator('#livingSearch').fill('Pikachu');
+ assert.equal(await page.locator('#livingList [data-species="25"]').count(),0);
+ await page.locator('#livingMissing').click();await page.locator('#livingForms').selectOption('split');
+ await page.locator('#livingSearch').fill('Électrode');
+ const electrode=page.locator('#livingList [data-species="101"]');
+ assert.equal(await electrode.count(),2);
+ assert.equal(await electrode.filter({hasText:'Hisui'}).evaluate(e=>e.classList.contains('duo-me')),true);
+ assert.equal(await electrode.filter({hasText:'Kanto'}).evaluate(e=>e.classList.contains('duo-rival')),true);
+ await page.locator('#livingSearch').fill('Zarbi');
+ assert.equal(await page.locator('#livingList .duo-me').count(),1);
+ assert.match(await page.locator('#livingList .duo-me').textContent(),/Forme non précisée/);
+ assert.match(await page.locator('#livingUncertain').textContent(),/hors progression/);
+ // Independent per-rival filters survive reload; local captures are not submitted.
+ await page.reload();await page.locator('#nav [data-rivals]').click();
+ await page.waitForSelector('#livingForms');
+ assert.equal(await page.locator('#livingForms').inputValue(),'split');
+ assert.equal(await page.locator('#livingInclude').isChecked(),true);
+ assert.equal(await page.locator('#livingSearch').inputValue(),'Zarbi');
+ assert.equal(await page.locator('#livingGens [aria-pressed=true]').count(),2);
+ assert.deepEqual((await call(a,'list')).duels[0].mine,livingA);
+ // Restore fixture exactly for other scenarios.
+ await call(a,'share',id,series);await call(b,'share',id,[score('Perle',60),score('Platine',100)]);
+ await page.locator('#reload').click();await page.waitForFunction(()=>document.querySelector('#livingSummary')?.textContent.includes('0 /'));
+ await page.locator('[data-duo-mode=compare]').click();
+ await page.locator('[data-view=shared]').click();
+ await page.locator('#duoSearch').fill('');
+ console.log('Living Dex: union, générations cumulées, formes confirmées, forme inconnue, recherche, non-partagés, persistance et confidentialité OK');
+
 
  await duel.locator('button[value=compare]').click();
  const games=await page.locator('#ranking tbody small').allTextContents();
@@ -177,7 +225,17 @@ const race=(user,op,arg='',payload={})=>rpc(user,'dex_race',[op,arg,JSON.stringi
   localStorage.setItem('monshinydex.rival.session',JSON.stringify({id:'s',session:'fake-b',refreshToken:'fake-z',expiresAt:Date.now()+3600000}));
   sessionStorage.seeded='1';
  });
- await bob.goto(url);await bob.locator('#mobileMore').click();await bob.locator('#nav [data-rivals]').click();
+ await bob.goto(url);await bob.locator('#mobileNav [data-rivals]').click();
+ assert.equal(await bob.locator('#mobileNav [data-rivals]').getAttribute('aria-current'),'page');
+ for(const width of [320,360,375,390,430]){
+  await bob.setViewportSize({width,height:844});
+  const nav=await bob.evaluate(()=>[...document.querySelectorAll('#mobileNav button')].map(b=>{
+   const range=document.createRange();range.selectNodeContents(b.querySelector("span"));const lines=[...range.getClientRects()].filter(r=>r.width>0);
+   return lines.length===1 && lines[0].width<=b.clientWidth+1&&b.getBoundingClientRect().height>=44
+  }));
+  assert.deepEqual(nav,[true,true,true,true,true],'mobile nav '+width);
+ }
+ await bob.setViewportSize({width:390,height:844});
  await bob.waitForFunction(()=>S.hunts.some(h=>h.game==='SoulSilver'));
  assert.equal(await bob.locator('#raceContent').textContent().then(x=>x.includes('HeartGold')),true);
  assert.equal(await bob.locator('.rival-favs').innerText(),'Favoris non partagés.');
