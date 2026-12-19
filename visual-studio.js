@@ -341,7 +341,7 @@ async function getVisualData(){
  if(visual.model==='seasonal')return seasonalVisualData(image)
  if(visual.model==='bingo')return bingoVisualData()
  if(visual.model==='team'){
-  let members=goal?goalMembers(goal,owned).map(m=>({capture:m.c,target:m.mask?null:m.id,label:m.mask?'?':m.label}))
+  let members=goal?goalMembers(goal,owned).map(m=>({capture:m.c,target:m.mask?null:m.id,form:m.form,label:m.mask?'?':m.label}))
    :Array.from({length:6},(_,i)=>{
     const capture=S.catches.find(c=>c.id===visual.team[i])
     return {capture,label:capture?(capture.nick||name(capture.sp)):'À trouver'}
@@ -355,9 +355,9 @@ async function getVisualData(){
     const game=visual.fields.game?cardVersion(i,sourceGame):''
     m={...m,versionKey,sourceGame,game,sigil:await loadGameSigil(game)}
     if(m.capture||!m.target){
-     return {...m,image:await image(m.capture)}
+     return {...m,image:m.capture&&goal?await loadVisualSprite(sprite(formSprite(m.capture.sp,m.capture.form,m.capture.sex))).catch(()=>null):await image(m.capture)}
     }
-    const source=await loadVisualSprite(sprite(m.target)).catch(()=>null)
+    const source=await loadVisualSprite(sprite(formSprite(m.target,m.form))).catch(()=>null)
     if(!source)return {...m,image:null}
     const shadow=document.createElement('canvas')
     shadow.width=source.naturalWidth||source.width

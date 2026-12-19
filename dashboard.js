@@ -90,7 +90,7 @@ function showPalette(){
 }
 function presetPicker(page){
  const list=Object.entries(goalModels).filter(([,ids])=>ids.length)
- const exists=ids=>S.albums.some(a=>!a.game&&a.ids.length===ids.length&&ids.every(id=>a.ids.includes(id)))
+ const exists=ids=>S.albums.some(a=>!a.game&&a.mode!=='living'&&goalTargets(a).every(t=>!t.form)&&a.ids.length===ids.length&&ids.every(id=>a.ids.includes(id)))
  page.querySelector('.goals').insertAdjacentHTML('beforebegin',`<details class="rival-card" id="presets"><summary>Explorer les objectifs prêts à ajouter</summary><p>Un clic ajoute uniquement le modèle choisi à tes objectifs.</p>
  ${['Starters','Légendaires','Évoli','Générations'].map((group,i)=>'<h3>'+group+'</h3><div class="row">'+list.map(([title,ids],j)=>{
  const type=title.startsWith('Starters')?0:title.includes('Évoli')?2:title.startsWith('Génération')?3:1

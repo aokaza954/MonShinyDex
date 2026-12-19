@@ -97,6 +97,7 @@ function evolutionChoices(source){
 }
 function evolveCapture(c,target){
  c.pastSpecies=[...new Set([...(c.pastSpecies||[]),c.sp])]
+ c.pastForms=[...(Array.isArray(c.pastForms)?c.pastForms:[]).filter(x=>x?.sp!==c.sp),{sp:c.sp,form:String(c.form||''),sex:String(c.sex||''),game:String(c.game||'')}]
  const inherited=[[422,423],[412,413],[585,586],[669,670],[670,671],[710,711]].some(([a,b])=>a===c.sp&&b===target)
  const label=inherited&&knownForm(c.sp,c.form)?.[0]
  c.sp=target

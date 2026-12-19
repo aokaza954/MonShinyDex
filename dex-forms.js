@@ -68,7 +68,12 @@ function collectDexForms(species,catches,includeHistory){
   if(past?.length){
    // pastSpecies ne contient aucun identifiant de forme : aucune forme
    // régionale ou alternative ne doit être attribuée sur ce seul indice.
-   ;(variants?unlisted(''):base).past=past
+   for(const c of past){
+    const snapshot=(Array.isArray(c.pastForms)?c.pastForms:[]).find(x=>x?.sp===sp)
+    const known=knownForm(sp,snapshot?.form)
+    const row=known?rows.get(known[0]):variants?unlisted(''):base
+    row.past.push(c)
+   }
   }
  }
  return all

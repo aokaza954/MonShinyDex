@@ -75,9 +75,39 @@ const goalModels={
  ...Object.fromEntries(Array.from({length:9},(_,i)=>['Génération '+(i+1),SPECIES.filter(s=>s[2]===i+1).map(s=>s[0])])),
  'Dream Team Quest':[]
 }
+// Keep legacy ids for backup/export compatibility; targets are ordered slots.
+function goalTargets(a){
+ return Array.isArray(a.targets)?a.targets.map(t=>({id:t.id,form:knownForm(t.id,t.form)?.[0]||t.form||''})):(a.ids||[]).map(id=>({id,form:''}))
+}
+function validGoalTargets(a){
+ return Array.isArray(a.ids)&&a.ids.every(id=>BY.has(id))&&(!Object.hasOwn(a,'targets')||
+  Array.isArray(a.targets)&&a.targets.length===a.ids.length&&a.targets.every((t,i)=>t&&t.id===a.ids[i]&&typeof t.form==='string'&&(!t.form||!!knownForm(t.id,t.form))))
+}
 function goalMembers(a,owned){
- const caught=new Map(S.catches.filter(c=>gameInScope(c.game,a.game)).map(c=>[c.sp,c]))
- return a.ids.map(id=>({id,c:caught.get(id),mask:hidden(id,owned),label:hidden(id,owned)?'#'+id:name(id)}))
+ const targets=goalTargets(a),byId=new Map(),used=new Map(),matched=new Map()
+ const add=(id,c)=>{if(!byId.has(id))byId.set(id,[]);byId.get(id).push(c)}
+ for(const c of S.catches){
+  if(gameInScope(c.game,a.game))add(c.sp,c)
+  if(a.mode==='living')continue
+  for(const id of new Set(c.pastSpecies||[])){
+   if(id===c.sp)continue
+   const snapshot=(Array.isArray(c.pastForms)?c.pastForms:[]).find(x=>x?.sp===id)
+   const past={...c,sp:id,form:snapshot?.form||'',sex:snapshot?.sex||'',game:snapshot?.game||c.game,evolved:true}
+   if(gameInScope(past.game,a.game))add(id,past)
+  }
+ }
+ // Reserve exact forms before flexible slots, and count distinct specimens per species.
+ const order=targets.map((_,i)=>i).sort((a,b)=>Number(!!targets[b].form)-Number(!!targets[a].form))
+ for(const i of order){
+  const t=targets[i],seen=used.get(t.id)||new Set();used.set(t.id,seen)
+  const candidates=(byId.get(t.id)||[]).filter(c=>!seen.has(c.id)&&(!t.form||knownForm(t.id,c.form)?.[0]===t.form))
+  const c=candidates.filter(c=>!c.evolved).at(-1)||candidates.at(-1)
+  if(c){seen.add(c.id);matched.set(i,c)}
+ }
+ return targets.map((t,i)=>{
+  const c=matched.get(i),mask=!c&&(hidden(t.id,owned)||S.spoil&&!!t.form)
+  return {id:t.id,c,form:t.form,mask,label:mask?'#'+t.id:name(t.id)+(t.form?' · '+t.form:'')}
+ })
 }
 function albums(){
  if(dlg.open)dlg.close()
@@ -91,9 +121,9 @@ function renderAlbums(page){
   const members=goalMembers(a,owned),count=members.filter(m=>m.c).length
   const done=count===members.length
   if(done)complete++
-  return `<article class="goal"><h3>${esc(a.title)}</h3><div class="row"><small class="mut">${esc(a.game||'Tous les jeux')}</small><strong>${done?'✦ Terminé · ':''}${count} / ${members.length}</strong></div>
+  return `<article class="goal"><h3>${esc(a.title)}</h3><div class="row"><small class="mut">${esc(a.game||'Tous les jeux')} · ${a.mode==='living'?'Living Dex strict':'Historique'}</small><strong>${done?'✦ Terminé · ':''}${count} / ${members.length}</strong></div>
   <progress aria-label="Progression" value="${count}" max="${members.length}"></progress>
-  <div class="targets">${members.map(({id,c,mask,label})=>`<button class="${c?'owned':'missing'}" data-member="${id}" data-index="${i}">${mask?'<span>?</span>':img(id,c?.form,c?.sex)}${esc(label)}<small>${c?'✓ Voir':'＋ Shasser'}</small></button>`).join('')}</div>
+  <div class="targets">${members.map(({id,c,form,mask,label},slot)=>`<button class="${c?'owned':'missing'}" data-member="${id}" data-slot-index="${slot}" data-index="${i}">${mask?'<span>?</span>':img(id,c?.form||form,c?.sex)}${esc(label)}<small>${c?(c.evolved?'✓ Évolué':'✓ Voir'):'＋ Shasser'}</small></button>`).join('')}</div>
   <div class="row"><button data-album="${i}">Modifier</button><button data-png="${i}">Exporter en PNG</button>${visualButton('team',i)}<button data-a="visual" data-model="bingo" data-v="${i}">Créer un bingo</button></div></article>`
  }).join('')
  page.innerHTML=`<div class="row"><button class="pri" id="createObjective">+ Nouvel objectif</button><b>${complete} / ${S.albums.length} objectifs terminés</b></div><div class="goals">${cards||'<p>Choisis un trio de starters, une Dream Team Quest ou crée ta propre liste. Tes captures compteront automatiquement.</p>'}</div>`
@@ -101,10 +131,9 @@ function renderAlbums(page){
  page.querySelector('#createObjective').onclick=()=>editAlbum(S.albums.length)
  page.querySelectorAll('[data-member]').forEach(b=>b.onclick=()=>{
   const id=+b.dataset.member,a=S.albums[b.dataset.index]
-  if(b.classList.contains('owned'))openSpecies(id)
-  else{
-   huntForm(id,undefined,GAMES.includes(a.game)?a.game:undefined)
-  }
+  const m=goalMembers(a,got())[Number(b.dataset.slotIndex)]
+  if(m?.c)openCapture(m.c.id)
+  else huntForm(id,undefined,GAMES.includes(a.game)?a.game:undefined,m?.form)
   dlg.insertAdjacentHTML('beforeend','<button data-tool="albums">← Mes objectifs</button>')
  })
  page.querySelectorAll('[data-png]').forEach(b=>b.onclick=async()=>{
@@ -132,7 +161,7 @@ async function goalImage(a){
    const pics=await Promise.all(row.map(async m=>{
     if(m.mask)return null
     const pic=new Image()
-    pic.crossOrigin='anonymous';pic.src=sprite(formSprite(m.id,m.c?.form,m.c?.sex))
+    pic.crossOrigin='anonymous';pic.src=sprite(formSprite(m.id,m.c?.form||m.form,m.c?.sex))
     await pic.decode()
     return pic
    }))
@@ -157,40 +186,58 @@ async function goalImage(a){
  }
 }
 function editAlbum(i){
- const a=S.albums[i]||{ids:[],title:''},ids=new Set(a.ids),owned=got()
- let team=!!a.team,only=!!S.albums[i]
- panel('Mon objectif',`<div class="f">${!S.albums[i]?sel('Modèle','model',Object.keys(goalModels),'','Personnalisé'):''}${field('Titre','title',a.title)}${sel('Jeux pris en compte','scope',GAMES,a.game,'Tous les jeux')}</div>
- <div id="goalEdit" class="row"><input id="search" placeholder="Nom ou numéro"><button id="only"></button><button class="pri" id="commit"></button><button data-tool="albums">Retour</button>${S.albums[i]?'<button class="danger" id="remove">Supprimer</button>':''}</div><div class="grid" id="choices"></div>`)
+ const a=S.albums[i]||{ids:[],title:''},targets=goalTargets(a),owned=got()
+ let team=!!a.team,only=!!S.albums[i],picked=0
+ panel('Mon objectif',`<div class="f">${!S.albums[i]?sel('Modèle','model',Object.keys(goalModels),'','Personnalisé'):''}${field('Titre','title',a.title)}${sel('Jeux pris en compte','scope',GAMES,a.game,'Tous les jeux')}${sel('Progression','mode',[['history','Historique des captures'],['living','Living Dex strict']],a.mode==='living'?'living':'history')}</div>
+ <div id="goalEdit" class="row"><input id="search" placeholder="Nom ou numéro"><button id="only"></button><button class="pri" id="commit"></button><button data-tool="albums">Retour</button>${S.albums[i]?'<button class="danger" id="remove">Supprimer</button>':''}</div><div id="goalPickForm" class="row" hidden></div><div id="goalSelected"></div><div class="grid" id="choices"></div>`)
  dlg.scrollTop=0
- const model=dlg.querySelector('[name=model]'),titleInput=dlg.querySelector('[name=title]'),scope=dlg.querySelector('[name=scope]')
+ const model=dlg.querySelector('[name=model]'),titleInput=dlg.querySelector('[name=title]'),scope=dlg.querySelector('[name=scope]'),mode=dlg.querySelector('[name=mode]')
  if(model)model.onchange=()=>{
-  ids.clear()
-  for(const id of goalModels[model.value]||[])ids.add(id)
-  team=model.value==='Dream Team Quest'
-  titleInput.value=model.value
-  only=!!ids.size;$('#search').value='';draw()
+  targets.splice(0,targets.length,...(goalModels[model.value]||[]).map(id=>({id,form:''})))
+  team=model.value==='Dream Team Quest';titleInput.value=model.value
+  only=!!targets.length;picked=0;$('#search').value='';draw()
  }
- scope.onchange=draw
+ scope.onchange=draw;mode.onchange=draw
+ const add=(id,form='')=>{
+  if(team&&targets.length>=6)return alert('Retire un Pokémon pour le remplacer.')
+  if(targets.length>=2500)return alert('Cet objectif a atteint 2500 cibles.')
+  targets.push({id,form});draw()
+ }
  function draw(){
-  const collected=new Set(S.catches.filter(c=>gameInScope(c.game,scope.value)).map(c=>c.sp))
+  const q=$('#search').value.toLowerCase(),selected=goalMembers({ids:targets.map(t=>t.id),targets,game:scope.value,mode:mode.value},owned)
   $('#only').textContent=only?'Toutes les espèces':'Ma sélection'
-  $('#commit').textContent='Enregistrer ('+ids.size+(team?'/6':'')+')'
+  $('#commit').textContent='Enregistrer ('+targets.length+(team?'/6':'')+')'
   $('#only').classList.toggle('on',only)
-  const q=$('#search').value.toLowerCase()
-  $('#choices').innerHTML=SPECIES.filter(([id,n])=>(!only||ids.has(id))&&(String(id).includes(q)||(!hidden(id,owned)&&n.toLowerCase().includes(q)))).map(([id,n])=>`<button data-choice="${id}" class="${ids.has(id)?'on':''}">${collected.has(id)?'✓ ':''}${hidden(id,owned)?'#'+id:esc(n)}</button>`).join('')
+  $('#goalSelected').hidden=!only
+  $('#goalSelected').innerHTML=only?selected.map((m,i)=>`<div class="goal-target-edit"><b>${esc(m.label)} ${m.c?'✓':''}</b><button data-target-add="${i}" aria-label="Ajouter un exemplaire">＋</button><button data-target-remove="${i}" aria-label="Retirer cet exemplaire">−</button></div>`).join(''):''
+  $('#choices').innerHTML=only?'':SPECIES.filter(([id,n])=>String(id).includes(q)||(!hidden(id,owned)&&n.toLowerCase().includes(q))).map(([id,n])=>`<button data-choice="${id}" class="${targets.some(t=>t.id===id)?'on':''}">${hidden(id,owned)?'#'+id:esc(n)}${targets.some(t=>t.id===id)?' ×'+targets.filter(t=>t.id===id).length:''}</button>`).join('')
+  const formBox=$('#goalPickForm')
+  if(picked&&!only){
+   formBox.hidden=false
+   const previous=formBox.querySelector('select')?.value
+   formBox.innerHTML=`<b>${hidden(picked,owned)?'#'+picked:esc(name(picked))}</b><select aria-label="Forme de la cible">${opts(hidden(picked,owned)?[]:(displayForms[picked]||[]).map(([f])=>f),previous,'Toutes les formes')}</select><button class="pri" id="addGoalTarget">Ajouter à l’objectif</button><button id="closeGoalTarget">Fermer</button>`
+   $('#addGoalTarget').onclick=()=>add(picked,formBox.querySelector('select').value)
+   $('#closeGoalTarget').onclick=()=>{picked=0;draw()}
+  }else{formBox.hidden=true;formBox.innerHTML=''}
  }
  $('#choices').onclick=e=>{
-  const id=Number(e.target.dataset.choice)
-  if(team&&ids.size>=6&&!ids.has(id))return alert('Retire un Pokémon pour le remplacer.')
-  if(id){ids.has(id)?ids.delete(id):ids.add(id);draw()}
+  const id=Number(e.target.closest('[data-choice]')?.dataset.choice)
+  if(!id)return
+  if(displayForms[id]&&!hidden(id,owned)){picked=id;$('#goalPickForm').innerHTML='';draw()}
+  else add(id)
+ }
+ $('#goalSelected').onclick=e=>{
+  const addButton=e.target.closest('[data-target-add]'),removeButton=e.target.closest('[data-target-remove]')
+  if(addButton){const t=targets[Number(addButton.dataset.targetAdd)];if(t)add(t.id,t.form)}
+  if(removeButton){targets.splice(Number(removeButton.dataset.targetRemove),1);draw()}
  }
  $('#only').onclick=()=>{only=!only;draw()}
- $('#search').oninput=draw
+ $('#search').oninput=()=>{if(only)only=false;draw()}
  $('#commit').onclick=()=>{
-  const title=dlg.querySelector('[name=title]').value.trim()
-  if(!title||!ids.size)return alert('Choisis un titre et au moins une espèce.')
-  if(team&&ids.size!==6)return alert('Choisis six Pokémon pour ta Dream Team Quest.')
-  S.albums[i]={title,ids:[...ids],game:scope.value,team};save();albums()
+  const title=titleInput.value.trim()
+  if(!title||!targets.length)return alert('Choisis un titre et au moins une cible.')
+  if(team&&targets.length!==6)return alert('Choisis six Pokémon pour ta Dream Team Quest.')
+  S.albums[i]={title,ids:targets.map(t=>t.id),targets:targets.map(t=>({...t})),game:scope.value,mode:mode.value,team};save();albums()
  }
  if($('#remove'))$('#remove').onclick=()=>{if(confirm('Supprimer cet objectif ?')){S.albums.splice(i,1);save();albums()}}
  draw()
@@ -210,7 +257,7 @@ function restore(raw,fromDrive=false){
   if(item.phaseLog!=null&&!Array.isArray(item.phaseLog))throw Error('Historique invalide.')
  }
  if(next.albums.some(a=>!a||typeof a.title!=='string')||next.journal.some(j=>!j||typeof j.result!=='string'))throw Error('Collection ou journal invalide.')
- if(next.catches.length!==raw.catches.length||next.hunts.length!==raw.hunts.length||next.albums.some(a=>!Array.isArray(a.ids)||a.ids.some(id=>!BY.has(id)))||next.journal.some(j=>(!BY.has(j.sp)&&!(j.sp===null&&j.result==='Shiny raté'))||!BY.has(j.target)))throw Error('Données invalides')
+ if(next.catches.length!==raw.catches.length||next.hunts.length!==raw.hunts.length||next.albums.some(a=>!validGoalTargets(a))||next.journal.some(j=>(!BY.has(j.sp)&&!(j.sp===null&&j.result==='Shiny raté'))||!BY.has(j.target)))throw Error('Données invalides')
  for(const h of next.hunts){
   if(h.raceId&&(typeof h.raceId!=='string'||typeof h.raceAccount!=='string'))throw Error('Course invalide.')
   if(h.phaseLog?.some(row=>!row||typeof row!=='object'))throw Error('Phase invalide.')
