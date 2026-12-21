@@ -114,7 +114,7 @@ const race=(user,op,arg='',payload={})=>rpc(user,'dex_race',[op,arg,JSON.stringi
  await page.locator('#dlg [data-a=close]').click();
  await page.locator('#livingInclude').check();
  await page.locator('#livingExport').click();
- assert.equal(await page.locator('#livingExportPage option').count(),5);
+ assert.equal(await page.locator('#livingExportPage option').count(),6);
  await page.locator('#livingExportPage').selectOption('4');
  await page.waitForFunction(()=>!document.querySelector('#livingExportDownload')?.disabled);
  const dlLastPromise=page.waitForEvent('download');await page.locator('#livingExportDownload').click();const dlLast=await dlLastPromise;

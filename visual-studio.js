@@ -391,7 +391,7 @@ function drawVisualCard(canvas,data,layers){
  if(data.annual)return drawAnnualVisual(canvas,data,layers)
  const w=480,h=visual.format==='portrait'?600:480,k=1080/w
  canvas.width=w*k;canvas.height=h*k
- const [back,frame,sprites,ctx]=visualContexts(canvas,k,layers)
+ const [back,frame,sprites,ctx,missing]=visualContexts(canvas,k,layers,Boolean(data.members))
  const bw=visual.transparent?'#121e2a':visual.background
  if(!visual.transparent){back.fillStyle=bw;back.fillRect(0,0,w,h)}
  const {foreground:fg,accent}=visualInk(bw,visual.accent)
@@ -407,17 +407,18 @@ function drawVisualCard(canvas,data,layers){
  if(data.members){
   text(data.title,w/2,80,31,750,fg,w-48,'center')
   text(data.detail,w/2,107,16,700,accent,360,'center')
-  const rows=Math.max(1,Math.ceil(data.members.length/3)),cell=(h-155)/rows
+  const rows=Math.max(1,Math.ceil(data.members.length/3)),cell=(h-155)/rows,deferredMissing=[]
   data.members.forEach((member,i)=>{
    const x=24+(i%3)*144+72,y=123+Math.floor(i/3)*cell
    const size=Math.min(110,cell-22)
-   if(member.image)sprites.drawImage(member.image,x-size/2,y,size,size)
+   if(member.image){if(member.capture)sprites.drawImage(member.image,x-size/2,y,size,size);else deferredMissing.push(()=>missing.drawImage(member.image,x-size/2,y,size,size))}
    else text('?',x,y+size*.7,28,600,accent,100,'center')
    text(member.label,x,y+size+13,13,650,fg,128,'center')
    if(member.sigil)drawGameSigil(sprites,member.sigil,x+64-23,y+size-23,23)
    else if(member.game)text(member.game,x+size/2,y+size-1,9,800,fg,65,'right')
   })
   if(data.extra)text('+'+data.extra+' autres cibles',24,h-20,12)
+  deferredMissing.forEach(draw=>draw())
   return
  }
  const recap=data.recap

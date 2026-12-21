@@ -659,17 +659,24 @@ function livingExportScope(duel){
   (!q||String(r.sp)===q||!livingMask(r)&&cleanName(r.nm+' '+r.title).includes(q)))
  return {all,pool,rows,stats:livingStats(pool)}
 }
-async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null){
+// Les grandes grilles restent dans un budget compatible avec le PNG et les cinq calques PSD.
+function livingExportLayout(count,integral){
+ const cols=integral&&count>120?Math.max(6,Math.ceil(Math.sqrt(count*.6))):6
+ const width=cols*176+44,height=265+Math.ceil(count/cols)*176+54
+ const scale=integral?Math.min(1,4096/width,4096/height,Math.sqrt(5000000/(width*height))):1
+ return {cols,width,height,scale,pixelWidth:Math.max(1,Math.floor(width*scale)),pixelHeight:Math.max(1,Math.floor(height*scale))}
+}
+async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null,onProgress=null){
  const colors={me:'#65dfeb',rival:'#ffa38d',both:'#fbd785',none:'#83969e'}
- const rows=data.rows.slice(page*60,page*60+60),cols=6,cell=166,gap=10,margin=25,width=1100,top=265
- canvas.width=width;canvas.height=top+Math.ceil(rows.length/cols)*(cell+gap)+54
- const height=canvas.height
+ const integral=page==='all',rows=integral?data.rows:data.rows.slice(page*60,page*60+60),cell=166,gap=10,margin=25,top=265
+ const {cols,width,height,scale,pixelWidth,pixelHeight}=livingExportLayout(rows.length,integral)
+ canvas.width=pixelWidth;canvas.height=pixelHeight
  const layer=name=>{
-  if(!layers)return canvas.getContext('2d')
-  const surface=document.createElement('canvas');surface.width=width;surface.height=height
-  layers.push({name,surface});return surface.getContext('2d')
+  if(!layers){const ctx=canvas.getContext('2d');ctx.setTransform(scale,0,0,scale,0,0);return ctx}
+  const surface=document.createElement('canvas');surface.width=pixelWidth;surface.height=pixelHeight
+  layers.push({name,surface});const ctx=surface.getContext('2d');ctx.setTransform(scale,0,0,scale,0,0);return ctx
  }
- const back=layer('Fond'),frame=layer('Cadres et progression'),missing=layer('Sprites manquants'),owned=layer('Sprites obtenus'),ctx=layer('Textes et compteurs')
+ const back=layer('Fond'),frame=layer('Cadres et progression'),owned=layer('Sprites obtenus'),ctx=layer('Textes et compteurs'),missing=layer('Sprites manquants')
  const gradient=back.createLinearGradient(0,0,width,height);gradient.addColorStop(0,'#244c52');gradient.addColorStop(1,'#10212c');back.fillStyle=gradient;back.fillRect(0,0,width,height)
  const label=(txt,x,y,size,color,weight='600',max=width-50,align='left')=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px system-ui';ctx.textAlign=align;ctx.fillText(String(txt),x,y,max)}
  label('✦ MonShinyDex',margin,33,20,'#79ded7');label(new Date().getFullYear(),width-margin,33,20,'#79ded7','600',100,'right')
@@ -684,8 +691,15 @@ async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null){
   frame.fillStyle=colors[state];frame.fillRect(x,194,w,10);x+=w
  }
  const legend=[['me',data.left+' seul'],['rival',data.right+' seul'],['both','En commun'],['none','Manquants']]
- legend.forEach(([state,title],i)=>{const x=margin+i*(width-50)/4;label(data.stats[state]+' · '+title,x,236,18,colors[state],'700',247)})
- const images=loaded||await Promise.all(rows.map(r=>r.mask||!r.catalog?null:loadVisualSprite(sprite(formSprite(r.sp,r.form,r.sex))).catch(()=>null)))
+ legend.forEach(([state,title],i)=>{const x=margin+i*(width-50)/4;label(data.stats[state]+' · '+title,x,236,18,colors[state],'700',(width-50)/4-15)})
+ const images=loaded||[]
+ if(!loaded){
+  for(let start=0;start<rows.length;start+=16){
+   if(onProgress&&onProgress(start,rows.length)===false)return {images,failed:0,cancelled:true}
+   images.push(...await Promise.all(rows.slice(start,start+16).map(r=>r.mask||!r.catalog?null:loadVisualSprite(sprite(formSprite(r.sp,r.form,r.sex))).catch(()=>null))))
+  }
+  if(onProgress&&onProgress(rows.length,rows.length)===false)return {images,failed:0,cancelled:true}
+ }
  rows.forEach((r,i)=>{
   const x=margin+(i%cols)*(cell+gap),y=top+Math.floor(i/cols)*(cell+gap)
   frame.fillStyle='#192e38';frame.strokeStyle=colors[r.state];frame.lineWidth=2;frame.setLineDash(r.state==='none'?[6,4]:[])
@@ -699,7 +713,7 @@ async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null){
   const counts=r.state==='both'&&(r.me>1||r.rival>1)?' · ×'+r.me+'/×'+r.rival:r.me>1?' · ×'+r.me:r.rival>1?' · ×'+r.rival:''
   label(status+counts,x+cell/2,y+158,13,colors[r.state],'600',cell-12,'center')
  })
- label('Données partagées · '+data.rows.length+' résultat(s) · Page '+(page+1)+' / '+Math.ceil(data.rows.length/60),width/2,height-20,16,'#b5cad3','500',width-40,'center')
+ label('Données partagées · '+data.rows.length+' résultat(s) · '+(integral?'Visuel intégral':'Page '+(page+1)+' / '+Math.ceil(data.rows.length/60)),width/2,height-20,16,'#b5cad3','500',width-40,'center')
  return {images,failed:images.filter((im,i)=>!im&&!rows[i].mask&&rows[i].catalog).length}
 }
 async function exportLivingPsd(canvas,data,page,images){
@@ -709,8 +723,8 @@ async function exportLivingPsd(canvas,data,page,images){
   const {width,height}=canvas
   const read=surface=>surface.getContext('2d').getImageData(0,0,width,height).data
   const composite=read(canvas)
-  // Les enregistrements PSD sont ordonnés du calque supérieur vers le fond.
-  const buffers=layers.reverse().map(({name,surface})=>{
+  // Le lecteur Photoshop empile ces enregistrements du fond vers le premier plan.
+  const buffers=layers.map(({name,surface})=>{
    const pixels=read(surface);surface.width=0;return {name,pixels}
   })
   return await workerTask('./psd-worker.js',{width,height,composite,layers:buffers},[composite.buffer,...buffers.map(l=>l.pixels.buffer)])
@@ -722,31 +736,36 @@ function openLivingExport(duel){
  // Freeze only the confirmed and filtered public rows; never use the local Dex.
  const data={left:profile.name,right:duel.name,stats,scope:(living.gens.length?'Générations '+living.gens.join(' + '):'Toutes générations')+' · '+(living.split?'Formes dissociées':'Formes regroupées')+(living.missingOnly?' · Manquants seuls':living.showMissing?' · Avec manquants':' · Obtenus')+(living.q?' · Recherche : '+living.q:''),
   rows:rows.map(r=>{const mask=livingMask(r),sample=r.me[0]||r.rival[0];return {sp:r.sp,state:r.state,catalog:r.catalog,mask,label:mask?'???':r.nm,title:mask?'':r.title,form:living.split?r.form:sample?.form,sex:sample?.sex,me:r.me.length,rival:r.rival.length}})}
- const count=Math.ceil(rows.length/60)
- panel('Visuel · Living Dex à deux',`<p class="mut">Progression des générations sélectionnées, grille correspondant aux filtres actifs. Les pages sont exportables séparément.</p><div class="row"><label>Page<select id="livingExportPage">${opts(Array.from({length:count},(_,i)=>[i,'Page '+(i+1)+' / '+count]),0)}</select></label><button class="pri" id="livingExportDownload" disabled>Exporter en PNG</button><button id="livingExportPsd" disabled>Exporter en PSD</button></div><p id="livingExportStatus" class="mut" role="status"></p><canvas id="livingExportCanvas" style="width:100%;height:auto;display:block"></canvas>`)
+ const count=Math.ceil(rows.length/60),options=[...Array.from({length:count},(_,i)=>[i,'Page '+(i+1)+' / '+count]),['all','Visuel intégral · '+rows.length+' Pokémon']]
+ const fileName=(page,ext)=>'MonShinyDex-Living-Dex-'+(page==='all'?'Integral':page+1)+'.'+ext
+ panel('Visuel · Living Dex à deux',`<p class="mut">Progression des générations sélectionnées, grille correspondant aux filtres actifs. Choisis une page ou une planche intégrale. Les grandes grilles sont adaptées à la résolution disponible.</p><div class="row"><label>Format<select id="livingExportPage">${opts(options,0)}</select></label><button class="pri" id="livingExportDownload" disabled>Exporter en PNG</button><button id="livingExportPsd" disabled>Exporter en PSD</button></div><p id="livingExportStatus" class="mut" role="status"></p><canvas id="livingExportCanvas" style="width:100%;height:auto;display:block"></canvas>`)
  const canvas=$('#livingExportCanvas'),pick=$('#livingExportPage'),status=$('#livingExportStatus'),button=$('#livingExportDownload'),psd=$('#livingExportPsd')
  let generation=0,ready=null,exporting=false
  const preview=async()=>{
-  const token=++generation,page=Number(pick.value);ready=null;button.disabled=psd.disabled=true;status.textContent='Création du visuel…'
+  const token=++generation,page=pick.value==='all'?'all':Number(pick.value);ready=null;button.disabled=psd.disabled=true;status.textContent='Création du visuel…'
   const temp=document.createElement('canvas')
   try{
-   const {images,failed}=await drawLivingExportPage(temp,data,page)
-   if(token!==generation||!canvas.isConnected)return
+   const {images,failed,cancelled}=await drawLivingExportPage(temp,data,page,null,null,(done,total)=>{
+    if(token!==generation||!canvas.isConnected||!dlg.open)return false
+    status.textContent='Création du visuel… '+done+' / '+total
+    return true
+   })
+   if(cancelled||token!==generation||!canvas.isConnected||!dlg.open)return
    canvas.width=temp.width;canvas.height=temp.height;canvas.getContext('2d').drawImage(temp,0,0)
-   status.textContent=failed?failed+' sprite(s) indisponible(s) : symbole affiché.':'Aperçu prêt.'
+   status.textContent=(failed?failed+' sprite(s) indisponible(s) : symbole affiché.':'Aperçu prêt.')+(page==='all'?' · '+canvas.width+' × '+canvas.height+' px · '+rows.length+' Pokémon':'')
    ready={page,images};button.disabled=psd.disabled=false
   }catch{if(token===generation&&canvas.isConnected)status.textContent='Impossible de générer le visuel. Réessaie.'}
   finally{temp.width=0}
  }
  pick.onchange=preview
- button.onclick=()=>{if(!ready||exporting)return;const page=ready.page;canvas.toBlob(blob=>{if(blob)download(blob,'MonShinyDex-Living-Dex-'+(page+1)+'.png')},'image/png')}
+ button.onclick=()=>{if(!ready||exporting)return;const page=ready.page;canvas.toBlob(blob=>{if(blob)download(blob,fileName(page,'png'))},'image/png')}
  psd.onclick=async()=>{
   if(!ready||exporting)return
   const {page,images}=ready,previous=status.textContent
   exporting=true;pick.disabled=button.disabled=psd.disabled=true;psd.textContent='Encodage PSD…';status.textContent='Création des calques PSD…'
   try{
    const blob=await exportLivingPsd(canvas,data,page,images)
-   if(canvas.isConnected&&dlg.open){download(blob,'MonShinyDex-Living-Dex-'+(page+1)+'.psd');status.textContent=previous}
+   if(canvas.isConnected&&dlg.open){download(blob,fileName(page,'psd'));status.textContent=previous}
   }catch{if(canvas.isConnected)status.textContent='Impossible de créer le PSD. Tu peux réessayer ou exporter en PNG.'}
   finally{exporting=false;pick.disabled=button.disabled=psd.disabled=false;psd.textContent='Exporter en PSD'}
  }

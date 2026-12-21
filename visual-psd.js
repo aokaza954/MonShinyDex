@@ -1,6 +1,8 @@
 const visualLayerNames=['Fond','Theme et cadre','Sprites Pokemon et Balls','Textes et compteurs']
-function visualContexts(canvas,scale,layers){
- return visualLayerNames.map(name=>{
+// Ordre Photoshop : fond, cadres, sprites obtenus, textes, puis silhouettes s'il y en a.
+function visualContexts(canvas,scale,layers,withMissing=false){
+ const names=withMissing?[...visualLayerNames,'Sprites manquants']:visualLayerNames
+ return names.map(name=>{
   const surface=layers?document.createElement('canvas'):canvas
   if(layers){
    surface.width=canvas.width;surface.height=canvas.height
