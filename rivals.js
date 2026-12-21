@@ -669,7 +669,7 @@ async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null){
   const surface=document.createElement('canvas');surface.width=width;surface.height=height
   layers.push({name,surface});return surface.getContext('2d')
  }
- const back=layer('Fond'),frame=layer('Cadres et progression'),missing=layer('Sprites manquants'),owned=layer('Sprites obtenus'),ctx=layer('Textes et compteurs')
+ const back=layer('Fond'),frame=layer('Cadres et progression'),owned=layer('Sprites obtenus'),ctx=layer('Textes et compteurs'),missing=layer('Sprites manquants')
  const gradient=back.createLinearGradient(0,0,width,height);gradient.addColorStop(0,'#244c52');gradient.addColorStop(1,'#10212c');back.fillStyle=gradient;back.fillRect(0,0,width,height)
  const label=(txt,x,y,size,color,weight='600',max=width-50,align='left')=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px system-ui';ctx.textAlign=align;ctx.fillText(String(txt),x,y,max)}
  label('✦ MonShinyDex',margin,33,20,'#79ded7');label(new Date().getFullYear(),width-margin,33,20,'#79ded7','600',100,'right')
@@ -709,8 +709,8 @@ async function exportLivingPsd(canvas,data,page,images){
   const {width,height}=canvas
   const read=surface=>surface.getContext('2d').getImageData(0,0,width,height).data
   const composite=read(canvas)
-  // Les enregistrements PSD sont ordonnés du calque supérieur vers le fond.
-  const buffers=layers.reverse().map(({name,surface})=>{
+  // Le lecteur Photoshop empile ces enregistrements du fond vers le premier plan.
+  const buffers=layers.map(({name,surface})=>{
    const pixels=read(surface);surface.width=0;return {name,pixels}
   })
   return await workerTask('./psd-worker.js',{width,height,composite,layers:buffers},[composite.buffer,...buffers.map(l=>l.pixels.buffer)])

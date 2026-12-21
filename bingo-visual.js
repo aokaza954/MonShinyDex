@@ -83,7 +83,8 @@ function bingoLines(cells,size){
 function drawBingoVisual(canvas,data,layers){
  const width=1080,n=data.size,gap=n===3?18:n===4?14:10,top=230,gridSize=1000,cell=(gridSize-gap*(n-1))/n,height=data.height
  canvas.width=width;canvas.height=height
- const [back,frame,sprites,ctx]=visualContexts(canvas,1,layers)
+ const [back,frame,sprites,ctx,missing]=visualContexts(canvas,1,layers,true)
+ const deferredMissing=[]
  const bg=visual.transparent?'#121e2a':visual.background
  const {foreground:fg,accent}=visualInk(bg,visual.accent)
  const light=fg==='#000000',mut=light?'#293e52':'#b7c8db',gold=light?'#a8741a':'#ffd27b'
@@ -134,8 +135,8 @@ function drawBingoVisual(canvas,data,layers){
   const size=cell*.74,sx=x+(cell-size)/2,sy=y+cell*.47-size/2
   if(item.owned&&item.image)sprites.drawImage(item.image,sx,sy,size,size)
   else if(item.image&&visual.bingoShadow!=='hidden'&&!item.mask){
-   sprites.save();sprites.globalAlpha=visual.bingoShadow==='grey'?.55:.8
-   sprites.drawImage(bingoSilhouette(item.image,visual.bingoShadow,light),sx,sy,size,size);sprites.restore()
+   deferredMissing.push(()=>{missing.save();missing.globalAlpha=visual.bingoShadow==='grey'?.55:.8
+    missing.drawImage(bingoSilhouette(item.image,visual.bingoShadow,light),sx,sy,size,size);missing.restore()})
   }else text('?',x+cell/2,y+cell*.47+cell*.12,cell*.34,800,mut,'center')
   if(visual.fields.game&&item.game){
    if(item.sigil){
@@ -154,4 +155,5 @@ function drawBingoVisual(canvas,data,layers){
   if(item.owned)text('★',x+cell*.07,y+cell*.17,cell*.12,800,gold)
  })
  text(visual.author||'Mon bingo shiny',width/2,height-34,24,600,mut,'center')
+ deferredMissing.forEach(draw=>draw())
 }
