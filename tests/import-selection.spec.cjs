@@ -1,0 +1,68 @@
+const {test}=require('node:test'),assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+for(const width of [320,390,1280])test('Import SAV : sélection en masse et cases lisibles ('+width+' px)',{skip:!process.env.BASE_URL},async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox']})
+ try{
+  const p=await b.newPage({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'})
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route('https://**',r=>r.abort())
+  await p.addInitScript(()=>localStorage.setItem('monshinydex.v1.patchnotes','9999'))
+  await p.goto(process.env.BASE_URL)
+  await p.evaluate(()=>{
+   const row=(sp,pid)=>({sp,game:'Platine',shiny:true,sig:pid+':1:0'})
+   const complete=row(1,1),update=row(4,2),ambiguous=row(7,3)
+   S.catches=[{...complete,id:'complete'},{...update,id:'update'},{...ambiguous,id:'ambig1'},{...ambiguous,id:'ambig2'}]
+   proposeShinies([complete,{...update,nick:'Test'},ambiguous,...Array.from({length:139},(_,i)=>row(300+i,100+i))])
+  })
+  const kind=k=>p.locator('.pick[data-import-kind='+k+']')
+  const count=()=>p.locator('#importSelectionCount').textContent()
+  const check=k=>kind(k).locator('input[name=p]').first()
+  assert.equal(await p.locator('.pick').count(),142)
+  assert.equal(await count(),'139 / 142 sélectionné(s)')
+  assert.equal(await check('complete').isChecked(),false)
+  assert.equal(await check('update').isChecked(),false)
+  assert.equal(await check('ambiguous').isChecked(),false)
+  const bbox=await check('complete').boundingBox()
+  assert.ok(bbox.width>= (width<500?30:23)-.2 && bbox.height>= (width<500?30:23)-.2)
+  assert.equal(await p.evaluate(()=>dlg.scrollWidth<=dlg.clientWidth+1),true)
+  await kind('update').locator('summary').click()
+  const fs=kind('update').locator('fieldset')
+  await fs.waitFor();assert.equal(await fs.evaluate(e=>e.disabled),true)
+  await p.locator('#importSelectAll').click()
+  assert.equal(await count(),'140 / 142 sélectionné(s)')
+  assert.equal(await fs.evaluate(e=>e.disabled),false)
+  assert.equal(await check('complete').isChecked(),false)
+  assert.equal(await check('ambiguous').isChecked(),false)
+  await kind('update').locator('[name=nick1]').fill('Valeur modifiée')
+  await p.locator('#importClearAll').click()
+  assert.equal(await count(),'0 / 142 sélectionné(s)')
+  assert.equal(await fs.evaluate(e=>e.disabled),true)
+  await kind('update').locator('.head>span').click()
+  assert.equal(await count(),'1 / 142 sélectionné(s)')
+  assert.equal(await fs.evaluate(e=>e.disabled),false)
+  assert.equal(await kind('update').locator('[name=nick1]').inputValue(),'Valeur modifiée')
+  await check('ambiguous').check();await check('complete').check()
+  assert.equal(await count(),'3 / 142 sélectionné(s)')
+  await p.locator('#importClearAll').click()
+  assert.equal(await count(),'0 / 142 sélectionné(s)')
+  await p.locator('#importSelectAll').click()
+  assert.equal(await count(),'140 / 142 sélectionné(s)')
+  assert.equal(await p.evaluate(()=>S.catches.length),4,'aucune écriture avant validation')
+  await p.locator('.import-selection-footer [data-a=close]').click()
+  assert.equal(await p.evaluate(()=>S.catches.length),4)
+  if(width===390){
+   await p.evaluate(()=>proposeShinies([
+    {...S.catches[0],shiny:true},
+    {...S.catches[1],shiny:true,nick:'Test'},
+    {...S.catches[2],shiny:true},
+    {sp:25,game:'Platine',shiny:true,sig:'1234:1:0'}
+   ]))
+   await p.locator('#importSelectAll').click()
+   assert.equal(await count(),'2 / 4 sélectionné(s)')
+   await p.locator('.import-selection-footer button.pri').click()
+   assert.equal(await p.evaluate(()=>S.catches.length),5)
+   assert.equal(await p.evaluate(()=>S.catches.find(c=>c.id==='update').nick),'Test')
+   assert.equal(await p.evaluate(()=>S.catches.filter(c=>c.sp===7).length),2)
+  }
+  assert.deepEqual(errors,[])
+ }finally{await b.close()}
+})

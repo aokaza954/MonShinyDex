@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' blob: data: https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; script-src 'sha256-g9fh+OS+7T9xbwOPDgicDlYJQRJc15sZka85stBlCm8=' 'sha256-nODc98H3RThC4WxcuTw0bkXREuwlF9opH+angTxqdes=' 'self' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://rkxjovarsezfugsoonkg.supabase.co"><meta name="referrer" content="strict-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' blob: data: https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; script-src 'sha256-2yh5paXTroSpoG6c76icfilMw8VBz1H4AwcECrQg+Bk=' 'sha256-RdcPF63RNf0G7US+ZHxNuNO6Y+/ZKJLsSQpH1Glq0So=' 'self' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://rkxjovarsezfugsoonkg.supabase.co"><meta name="referrer" content="strict-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101923"><link rel="apple-touch-icon" href="./icon-180.png"><title>MonShinyDex</title>
 <style>
 :root{--bg:#14161f;--card:#1e2130;--line:#2e3348;--txt:#eef0f7;--mut:#939ab5;--gold:#ffd257;--red:#ff6b6b}
@@ -563,17 +563,38 @@ function proposeShinies(all){
       complete:'Déjà dans le Dex · fiche de '+who,
       ambiguous:'Correspondance incertaine · coche uniquement pour ajouter un nouvel exemplaire'
     }
-    return `<div class="pick"><label class="head"><input type="checkbox" name="p" value="${i}" ${kind==='new'?'checked':''}>${img(p.sp,p.form,p.sex)}<span><b style="display:block">${esc(name(p.sp))}</b>${esc(messages[kind])}<br>${captureTraits(p)}</span></label>${decorationBadges(p)}
+    return `<div class="pick" data-import-kind="${kind}"><label class="head"><input type="checkbox" name="p" value="${i}" ${kind==='new'?'checked':''}>${img(p.sp,p.form,p.sex)}<span><b style="display:block">${esc(name(p.sp))}</b>${esc(messages[kind])}<br>${captureTraits(p)}</span></label>${decorationBadges(p)}
     <details><summary>Voir ou modifier les valeurs</summary></details></div>`
   }).join('')
-  dlg.innerHTML=`<form><h2>${shiny.length} shiny détecté(s)</h2>
+  dlg.innerHTML=`<form class="save-import-form"><h2>${shiny.length} shiny détecté(s)</h2>
   <p>${counts.new} nouveau(x) · ${counts.update} à compléter · ${counts.complete} déjà dans le Dex${counts.ambiguous?' · '+counts.ambiguous+' à vérifier':''}</p>
   <p class="mut">Coche les fiches à compléter après avoir vérifié les valeurs proposées.</p>
   <label>Partie des nouveaux exemplaires<input name="party" list="parties" value="${esc(defaultParty)}"></label><datalist id="parties">${opts(parties())}</datalist>
   ${shiny.length?`<label>Méthode pour les lignes sans méthode<select id="allm">${methodOptions('','—')}</select></label>`:''}
-  ${rows}<p class="row">${shiny.length?'<button class="pri">Enregistrer la sélection</button>':''}<button type="button" data-a="close">Fermer</button></p></form>`
+  ${shiny.length?`<div class="import-selection-bar"><div class="import-selection-actions"><button type="button" id="importSelectAll">Tout cocher</button><button type="button" id="importClearAll">Tout décocher</button></div><p id="importSelectionCount" role="status" aria-live="polite"></p>${counts.complete||counts.ambiguous?'<small class="mut">Tout cocher sélectionne les nouveautés et les fiches à compléter. Les doublons et correspondances incertaines restent à vérifier manuellement.</small>':''}</div>`:''}
+  ${rows}<p class="row import-selection-footer">${shiny.length?'<button class="pri">Enregistrer la sélection</button>':''}<button type="button" data-a="close">Fermer</button></p></form>`
   const form=dlg.querySelector('form'),bulk=form.querySelector('#allm')
-  const methods=new Set()
+  const methods=new Set(),checks=[...form.querySelectorAll('input[name=p]')]
+  const eligible=checks.filter(check=>['new','update'].includes(check.closest('.pick').dataset.importKind))
+  const selectAll=form.querySelector('#importSelectAll'),clearAll=form.querySelector('#importClearAll'),selectionCount=form.querySelector('#importSelectionCount')
+  function syncSelection(check){
+    const fields=check.closest('.pick').querySelector('fieldset')
+    if(fields)fields.disabled=!check.checked
+  }
+  function updateSelectionCount(){
+    if(!selectionCount)return
+    const count=checks.filter(check=>check.checked).length
+    selectionCount.textContent=count+' / '+checks.length+' sélectionné(s)'
+    selectAll.disabled=eligible.every(check=>check.checked)
+    clearAll.disabled=count===0
+  }
+  function setSelection(list,checked){
+    for(const check of list){check.checked=checked;syncSelection(check)}
+    updateSelectionCount()
+  }
+  if(selectAll)selectAll.onclick=()=>setSelection(eligible,true)
+  if(clearAll)clearAll.onclick=()=>setSelection(checks,false)
+  updateSelectionCount()
   function defaults(i){
     const p=shiny[i],capture=matches[i].capture
     const value=key=>capture?.[key]||p[key]||''
@@ -597,8 +618,8 @@ function proposeShinies(all){
   form.onchange=e=>{
     methods.delete(e.target)
     if(e.target.name==='p'){
-      const fields=e.target.closest('.pick').querySelector('fieldset')
-      if(fields)fields.disabled=!e.target.checked
+      syncSelection(e.target)
+      updateSelectionCount()
     }
   }
   form.addEventListener('invalid',e=>{
@@ -681,6 +702,7 @@ addEventListener('pagehide',()=>{if(!staleDex&&S.hunts.some(h=>h.run))save(true)
  // À chaque publication, ajouter en tête les changements datés (UTC).
  // Le dernier horodatage identifie la version, même en mode hors ligne.
  const notes=[
+  ['2026-12-21T20:22:04Z','Import de sauvegarde','Sur mobile, les cases sont agrandies. Tout cocher / Tout décocher et le compteur de sélection sont accessibles sur PC et téléphone, sans sélectionner automatiquement les doublons ni les correspondances incertaines.'],
   ['2026-12-19T19:18:52Z','Objectifs, évolutions et visuels','Crée des objectifs par forme et par exemplaire. Tes Pokémon évolués restent validés dans les objectifs et les Bingo en mode Historique ; le Living Dex strict ne compte que les Pokémon possédés. Exporte ton Living Dex à deux en PNG. L’onglet Formes est intégré au Pokédex.'],
   ['2026-12-19T18:31:24Z','Rivalités · Living Dex à deux','Accède directement à Rivalités depuis la barre mobile. Combine vos Dex partagés, filtre plusieurs générations et les manquants, regroupe ou dissocie les formes. Retrouve la Race Battle et le partage des six favoris.'],
   ['2026-12-18T18:58:00Z','Pokédex par forme','Garde les espèces regroupées ou dissocie les formes pour voir leurs sprites, leurs types et tes exemplaires. Ce choix ne modifie pas tes captures.'],
