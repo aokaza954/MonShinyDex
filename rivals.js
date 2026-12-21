@@ -660,16 +660,25 @@ function livingExportScope(duel){
  return {all,pool,rows,stats:livingStats(pool)}
 }
 // Les grandes grilles restent dans un budget compatible avec le PNG et les cinq calques PSD.
-function livingExportLayout(count,integral){
+const livingPageSize=orientation=>orientation==='landscape'?108:60
+function livingExportLayout(count,integral,orientation='portrait'){
+ if(orientation==='landscape'){
+  // 12 × 9 (2724 × 1716) pour les pages paysage ; grille élargie pour l'intégral.
+  const cols=integral&&count>108?Math.max(12,Math.ceil(Math.sqrt(count*1.13))):12
+  const gridRows=integral?Math.max(9,Math.ceil(count/cols)):9
+  const width=72+cols*210+(cols-1)*12,height=212+gridRows*150+(gridRows-1)*12+58
+  const scale=Math.min(1,4096/width,4096/height,Math.sqrt(5000000/(width*height)))
+  return {cols,width,height,scale,pixelWidth:Math.max(1,Math.floor(width*scale)),pixelHeight:Math.max(1,Math.floor(height*scale))}
+ }
  const cols=integral&&count>120?Math.max(6,Math.ceil(Math.sqrt(count*.6))):6
  const width=cols*176+44,height=265+Math.ceil(count/cols)*176+54
  const scale=integral?Math.min(1,4096/width,4096/height,Math.sqrt(5000000/(width*height))):1
  return {cols,width,height,scale,pixelWidth:Math.max(1,Math.floor(width*scale)),pixelHeight:Math.max(1,Math.floor(height*scale))}
 }
-async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null,onProgress=null){
+async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null,onProgress=null,orientation='portrait'){
  const colors={me:'#65dfeb',rival:'#ffa38d',both:'#fbd785',none:'#83969e'}
- const integral=page==='all',rows=integral?data.rows:data.rows.slice(page*60,page*60+60),cell=166,gap=10,margin=25,top=265
- const {cols,width,height,scale,pixelWidth,pixelHeight}=livingExportLayout(rows.length,integral)
+ const landscape=orientation==='landscape',pageSize=livingPageSize(orientation),integral=page==='all',rows=integral?data.rows:data.rows.slice(page*pageSize,page*pageSize+pageSize),cell=landscape?210:166,cellHeight=landscape?150:166,gap=landscape?12:10,margin=landscape?36:25,top=landscape?212:265
+ const {cols,width,height,scale,pixelWidth,pixelHeight}=livingExportLayout(rows.length,integral,orientation)
  canvas.width=pixelWidth;canvas.height=pixelHeight
  const layer=name=>{
   if(!layers){const ctx=canvas.getContext('2d');ctx.setTransform(scale,0,0,scale,0,0);return ctx}
@@ -679,6 +688,25 @@ async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null,onP
  const back=layer('Fond'),frame=layer('Cadres et progression'),owned=layer('Sprites obtenus'),ctx=layer('Textes et compteurs'),missing=layer('Sprites manquants')
  const gradient=back.createLinearGradient(0,0,width,height);gradient.addColorStop(0,'#244c52');gradient.addColorStop(1,'#10212c');back.fillStyle=gradient;back.fillRect(0,0,width,height)
  const label=(txt,x,y,size,color,weight='600',max=width-50,align='left')=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px system-ui';ctx.textAlign=align;ctx.fillText(String(txt),x,y,max)}
+ if(landscape){
+  label('✦ MonShinyDex',margin,41,23,'#79ded7');label(new Date().getFullYear(),width-margin,41,24,'#79ded7','600',100,'right')
+  const sx=Math.max(1180,Math.floor(width*.43)),sw=width-margin-sx
+  label('Living Dex à deux',margin,105,58,'#f6fafb','800',sx-margin-30)
+  label(data.left+' & '+data.right,margin,148,30,'#edf5f5','700',sx-margin-30)
+  label(data.scope,margin,180,22,'#b5cad3','600',sx-margin-30)
+  label(data.stats.obtained+' / '+data.stats.total,sx,97,46,'#f6fafb','800',sw/2)
+  label(livingPercent(data.stats.percent),width-margin,97,46,colors.me,'800',sw/2,'right')
+  let x=sx
+  for(const state of ['me','rival','both','none']){
+   const w=sw*data.stats[state]/(data.stats.total||1)
+   frame.fillStyle=colors[state];frame.fillRect(x,113,w,13);x+=w
+  }
+  const legend=[['me',data.left+' seul'],['rival',data.right+' seul'],['both','En commun'],['none','Manquants']]
+  legend.forEach(([state,title],i)=>{
+   const x=sx+i*sw/4;frame.fillStyle=colors[state];frame.beginPath();frame.roundRect(x,148,11,11,3);frame.fill()
+   label(data.stats[state]+' · '+title,x+20,160,20,colors[state],'700',sw/4-25)
+  })
+ }else{
  label('✦ MonShinyDex',margin,33,20,'#79ded7');label(new Date().getFullYear(),width-margin,33,20,'#79ded7','600',100,'right')
  label('Living Dex à deux',width/2,80,43,'#f6fafb','800',width-50,'center')
  label(data.left+' & '+data.right,width/2,115,23,'#edf5f5','700',width-60,'center')
@@ -692,6 +720,7 @@ async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null,onP
  }
  const legend=[['me',data.left+' seul'],['rival',data.right+' seul'],['both','En commun'],['none','Manquants']]
  legend.forEach(([state,title],i)=>{const x=margin+i*(width-50)/4;label(data.stats[state]+' · '+title,x,236,18,colors[state],'700',(width-50)/4-15)})
+ }
  const images=loaded||[]
  if(!loaded){
   for(let start=0;start<rows.length;start+=16){
@@ -701,25 +730,34 @@ async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null,onP
   if(onProgress&&onProgress(rows.length,rows.length)===false)return {images,failed:0,cancelled:true}
  }
  rows.forEach((r,i)=>{
-  const x=margin+(i%cols)*(cell+gap),y=top+Math.floor(i/cols)*(cell+gap)
-  frame.fillStyle='#192e38';frame.strokeStyle=colors[r.state];frame.lineWidth=2;frame.setLineDash(r.state==='none'?[6,4]:[])
-  frame.beginPath();frame.roundRect(x,y,cell,cell,12);frame.fill();frame.stroke();frame.setLineDash([])
-  label('#'+String(r.sp).padStart(4,'0'),x+10,y+19,13,'#afc4ce')
-  if(images[i]){const art=r.state==='none'?missing:owned;art.save();art.imageSmoothingEnabled=false;if(r.state==='none'){art.filter='grayscale(70%) brightness(46%)';art.globalAlpha=.72}art.drawImage(images[i],x+40,y+22,86,86);art.restore()}
-  else label(r.mask?'?':'◇',x+cell/2,y+78,34,'#83969e','600',cell-10,'center')
-  label(r.label,x+cell/2,y+121,17,'#edf5f5','700',cell-12,'center')
-  if(r.title)label(r.title,x+cell/2,y+140,13,'#b5cad3','500',cell-12,'center')
+  const x=margin+(i%cols)*(cell+gap),y=top+Math.floor(i/cols)*(cellHeight+gap)
+  frame.fillStyle='#192e38';frame.strokeStyle=colors[r.state];frame.lineWidth=landscape?(r.state==='none'?1.5:2.5):2;frame.setLineDash(r.state==='none'?[6,4]:[])
+  frame.beginPath();frame.roundRect(x,y,cell,cellHeight,12);frame.fill();frame.stroke();frame.setLineDash([])
+  label('#'+String(r.sp).padStart(4,'0'),x+(landscape?12:10),y+(landscape?23:19),landscape?15:13,'#afc4ce')
+  if(images[i]){
+   const art=r.state==='none'?missing:owned;art.save();art.imageSmoothingEnabled=false
+   if(r.state==='none'){art.filter='grayscale(70%) brightness(46%)';art.globalAlpha=.72}
+   if(landscape){
+    // Même cadrage que la maquette : bornes visibles du sprite d'origine, pas de halo ajouté.
+    const box=visiblePixels(images[i]),k=Math.min(78/Math.max(box[2],box[3]),3.2),dw=box[2]*k,dh=box[3]*k
+    art.drawImage(images[i],...box,x+cell/2-dw/2,y+55-dh/2,dw,dh)
+   }else art.drawImage(images[i],x+40,y+22,86,86)
+   art.restore()
+  }
+  else label(r.mask?'?':'◇',x+cell/2,y+(landscape?67:78),34,'#83969e','600',cell-10,'center')
+  label(r.label,x+cell/2,y+(landscape?(r.title?110:119):121),landscape?21:17,'#edf5f5','700',cell-12,'center')
+  if(r.title)label(r.title,x+cell/2,y+(landscape?128:140),13,'#b5cad3','500',cell-12,'center')
   const status=r.state==='both'?'Vous deux':r.state==='me'?data.left:r.state==='rival'?data.right:'Non partagé'
   const counts=r.state==='both'&&(r.me>1||r.rival>1)?' · ×'+r.me+'/×'+r.rival:r.me>1?' · ×'+r.me:r.rival>1?' · ×'+r.rival:''
-  label(status+counts,x+cell/2,y+158,13,colors[r.state],'600',cell-12,'center')
+  label(status+counts,x+cell/2,y+(landscape?(r.title?144:139):158),landscape?15:13,colors[r.state],'600',cell-12,'center')
  })
- label('Données partagées · '+data.rows.length+' résultat(s) · '+(integral?'Visuel intégral':'Page '+(page+1)+' / '+Math.ceil(data.rows.length/60)),width/2,height-20,16,'#b5cad3','500',width-40,'center')
+ label('Données partagées · '+data.rows.length+' résultat(s) · '+(integral?'Visuel intégral':'Page '+(page+1)+' / '+Math.ceil(data.rows.length/pageSize)),width/2,height-20,landscape?20:16,'#b5cad3','500',width-40,'center')
  return {images,failed:images.filter((im,i)=>!im&&!rows[i].mask&&rows[i].catalog).length}
 }
-async function exportLivingPsd(canvas,data,page,images){
+async function exportLivingPsd(canvas,data,page,images,orientation='portrait'){
  const layers=[],scratch=document.createElement('canvas')
  try{
-  await drawLivingExportPage(scratch,data,page,layers,images)
+  await drawLivingExportPage(scratch,data,page,layers,images,null,orientation)
   const {width,height}=canvas
   const read=surface=>surface.getContext('2d').getImageData(0,0,width,height).data
   const composite=read(canvas)
@@ -736,38 +774,43 @@ function openLivingExport(duel){
  // Freeze only the confirmed and filtered public rows; never use the local Dex.
  const data={left:profile.name,right:duel.name,stats,scope:(living.gens.length?'Générations '+living.gens.join(' + '):'Toutes générations')+' · '+(living.split?'Formes dissociées':'Formes regroupées')+(living.missingOnly?' · Manquants seuls':living.showMissing?' · Avec manquants':' · Obtenus')+(living.q?' · Recherche : '+living.q:''),
   rows:rows.map(r=>{const mask=livingMask(r),sample=r.me[0]||r.rival[0];return {sp:r.sp,state:r.state,catalog:r.catalog,mask,label:mask?'???':r.nm,title:mask?'':r.title,form:living.split?r.form:sample?.form,sex:sample?.sex,me:r.me.length,rival:r.rival.length}})}
- const count=Math.ceil(rows.length/60),options=[...Array.from({length:count},(_,i)=>[i,'Page '+(i+1)+' / '+count]),['all','Visuel intégral · '+rows.length+' Pokémon']]
- const fileName=(page,ext)=>'MonShinyDex-Living-Dex-'+(page==='all'?'Integral':page+1)+'.'+ext
- panel('Visuel · Living Dex à deux',`<p class="mut">Progression des générations sélectionnées, grille correspondant aux filtres actifs. Choisis une page ou une planche intégrale. Les grandes grilles sont adaptées à la résolution disponible.</p><div class="row"><label>Format<select id="livingExportPage">${opts(options,0)}</select></label><button class="pri" id="livingExportDownload" disabled>Exporter en PNG</button><button id="livingExportPsd" disabled>Exporter en PSD</button></div><p id="livingExportStatus" class="mut" role="status"></p><canvas id="livingExportCanvas" style="width:100%;height:auto;display:block"></canvas>`)
- const canvas=$('#livingExportCanvas'),pick=$('#livingExportPage'),status=$('#livingExportStatus'),button=$('#livingExportDownload'),psd=$('#livingExportPsd')
- let generation=0,ready=null,exporting=false
+ const options=orientation=>{const count=Math.ceil(rows.length/livingPageSize(orientation));return [...Array.from({length:count},(_,i)=>[i,'Page '+(i+1)+' / '+count]),['all','Visuel intégral · '+rows.length+' Pokémon']]}
+ const fileName=(page,ext,orientation)=>'MonShinyDex-Living-Dex-'+(page==='all'?'Integral':page+1)+(orientation==='landscape'?'-Paysage':'')+'.'+ext
+ panel('Visuel · Living Dex à deux',`<p class="mut">Progression des générations sélectionnées, grille correspondant aux filtres actifs. Choisis une page ou une planche intégrale. Les grandes grilles sont adaptées à la résolution disponible.</p><div class="row"><label>Orientation<select id="livingExportOrientation"><option value="portrait">Portrait</option><option value="landscape">Paysage</option></select></label><label>Format<select id="livingExportPage">${opts(options('portrait'),0)}</select></label><button class="pri" id="livingExportDownload" disabled>Exporter en PNG</button><button id="livingExportPsd" disabled>Exporter en PSD</button></div><p id="livingExportStatus" class="mut" role="status"></p><canvas id="livingExportCanvas" style="width:100%;height:auto;display:block"></canvas>`)
+ const canvas=$('#livingExportCanvas'),pick=$('#livingExportPage'),orient=$('#livingExportOrientation'),status=$('#livingExportStatus'),button=$('#livingExportDownload'),psd=$('#livingExportPsd')
+ let generation=0,ready=null,exporting=false,orientation='portrait'
  const preview=async()=>{
-  const token=++generation,page=pick.value==='all'?'all':Number(pick.value);ready=null;button.disabled=psd.disabled=true;status.textContent='Création du visuel…'
+  const token=++generation,page=pick.value==='all'?'all':Number(pick.value),layout=orientation;ready=null;button.disabled=psd.disabled=true;status.textContent='Création du visuel…'
   const temp=document.createElement('canvas')
   try{
    const {images,failed,cancelled}=await drawLivingExportPage(temp,data,page,null,null,(done,total)=>{
     if(token!==generation||!canvas.isConnected||!dlg.open)return false
     status.textContent='Création du visuel… '+done+' / '+total
     return true
-   })
+   },layout)
    if(cancelled||token!==generation||!canvas.isConnected||!dlg.open)return
    canvas.width=temp.width;canvas.height=temp.height;canvas.getContext('2d').drawImage(temp,0,0)
    status.textContent=(failed?failed+' sprite(s) indisponible(s) : symbole affiché.':'Aperçu prêt.')+(page==='all'?' · '+canvas.width+' × '+canvas.height+' px · '+rows.length+' Pokémon':'')
-   ready={page,images};button.disabled=psd.disabled=false
+   ready={page,images,orientation:layout};button.disabled=psd.disabled=false
   }catch{if(token===generation&&canvas.isConnected)status.textContent='Impossible de générer le visuel. Réessaie.'}
   finally{temp.width=0}
  }
  pick.onchange=preview
- button.onclick=()=>{if(!ready||exporting)return;const page=ready.page;canvas.toBlob(blob=>{if(blob)download(blob,fileName(page,'png'))},'image/png')}
+ orient.onchange=()=>{
+  const prior=pick.value,oldSize=livingPageSize(orientation);orientation=orient.value
+  const next=prior==='all'?'all':Math.floor(Number(prior)*oldSize/livingPageSize(orientation))
+  pick.innerHTML=opts(options(orientation),next);preview()
+ }
+ button.onclick=()=>{if(!ready||exporting)return;const {page,orientation}=ready;canvas.toBlob(blob=>{if(blob)download(blob,fileName(page,'png',orientation))},'image/png')}
  psd.onclick=async()=>{
   if(!ready||exporting)return
-  const {page,images}=ready,previous=status.textContent
-  exporting=true;pick.disabled=button.disabled=psd.disabled=true;psd.textContent='Encodage PSD…';status.textContent='Création des calques PSD…'
+  const {page,images,orientation}=ready,previous=status.textContent
+  exporting=true;orient.disabled=pick.disabled=button.disabled=psd.disabled=true;psd.textContent='Encodage PSD…';status.textContent='Création des calques PSD…'
   try{
-   const blob=await exportLivingPsd(canvas,data,page,images)
-   if(canvas.isConnected&&dlg.open){download(blob,fileName(page,'psd'));status.textContent=previous}
+   const blob=await exportLivingPsd(canvas,data,page,images,orientation)
+   if(canvas.isConnected&&dlg.open){download(blob,fileName(page,'psd',orientation));status.textContent=previous}
   }catch{if(canvas.isConnected)status.textContent='Impossible de créer le PSD. Tu peux réessayer ou exporter en PNG.'}
-  finally{exporting=false;pick.disabled=button.disabled=psd.disabled=false;psd.textContent='Exporter en PSD'}
+  finally{exporting=false;orient.disabled=pick.disabled=button.disabled=psd.disabled=false;psd.textContent='Exporter en PSD'}
  }
  preview()
 }

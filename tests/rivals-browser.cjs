@@ -119,6 +119,14 @@ const race=(user,op,arg='',payload={})=>rpc(user,'dex_race',[op,arg,JSON.stringi
  await page.waitForFunction(()=>!document.querySelector('#livingExportDownload')?.disabled);
  const dlLastPromise=page.waitForEvent('download');await page.locator('#livingExportDownload').click();const dlLast=await dlLastPromise;
  assert.equal(dlLast.suggestedFilename(),'MonShinyDex-Living-Dex-5.png');
+ await page.locator('#livingExportOrientation').selectOption('landscape');
+ assert.equal(await page.locator('#livingExportPage option').count(),4,'251 espèces : 3 pages paysage et intégral');
+ assert.equal(await page.locator('#livingExportPage').inputValue(),'2');
+ await page.waitForFunction(()=>!document.querySelector('#livingExportDownload')?.disabled);
+ const wideDlPromise=page.waitForEvent('download');await page.locator('#livingExportDownload').click();const wideDl=await wideDlPromise;
+ assert.equal(wideDl.suggestedFilename(),'MonShinyDex-Living-Dex-3-Paysage.png');
+ const wideBytes=await fs.readFile(await wideDl.path());assert.equal(wideBytes.readUInt32BE(16),2724);assert.equal(wideBytes.readUInt32BE(20),1716);
+
  await page.locator('#dlg [data-a=close]').click();
  await page.locator('#livingSearch').fill('Évoli');
  assert.match(await page.locator('#livingList [data-species="133"]').getAttribute('class'),/duo-none/);
