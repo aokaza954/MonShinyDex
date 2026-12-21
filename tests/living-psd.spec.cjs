@@ -88,7 +88,7 @@ test('Living Dex : PSD à cinq calques, PNG préservé, pages et affichage mobil
   // Expose an isolated fixture entry point in this test only; no server or account.
   await p.route('**/rivals.js?*',async r=>{
    const js=await fs.readFile(path.join(__dirname,'../rivals.js'),'utf8')
-   await r.fulfill({contentType:'text/javascript',body:js.replace(/\}\)\(\)\s*$/, "window.testLivingExport=(duel)=>{profile.name='Alice';living.gens=[4];living.showMissing=true;openLivingExport(duel)};})()")})
+   await r.fulfill({contentType:'text/javascript',body:js.replace(/\}\)\(\)\s*$/, "window.testLivingLayout=livingExportLayout;window.testLivingExport=(duel)=>{profile.name='Alice';living.gens=[4];living.showMissing=true;openLivingExport(duel)};})()")})
   })
   await p.addInitScript(()=>localStorage.setItem('monshinydex.v1.patchnotes','9999'))
   await p.goto(process.env.BASE_URL)
@@ -98,7 +98,7 @@ test('Living Dex : PSD à cinq calques, PNG préservé, pages et affichage mobil
   })
   const psd=p.locator('#livingExportPsd'),png=p.locator('#livingExportDownload'),select=p.locator('#livingExportPage')
   await p.waitForFunction(()=>!document.querySelector('#livingExportPsd')?.disabled)
-  assert.equal(await select.locator('option').count(),2)
+  assert.equal(await select.locator('option').count(),3)
   assert.ok(await p.evaluate(()=>dlg.scrollWidth<=dlg.clientWidth+1))
   const dl=async button=>{const [f]=await Promise.all([p.waitForEvent('download'),button.click()]);return {name:f.suggestedFilename(),bytes:await fs.readFile(await f.path())}}
   const file=await dl(psd);assert.equal(file.name,'MonShinyDex-Living-Dex-1.psd')
@@ -114,6 +114,19 @@ test('Living Dex : PSD à cinq calques, PNG préservé, pages et affichage mobil
   assert.equal(page2.layers.length,5)
   assert.ok(page2.layers[2].bounds[2]-page2.layers[2].bounds[0]>1,'calque des sprites obtenus réel')
   assert.ok(page2.layers[4].bounds[2]-page2.layers[4].bounds[0]>1,'calque des sprites manquants réel')
+  await select.selectOption('all');await p.waitForFunction(()=>!document.querySelector('#livingExportPsd')?.disabled)
+  assert.match(await p.locator('#livingExportStatus').textContent(),/107 Pokémon/)
+  const fullPng=await dl(png)
+  assert.equal(fullPng.name,'MonShinyDex-Living-Dex-Integral.png')
+  assert.equal(fullPng.bytes.readUInt32BE(16),1100);assert.equal(fullPng.bytes.readUInt32BE(20),3487)
+  const fullPsd=await dl(psd);assert.equal(fullPsd.name,'MonShinyDex-Living-Dex-Integral.psd')
+  const complete=inspectPsd(fullPsd.bytes);assert.equal(complete.height,3487);assert.equal(complete.width,1100)
+  assert.deepEqual(complete.layers.map(l=>l.name),parsed.layers.map(l=>l.name))
+  assert.ok(complete.layers[1].bounds[2]>3400,'les cartes de la deuxième page sont bien incluses')
+  const large=await p.evaluate(()=>[121,1025,2000].map(n=>testLivingLayout(n,true)))
+  for(const l of large){assert.ok(l.pixelWidth*l.pixelHeight<=5000000);assert.ok(l.pixelWidth<=4096&&l.pixelHeight<=4096)}
+  await select.selectOption('0');await p.waitForFunction(()=>!document.querySelector('#livingExportPsd')?.disabled)
+  assert.equal((await dl(png)).name,'MonShinyDex-Living-Dex-1.png')
   assert.deepEqual(errors,[])
  }finally{await b.close()}
 })
