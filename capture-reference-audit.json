@@ -4,253 +4,253 @@
       "wiki": 61,
       "met": 0,
       "encounters": 44,
-      "total": 63
+      "total": 71
     },
     "Bleu": {
       "wiki": 61,
       "met": 0,
       "encounters": 44,
-      "total": 63
+      "total": 71
     },
     "Vert": {
       "wiki": 61,
       "met": 0,
       "encounters": 44,
-      "total": 63
+      "total": 71
     },
     "Jaune": {
       "wiki": 59,
       "met": 0,
       "encounters": 44,
-      "total": 61
+      "total": 69
     },
     "Or": {
       "wiki": 112,
       "met": 94,
       "encounters": 84,
-      "total": 126
+      "total": 132
     },
     "Argent": {
       "wiki": 112,
       "met": 94,
       "encounters": 84,
-      "total": 126
+      "total": 132
     },
     "Cristal": {
       "wiki": 111,
       "met": 95,
       "encounters": 85,
-      "total": 126
+      "total": 132
     },
     "Rouge (CV)": {
       "wiki": 61,
       "met": 0,
       "encounters": 44,
-      "total": 63
+      "total": 71
     },
     "Bleu (CV)": {
       "wiki": 61,
       "met": 0,
       "encounters": 44,
-      "total": 63
+      "total": 71
     },
     "Vert (CV)": {
       "wiki": 61,
       "met": 0,
       "encounters": 44,
-      "total": 63
+      "total": 71
     },
     "Jaune (CV)": {
       "wiki": 59,
       "met": 0,
       "encounters": 44,
-      "total": 61
+      "total": 69
     },
     "Or (CV)": {
       "wiki": 112,
       "met": 94,
       "encounters": 84,
-      "total": 126
+      "total": 132
     },
     "Argent (CV)": {
       "wiki": 112,
       "met": 94,
       "encounters": 84,
-      "total": 126
+      "total": 132
     },
     "Cristal (CV)": {
       "wiki": 111,
       "met": 95,
       "encounters": 85,
-      "total": 126
+      "total": 132
     },
     "Rubis": {
       "wiki": 87,
       "met": 85,
       "encounters": 66,
-      "total": 98
+      "total": 107
     },
     "Saphir": {
       "wiki": 87,
       "met": 85,
       "encounters": 67,
-      "total": 98
+      "total": 107
     },
     "Émeraude": {
       "wiki": 104,
       "met": 101,
       "encounters": 78,
-      "total": 119
+      "total": 129
     },
     "Rouge Feu": {
       "wiki": 107,
       "met": 102,
       "encounters": 81,
-      "total": 129
+      "total": 123
     },
     "Vert Feuille": {
       "wiki": 107,
       "met": 102,
       "encounters": 81,
-      "total": 129
+      "total": 123
     },
     "Pokémon Colosseum": {
       "wiki": 4,
       "met": 27,
       "encounters": 0,
-      "total": 31
+      "total": 28
     },
     "Pokémon XD": {
       "wiki": 5,
       "met": 18,
       "encounters": 0,
-      "total": 23
+      "total": 21
     },
     "Diamant": {
       "wiki": 103,
       "met": 111,
       "encounters": 73,
-      "total": 127
+      "total": 128
     },
     "Perle": {
       "wiki": 103,
       "met": 111,
       "encounters": 73,
-      "total": 127
+      "total": 128
     },
     "Platine": {
       "wiki": 114,
       "met": 125,
       "encounters": 75,
-      "total": 142
+      "total": 141
     },
     "HeartGold": {
       "wiki": 157,
       "met": 109,
       "encounters": 98,
-      "total": 165
+      "total": 183
     },
     "SoulSilver": {
       "wiki": 157,
       "met": 109,
       "encounters": 98,
-      "total": 165
+      "total": 183
     },
     "Noir": {
       "wiki": 71,
       "met": 83,
       "encounters": 52,
-      "total": 93
+      "total": 100
     },
     "Blanc": {
       "wiki": 71,
       "met": 83,
       "encounters": 52,
-      "total": 93
+      "total": 100
     },
     "Noir 2": {
       "wiki": 50,
       "met": 118,
       "encounters": 67,
-      "total": 121
+      "total": 132
     },
     "Blanc 2": {
       "wiki": 50,
       "met": 118,
       "encounters": 67,
-      "total": 121
+      "total": 132
     },
     "X": {
       "wiki": 116,
       "met": 104,
       "encounters": 45,
-      "total": 160
+      "total": 146
     },
     "Y": {
       "wiki": 116,
       "met": 104,
       "encounters": 45,
-      "total": 160
+      "total": 146
     },
     "Rubis Oméga": {
       "wiki": 102,
       "met": 92,
       "encounters": 62,
-      "total": 105
+      "total": 115
     },
     "Saphir Alpha": {
       "wiki": 102,
       "met": 92,
       "encounters": 62,
-      "total": 105
+      "total": 115
     },
     "Soleil": {
       "wiki": 93,
       "met": 94,
       "encounters": 68,
-      "total": 104
+      "total": 106
     },
     "Lune": {
       "wiki": 93,
       "met": 94,
       "encounters": 67,
-      "total": 103
+      "total": 106
     },
     "Ultra-Soleil": {
       "wiki": 20,
       "met": 112,
       "encounters": 74,
-      "total": 118
+      "total": 119
     },
     "Ultra-Lune": {
       "wiki": 20,
       "met": 112,
       "encounters": 74,
-      "total": 118
+      "total": 119
     },
     "Let's Go Pikachu": {
       "wiki": 61,
       "met": 51,
       "encounters": 44,
-      "total": 64
+      "total": 71
     },
     "Let's Go Évoli": {
       "wiki": 61,
       "met": 51,
       "encounters": 44,
-      "total": 64
+      "total": 71
     },
     "Épée": {
       "wiki": 91,
       "met": 115,
       "encounters": 82,
-      "total": 118
+      "total": 122
     },
     "Bouclier": {
       "wiki": 91,
       "met": 115,
       "encounters": 82,
-      "total": 118
+      "total": 122
     },
     "Diamant Étincelant": {
       "wiki": 104,
@@ -274,19 +274,19 @@
       "wiki": 115,
       "met": 89,
       "encounters": 0,
-      "total": 124
+      "total": 132
     },
     "Violet": {
       "wiki": 115,
       "met": 89,
       "encounters": 0,
-      "total": 124
+      "total": 132
     },
     "Légendes Z-A": {
       "wiki": 108,
       "met": 210,
       "encounters": 0,
-      "total": 221
+      "total": 216
     },
     "Pokémon GO": {
       "wiki": 0,
@@ -339,5 +339,1510 @@
     "pokemon_species_names.csv": "dccdc3dfaae50ab69802b97eeeb7418d5aadf00664366d0c91f73c02345850ce",
     "version_groups.csv": "28da8d89d8eb4966941f81a9e62b3990510ed4d76dd774158246551a8e7707a7",
     "versions.csv": "70083465865a6a69a9aad2be3fc3915078c6ff740f14a090b1367d8ec9cfc3cd"
+  },
+  "phase2": {
+    "before": 5286,
+    "after": 5502,
+    "aliases": 566,
+    "games": {
+      "Rouge": {
+        "before": 63,
+        "after": 71,
+        "added": [
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Jadielle",
+          "Arène de Parmanie",
+          "Arène de Safrania",
+          "Casino Rocket",
+          "Cave Taupiqueur",
+          "Grotte Inconnue",
+          "Labo Pokémon du Prof. Chen",
+          "Laboratoire Pokémon",
+          "Manoir Céladon",
+          "Pension Pokémon",
+          "Souterrain (Routes 5-6)",
+          "Souterrain (Routes 7-8)"
+        ],
+        "removed": [
+          "Caverne Azurée",
+          "Centrale abandonnée",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Laboratoire de Cramois'Île",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Résidence Céladon",
+          "Souterrain (Azuria ⇄ Carmin sur Mer)",
+          "Souterrain (Lavanville ⇄ Céladopole)"
+        ],
+        "aliases": 11
+      },
+      "Bleu": {
+        "before": 63,
+        "after": 71,
+        "added": [
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Jadielle",
+          "Arène de Parmanie",
+          "Arène de Safrania",
+          "Casino Rocket",
+          "Cave Taupiqueur",
+          "Grotte Inconnue",
+          "Labo Pokémon du Prof. Chen",
+          "Laboratoire Pokémon",
+          "Manoir Céladon",
+          "Pension Pokémon",
+          "Souterrain (Routes 5-6)",
+          "Souterrain (Routes 7-8)"
+        ],
+        "removed": [
+          "Caverne Azurée",
+          "Centrale abandonnée",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Laboratoire de Cramois'Île",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Résidence Céladon",
+          "Souterrain (Azuria ⇄ Carmin sur Mer)",
+          "Souterrain (Lavanville ⇄ Céladopole)"
+        ],
+        "aliases": 11
+      },
+      "Vert": {
+        "before": 63,
+        "after": 71,
+        "added": [
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Jadielle",
+          "Arène de Parmanie",
+          "Arène de Safrania",
+          "Casino Rocket",
+          "Cave Taupiqueur",
+          "Grotte Inconnue",
+          "Labo Pokémon du Prof. Chen",
+          "Laboratoire Pokémon",
+          "Manoir Céladon",
+          "Pension Pokémon",
+          "Souterrain (Routes 5-6)",
+          "Souterrain (Routes 7-8)"
+        ],
+        "removed": [
+          "Caverne Azurée",
+          "Centrale abandonnée",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Laboratoire de Cramois'Île",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Résidence Céladon",
+          "Souterrain (Azuria ⇄ Carmin sur Mer)",
+          "Souterrain (Lavanville ⇄ Céladopole)"
+        ],
+        "aliases": 11
+      },
+      "Jaune": {
+        "before": 61,
+        "after": 69,
+        "added": [
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Jadielle",
+          "Arène de Parmanie",
+          "Arène de Safrania",
+          "Casino Rocket",
+          "Cave Taupiqueur",
+          "Grotte Inconnue",
+          "Labo Pokémon du Prof. Chen",
+          "Laboratoire Pokémon",
+          "Manoir Céladon",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Caverne Azurée",
+          "Centrale abandonnée",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Laboratoire de Cramois'Île",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Résidence Céladon"
+        ],
+        "aliases": 9
+      },
+      "Or": {
+        "before": 126,
+        "after": 132,
+        "added": [
+          "Arène d'Acajou",
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène d'Ébènelle",
+          "Arène d'Écorcia",
+          "Arène d'Irisia",
+          "Arène d'Oliville",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Doublonville",
+          "Arène de Jadielle",
+          "Arène de Mauville",
+          "Arène de Parmanie",
+          "Arène de Rosalia",
+          "Arène de Safrania",
+          "Casino de Céladopole",
+          "Cave Taupiqueur",
+          "Labo Pokémon de Chen",
+          "Laboratoire du Professeur Orme",
+          "Manoir Céladon",
+          "Mont Argent",
+          "Pension Pokémon",
+          "Souterrain (Routes 5-6)",
+          "Square du Mont Sélénite",
+          "Station de Radio de Kanto",
+          "Train Magnet"
+        ],
+        "removed": [
+          "Aire de repos du Mont Sélénite",
+          "Antre Noir",
+          "Aquaria",
+          "Centrale abandonnée",
+          "Chenal 19",
+          "Chenal 20",
+          "Chenal 21",
+          "Chenal 40",
+          "Chenal 41",
+          "Doublon-Tunnel",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Mont Argenté",
+          "Résidence Céladon",
+          "Souterrain (Azuria ⇄ Carmin sur Mer)",
+          "Tour Carillon",
+          "Tour Radio",
+          "Tour Radio de Kanto",
+          "Tour Radio Lavan.",
+          "Train Magnétique"
+        ],
+        "aliases": 22
+      },
+      "Argent": {
+        "before": 126,
+        "after": 132,
+        "added": [
+          "Arène d'Acajou",
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène d'Ébènelle",
+          "Arène d'Écorcia",
+          "Arène d'Irisia",
+          "Arène d'Oliville",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Doublonville",
+          "Arène de Jadielle",
+          "Arène de Mauville",
+          "Arène de Parmanie",
+          "Arène de Rosalia",
+          "Arène de Safrania",
+          "Casino de Céladopole",
+          "Cave Taupiqueur",
+          "Labo Pokémon de Chen",
+          "Laboratoire du Professeur Orme",
+          "Manoir Céladon",
+          "Mont Argent",
+          "Pension Pokémon",
+          "Souterrain (Routes 5-6)",
+          "Square du Mont Sélénite",
+          "Station de Radio de Kanto",
+          "Train Magnet"
+        ],
+        "removed": [
+          "Aire de repos du Mont Sélénite",
+          "Antre Noir",
+          "Aquaria",
+          "Centrale abandonnée",
+          "Chenal 19",
+          "Chenal 20",
+          "Chenal 21",
+          "Chenal 40",
+          "Chenal 41",
+          "Doublon-Tunnel",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Mont Argenté",
+          "Résidence Céladon",
+          "Souterrain (Azuria ⇄ Carmin sur Mer)",
+          "Tour Carillon",
+          "Tour Radio",
+          "Tour Radio de Kanto",
+          "Tour Radio Lavan.",
+          "Train Magnétique"
+        ],
+        "aliases": 22
+      },
+      "Cristal": {
+        "before": 126,
+        "after": 132,
+        "added": [
+          "Arène d'Acajou",
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène d'Ébènelle",
+          "Arène d'Écorcia",
+          "Arène d'Irisia",
+          "Arène d'Oliville",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Doublonville",
+          "Arène de Jadielle",
+          "Arène de Mauville",
+          "Arène de Parmanie",
+          "Arène de Rosalia",
+          "Arène de Safrania",
+          "Casino de Céladopole",
+          "Cave Taupiqueur",
+          "Centre de communication Pokémon (Japon)",
+          "Laboratoire du Professeur Orme",
+          "Manoir Céladon",
+          "Mont Argent",
+          "Pension Pokémon",
+          "Square du Mont Sélénite",
+          "Station de Radio de Kanto",
+          "Train Magnet"
+        ],
+        "removed": [
+          "Aire de repos du Mont Sélénite",
+          "Antre Noir",
+          "Aquaria",
+          "Centrale abandonnée",
+          "Chenal 19",
+          "Chenal 20",
+          "Chenal 21",
+          "Chenal 40",
+          "Chenal 41",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Mont Argenté",
+          "Pokémon Communication Center",
+          "Résidence Céladon",
+          "Tour Carillon",
+          "Tour de Combat (deuxième génération)",
+          "Tour Radio",
+          "Tour Radio de Kanto",
+          "Tour Radio Lavan.",
+          "Train Magnétique"
+        ],
+        "aliases": 22
+      },
+      "Rouge (CV)": {
+        "before": 63,
+        "after": 71,
+        "added": [
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Jadielle",
+          "Arène de Parmanie",
+          "Arène de Safrania",
+          "Casino Rocket",
+          "Cave Taupiqueur",
+          "Grotte Inconnue",
+          "Labo Pokémon du Prof. Chen",
+          "Laboratoire Pokémon",
+          "Manoir Céladon",
+          "Pension Pokémon",
+          "Souterrain (Routes 5-6)",
+          "Souterrain (Routes 7-8)"
+        ],
+        "removed": [
+          "Caverne Azurée",
+          "Centrale abandonnée",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Laboratoire de Cramois'Île",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Résidence Céladon",
+          "Souterrain (Azuria ⇄ Carmin sur Mer)",
+          "Souterrain (Lavanville ⇄ Céladopole)"
+        ],
+        "aliases": 11
+      },
+      "Bleu (CV)": {
+        "before": 63,
+        "after": 71,
+        "added": [
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Jadielle",
+          "Arène de Parmanie",
+          "Arène de Safrania",
+          "Casino Rocket",
+          "Cave Taupiqueur",
+          "Grotte Inconnue",
+          "Labo Pokémon du Prof. Chen",
+          "Laboratoire Pokémon",
+          "Manoir Céladon",
+          "Pension Pokémon",
+          "Souterrain (Routes 5-6)",
+          "Souterrain (Routes 7-8)"
+        ],
+        "removed": [
+          "Caverne Azurée",
+          "Centrale abandonnée",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Laboratoire de Cramois'Île",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Résidence Céladon",
+          "Souterrain (Azuria ⇄ Carmin sur Mer)",
+          "Souterrain (Lavanville ⇄ Céladopole)"
+        ],
+        "aliases": 11
+      },
+      "Vert (CV)": {
+        "before": 63,
+        "after": 71,
+        "added": [
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Jadielle",
+          "Arène de Parmanie",
+          "Arène de Safrania",
+          "Casino Rocket",
+          "Cave Taupiqueur",
+          "Grotte Inconnue",
+          "Labo Pokémon du Prof. Chen",
+          "Laboratoire Pokémon",
+          "Manoir Céladon",
+          "Pension Pokémon",
+          "Souterrain (Routes 5-6)",
+          "Souterrain (Routes 7-8)"
+        ],
+        "removed": [
+          "Caverne Azurée",
+          "Centrale abandonnée",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Laboratoire de Cramois'Île",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Résidence Céladon",
+          "Souterrain (Azuria ⇄ Carmin sur Mer)",
+          "Souterrain (Lavanville ⇄ Céladopole)"
+        ],
+        "aliases": 11
+      },
+      "Jaune (CV)": {
+        "before": 61,
+        "after": 69,
+        "added": [
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Jadielle",
+          "Arène de Parmanie",
+          "Arène de Safrania",
+          "Casino Rocket",
+          "Cave Taupiqueur",
+          "Grotte Inconnue",
+          "Labo Pokémon du Prof. Chen",
+          "Laboratoire Pokémon",
+          "Manoir Céladon",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Caverne Azurée",
+          "Centrale abandonnée",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Laboratoire de Cramois'Île",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Résidence Céladon"
+        ],
+        "aliases": 9
+      },
+      "Or (CV)": {
+        "before": 126,
+        "after": 132,
+        "added": [
+          "Arène d'Acajou",
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène d'Ébènelle",
+          "Arène d'Écorcia",
+          "Arène d'Irisia",
+          "Arène d'Oliville",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Doublonville",
+          "Arène de Jadielle",
+          "Arène de Mauville",
+          "Arène de Parmanie",
+          "Arène de Rosalia",
+          "Arène de Safrania",
+          "Casino de Céladopole",
+          "Cave Taupiqueur",
+          "Labo Pokémon de Chen",
+          "Laboratoire du Professeur Orme",
+          "Manoir Céladon",
+          "Mont Argent",
+          "Pension Pokémon",
+          "Souterrain (Routes 5-6)",
+          "Square du Mont Sélénite",
+          "Station de Radio de Kanto",
+          "Train Magnet"
+        ],
+        "removed": [
+          "Aire de repos du Mont Sélénite",
+          "Antre Noir",
+          "Aquaria",
+          "Centrale abandonnée",
+          "Chenal 19",
+          "Chenal 20",
+          "Chenal 21",
+          "Chenal 40",
+          "Chenal 41",
+          "Doublon-Tunnel",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Mont Argenté",
+          "Résidence Céladon",
+          "Souterrain (Azuria ⇄ Carmin sur Mer)",
+          "Tour Carillon",
+          "Tour Radio",
+          "Tour Radio de Kanto",
+          "Tour Radio Lavan.",
+          "Train Magnétique"
+        ],
+        "aliases": 22
+      },
+      "Argent (CV)": {
+        "before": 126,
+        "after": 132,
+        "added": [
+          "Arène d'Acajou",
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène d'Ébènelle",
+          "Arène d'Écorcia",
+          "Arène d'Irisia",
+          "Arène d'Oliville",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Doublonville",
+          "Arène de Jadielle",
+          "Arène de Mauville",
+          "Arène de Parmanie",
+          "Arène de Rosalia",
+          "Arène de Safrania",
+          "Casino de Céladopole",
+          "Cave Taupiqueur",
+          "Labo Pokémon de Chen",
+          "Laboratoire du Professeur Orme",
+          "Manoir Céladon",
+          "Mont Argent",
+          "Pension Pokémon",
+          "Souterrain (Routes 5-6)",
+          "Square du Mont Sélénite",
+          "Station de Radio de Kanto",
+          "Train Magnet"
+        ],
+        "removed": [
+          "Aire de repos du Mont Sélénite",
+          "Antre Noir",
+          "Aquaria",
+          "Centrale abandonnée",
+          "Chenal 19",
+          "Chenal 20",
+          "Chenal 21",
+          "Chenal 40",
+          "Chenal 41",
+          "Doublon-Tunnel",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Mont Argenté",
+          "Résidence Céladon",
+          "Souterrain (Azuria ⇄ Carmin sur Mer)",
+          "Tour Carillon",
+          "Tour Radio",
+          "Tour Radio de Kanto",
+          "Tour Radio Lavan.",
+          "Train Magnétique"
+        ],
+        "aliases": 22
+      },
+      "Cristal (CV)": {
+        "before": 126,
+        "after": 132,
+        "added": [
+          "Arène d'Acajou",
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène d'Ébènelle",
+          "Arène d'Écorcia",
+          "Arène d'Irisia",
+          "Arène d'Oliville",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Doublonville",
+          "Arène de Jadielle",
+          "Arène de Mauville",
+          "Arène de Parmanie",
+          "Arène de Rosalia",
+          "Arène de Safrania",
+          "Casino de Céladopole",
+          "Cave Taupiqueur",
+          "Centre de communication Pokémon (Japon)",
+          "Laboratoire du Professeur Orme",
+          "Manoir Céladon",
+          "Mont Argent",
+          "Pension Pokémon",
+          "Square du Mont Sélénite",
+          "Station de Radio de Kanto",
+          "Train Magnet"
+        ],
+        "removed": [
+          "Aire de repos du Mont Sélénite",
+          "Antre Noir",
+          "Aquaria",
+          "Centrale abandonnée",
+          "Chenal 19",
+          "Chenal 20",
+          "Chenal 21",
+          "Chenal 40",
+          "Chenal 41",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Mont Argenté",
+          "Pokémon Communication Center",
+          "Résidence Céladon",
+          "Tour Carillon",
+          "Tour de Combat (deuxième génération)",
+          "Tour Radio",
+          "Tour Radio de Kanto",
+          "Tour Radio Lavan.",
+          "Train Magnétique"
+        ],
+        "aliases": 22
+      },
+      "Rubis": {
+        "before": 98,
+        "after": 107,
+        "added": [
+          "Arène d'Algatia",
+          "Arène d'Atalanopolis",
+          "Arène de Cimetronelle",
+          "Arène de Clémenti-Ville",
+          "Arène de Lavandia",
+          "Arène de Mérouville",
+          "Arène de Myokara",
+          "Arène de Vermilava",
+          "Laboratoire du Professeur Seko",
+          "Ligue Pokémon",
+          "Pension Pokémon",
+          "Village Myokara"
+        ],
+        "removed": [
+          "Grotte de l'Îlot",
+          "Myokara",
+          "Planque"
+        ],
+        "aliases": 5
+      },
+      "Saphir": {
+        "before": 98,
+        "after": 107,
+        "added": [
+          "Arène d'Algatia",
+          "Arène d'Atalanopolis",
+          "Arène de Cimetronelle",
+          "Arène de Clémenti-Ville",
+          "Arène de Lavandia",
+          "Arène de Mérouville",
+          "Arène de Myokara",
+          "Arène de Vermilava",
+          "Laboratoire du Professeur Seko",
+          "Ligue Pokémon",
+          "Pension Pokémon",
+          "Village Myokara"
+        ],
+        "removed": [
+          "Grotte de l'Îlot",
+          "Myokara",
+          "Planque"
+        ],
+        "aliases": 5
+      },
+      "Émeraude": {
+        "before": 119,
+        "after": 129,
+        "added": [
+          "Arène d'Algatia",
+          "Arène d'Atalanopolis",
+          "Arène de Cimetronelle",
+          "Arène de Clémenti-Ville",
+          "Arène de Lavandia",
+          "Arène de Mérouville",
+          "Arène de Myokara",
+          "Arène de Vermilava",
+          "Laboratoire du Professeur Seko",
+          "Ligue Pokémon",
+          "Pension Pokémon",
+          "Tour de Combat",
+          "Village Myokara"
+        ],
+        "removed": [
+          "Grotte de l'Îlot",
+          "Myokara",
+          "Planque"
+        ],
+        "aliases": 4
+      },
+      "Rouge Feu": {
+        "before": 129,
+        "after": 123,
+        "added": [
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Jadielle",
+          "Arène de Parmanie",
+          "Arène de Safrania",
+          "Casino Rocket",
+          "Cave Taupiqueur",
+          "Labo Pokémon du Prof. Chen",
+          "Laboratoire Pokémon",
+          "Manoir Céladon",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Cent. Commercial",
+          "Centrale abandonnée",
+          "Chambre Jonquatr",
+          "Entrée du Canyon",
+          "Entrepôt",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Île 1 (ville)",
+          "Île 2 (ville)",
+          "Île 3 (ville)",
+          "Île 4 (ville)",
+          "Île 5 (ville)",
+          "Île 6 (ville)",
+          "Île 7 (ville)",
+          "Laboratoire de Cramois'Île",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Pré Ile 5",
+          "Résidence Céladon",
+          "Souterrain (Azuria ⇄ Carmin sur Mer)",
+          "Souterrain (Lavanville ⇄ Céladopole)"
+        ],
+        "aliases": 22
+      },
+      "Vert Feuille": {
+        "before": 129,
+        "after": 123,
+        "added": [
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Jadielle",
+          "Arène de Parmanie",
+          "Arène de Safrania",
+          "Casino Rocket",
+          "Cave Taupiqueur",
+          "Labo Pokémon du Prof. Chen",
+          "Laboratoire Pokémon",
+          "Manoir Céladon",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Cent. Commercial",
+          "Centrale abandonnée",
+          "Chambre Jonquatr",
+          "Entrée du Canyon",
+          "Entrepôt",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Île 1 (ville)",
+          "Île 2 (ville)",
+          "Île 3 (ville)",
+          "Île 4 (ville)",
+          "Île 5 (ville)",
+          "Île 6 (ville)",
+          "Île 7 (ville)",
+          "Laboratoire de Cramois'Île",
+          "Laboratoire Pokémon du Professeur Chen",
+          "Pré Ile 5",
+          "Résidence Céladon",
+          "Souterrain (Azuria ⇄ Carmin sur Mer)",
+          "Souterrain (Lavanville ⇄ Céladopole)"
+        ],
+        "aliases": 22
+      },
+      "Pokémon Colosseum": {
+        "before": 31,
+        "after": 28,
+        "added": [
+          "Colosseum de Pyrite",
+          "Colosseum de Rhode",
+          "Colosseum de Suerebe",
+          "Colosseum de Targare"
+        ],
+        "removed": [
+          "CFP",
+          "Colisee Phénacit",
+          "Colosseum Pyrite",
+          "Colosseum Rhode",
+          "Colosseum Suerebe",
+          "Colosseum Targare",
+          "Station de Suerebe"
+        ],
+        "aliases": 7
+      },
+      "Pokémon XD": {
+        "before": 23,
+        "after": 21,
+        "added": [
+          "Magasin de Mécanique de Zack",
+          "Poké Place"
+        ],
+        "removed": [
+          "Grotte",
+          "Labo Ombre",
+          "Oasis",
+          "Roche"
+        ],
+        "aliases": 5
+      },
+      "Diamant": {
+        "before": 127,
+        "after": 128,
+        "added": [
+          "Arène d'Unionpolis",
+          "Arène de Charbourg",
+          "Arène de Frimapic",
+          "Arène de Joliberges",
+          "Arène de Rivamar",
+          "Arène de Verchamps",
+          "Arène de Vestigion",
+          "Arène de Voilaroc",
+          "Bâtiment Étrange",
+          "Bâtiment Galaxie de Voilaroc",
+          "Centre Commercial Voilaroc",
+          "Chemin Source",
+          "Entrée Charbourg",
+          "Forêt Vestigion",
+          "Grotte Retour",
+          "Grotte Revêche",
+          "Laboratoire du Professeur Sorbier",
+          "Les Éoliennes",
+          "Mine Charbourg",
+          "Pré Floraville",
+          "Rive Lac Courage",
+          "Rive Lac Savoir",
+          "Rive Lac Vérité",
+          "Ruines Bonville",
+          "Source Adieu",
+          "Temple Frimapic"
+        ],
+        "removed": [
+          "Bâtiment Etrange",
+          "Casino",
+          "Centre Commercial de Voilaroc",
+          "Centre Galaxie de Voilaroc",
+          "Chemin de la Source",
+          "Ecole Dresseurs",
+          "Entrée de Charbourg",
+          "Forêt de Vestigion",
+          "Grotte des Égarés",
+          "Grotte du Retour",
+          "Grotte du Ruinophile",
+          "Grotte Revèche",
+          "Grotte Ruinem.",
+          "Mine de Charbourg",
+          "Musée Minier",
+          "Parc Éolien",
+          "Pré de Floraville",
+          "QG Galaxie",
+          "Rive du Lac Courage",
+          "Rive du Lac Savoir",
+          "Rive du Lac Vérité",
+          "Ruines de Bonville",
+          "Source des Adieux",
+          "Temple de Frimapic",
+          "Tunnel Runiem."
+        ],
+        "aliases": 26
+      },
+      "Perle": {
+        "before": 127,
+        "after": 128,
+        "added": [
+          "Arène d'Unionpolis",
+          "Arène de Charbourg",
+          "Arène de Frimapic",
+          "Arène de Joliberges",
+          "Arène de Rivamar",
+          "Arène de Verchamps",
+          "Arène de Vestigion",
+          "Arène de Voilaroc",
+          "Bâtiment Étrange",
+          "Bâtiment Galaxie de Voilaroc",
+          "Centre Commercial Voilaroc",
+          "Chemin Source",
+          "Entrée Charbourg",
+          "Forêt Vestigion",
+          "Grotte Retour",
+          "Grotte Revêche",
+          "Laboratoire du Professeur Sorbier",
+          "Les Éoliennes",
+          "Mine Charbourg",
+          "Pré Floraville",
+          "Rive Lac Courage",
+          "Rive Lac Savoir",
+          "Rive Lac Vérité",
+          "Ruines Bonville",
+          "Source Adieu",
+          "Temple Frimapic"
+        ],
+        "removed": [
+          "Bâtiment Etrange",
+          "Casino",
+          "Centre Commercial de Voilaroc",
+          "Centre Galaxie de Voilaroc",
+          "Chemin de la Source",
+          "Ecole Dresseurs",
+          "Entrée de Charbourg",
+          "Forêt de Vestigion",
+          "Grotte des Égarés",
+          "Grotte du Retour",
+          "Grotte du Ruinophile",
+          "Grotte Revèche",
+          "Grotte Ruinem.",
+          "Mine de Charbourg",
+          "Musée Minier",
+          "Parc Éolien",
+          "Pré de Floraville",
+          "QG Galaxie",
+          "Rive du Lac Courage",
+          "Rive du Lac Savoir",
+          "Rive du Lac Vérité",
+          "Ruines de Bonville",
+          "Source des Adieux",
+          "Temple de Frimapic",
+          "Tunnel Runiem."
+        ],
+        "aliases": 26
+      },
+      "Platine": {
+        "before": 142,
+        "after": 141,
+        "added": [
+          "Arène d'Unionpolis",
+          "Arène de Charbourg",
+          "Arène de Frimapic",
+          "Arène de Joliberges",
+          "Arène de Rivamar",
+          "Arène de Verchamps",
+          "Arène de Vestigion",
+          "Arène de Voilaroc",
+          "Bâtiment Étrange",
+          "Bâtiment Galaxie de Voilaroc",
+          "Centre Commercial Voilaroc",
+          "Chemin Source",
+          "Entrée Charbourg",
+          "Forêt Vestigion",
+          "Grotte Retour",
+          "Grotte Revêche",
+          "Laboratoire du Professeur Sorbier",
+          "Les Éoliennes",
+          "Mine Charbourg",
+          "Pré Floraville",
+          "Rive Lac Courage",
+          "Rive Lac Savoir",
+          "Rive Lac Vérité",
+          "Ruines Bonville",
+          "Source Adieu",
+          "Temple Frimapic"
+        ],
+        "removed": [
+          "Bâtiment Etrange",
+          "Café Combat",
+          "Casino",
+          "Centre Commercial de Voilaroc",
+          "Centre Galaxie de Voilaroc",
+          "Chemin de la Source",
+          "Ecole Dresseurs",
+          "Entrée de Charbourg",
+          "Forêt de Vestigion",
+          "Grotte des Égarés",
+          "Grotte du Retour",
+          "Grotte du Ruinophile",
+          "Grotte Revèche",
+          "Grotte Ruinem.",
+          "Mine de Charbourg",
+          "Musée Minier",
+          "Parc Éolien",
+          "Pré de Floraville",
+          "QG Galaxie",
+          "Rive du Lac Courage",
+          "Rive du Lac Savoir",
+          "Rive du Lac Vérité",
+          "Ruines de Bonville",
+          "Source des Adieux",
+          "Team G Vestigion",
+          "Temple de Frimapic",
+          "Tunnel Runiem."
+        ],
+        "aliases": 28
+      },
+      "HeartGold": {
+        "before": 165,
+        "after": 183,
+        "added": [
+          "Arène d'Acajou",
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène d'Ébènelle",
+          "Arène d'Écorcia",
+          "Arène d'Irisia",
+          "Arène d'Oliville",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Doublonville",
+          "Arène de Jadielle",
+          "Arène de Mauville",
+          "Arène de Parmanie",
+          "Arène de Rosalia",
+          "Arène de Safrania",
+          "Boutique du Pokéathlon",
+          "Casino de Céladopole",
+          "Casino de Doublonville",
+          "Cave Taupiqueur",
+          "Événement (Pokéwalker)",
+          "Laboratoire du Professeur Orme",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Centrale abandonnée",
+          "Evénement (Pokéwalker)",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Tour Radio"
+        ],
+        "aliases": 20
+      },
+      "SoulSilver": {
+        "before": 165,
+        "after": 183,
+        "added": [
+          "Arène d'Acajou",
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène d'Ébènelle",
+          "Arène d'Écorcia",
+          "Arène d'Irisia",
+          "Arène d'Oliville",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Doublonville",
+          "Arène de Jadielle",
+          "Arène de Mauville",
+          "Arène de Parmanie",
+          "Arène de Rosalia",
+          "Arène de Safrania",
+          "Boutique du Pokéathlon",
+          "Casino de Céladopole",
+          "Casino de Doublonville",
+          "Cave Taupiqueur",
+          "Événement (Pokéwalker)",
+          "Laboratoire du Professeur Orme",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Centrale abandonnée",
+          "Evénement (Pokéwalker)",
+          "Grotte Sombre",
+          "Grotte Taupiqueur",
+          "Tour Radio"
+        ],
+        "aliases": 20
+      },
+      "Noir": {
+        "before": 93,
+        "after": 100,
+        "added": [
+          "Arène d'Ogoesse",
+          "Arène de Flocombe",
+          "Arène de Janusia",
+          "Arène de Maillard",
+          "Arène de Méanville",
+          "Arène de Parsemille",
+          "Arène de Port Yoneuve",
+          "Arène de Volucité",
+          "Laboratoire du Professeur Keteleeria",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Centre Commercial",
+          "Manoir de l'Étrange",
+          "Route Victoire (Noir et Blanc)"
+        ],
+        "aliases": 5
+      },
+      "Blanc": {
+        "before": 93,
+        "after": 100,
+        "added": [
+          "Arène d'Ogoesse",
+          "Arène de Flocombe",
+          "Arène de Janusia",
+          "Arène de Maillard",
+          "Arène de Méanville",
+          "Arène de Parsemille",
+          "Arène de Port Yoneuve",
+          "Arène de Volucité",
+          "Laboratoire du Professeur Keteleeria",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Centre Commercial",
+          "Manoir de l'Étrange",
+          "Route Victoire (Noir et Blanc)"
+        ],
+        "aliases": 5
+      },
+      "Noir 2": {
+        "before": 121,
+        "after": 132,
+        "added": [
+          "Arène d'Ogoesse",
+          "Arène d'Ondes-sur-Mer",
+          "Arène de Flocombe",
+          "Arène de Janusia",
+          "Arène de Maillard",
+          "Arène de Méanville",
+          "Arène de Papeloa",
+          "Arène de Parsemille",
+          "Arène de Pavonnay",
+          "Arène de Port Yoneuve",
+          "Arène de Volucité",
+          "Laboratoire du Professeur Keteleeria",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Centre Commercial",
+          "Route Victoire (Noir 2 et Blanc 2)"
+        ],
+        "aliases": 5
+      },
+      "Blanc 2": {
+        "before": 121,
+        "after": 132,
+        "added": [
+          "Arène d'Ogoesse",
+          "Arène d'Ondes-sur-Mer",
+          "Arène de Flocombe",
+          "Arène de Janusia",
+          "Arène de Maillard",
+          "Arène de Méanville",
+          "Arène de Papeloa",
+          "Arène de Parsemille",
+          "Arène de Pavonnay",
+          "Arène de Port Yoneuve",
+          "Arène de Volucité",
+          "Laboratoire du Professeur Keteleeria",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Centre Commercial",
+          "Route Victoire (Noir 2 et Blanc 2)"
+        ],
+        "aliases": 5
+      },
+      "X": {
+        "before": 160,
+        "after": 146,
+        "added": [
+          "Arène d'Auffrac-les-Congères",
+          "Arène de Flusselles",
+          "Arène de Neuvartault",
+          "Arène de Port Tempères",
+          "Arène de Relifac-le-Haut",
+          "Arène de Romant-sous-Bois",
+          "Arène de Yantreizh",
+          "Laboratoire du Professeur Platane",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Allée du Palais",
+          "Bois du Dédale",
+          "Chemin Brun",
+          "Chemin des Berges",
+          "Chemin des Gorges",
+          "Chemin Détour",
+          "Chemin du Val",
+          "Chemin du Versant",
+          "Chemin Final",
+          "Chemin Fourrage",
+          "Chemin Miroir",
+          "Chemin Ouvert",
+          "Chemin Progrès",
+          "Chemin Tristesse",
+          "Falaise Muraille",
+          "Fort de Vanitas",
+          "Kalos (Sillonnant)",
+          "Piste Piquante",
+          "Route Fleurie",
+          "Route Mammochon",
+          "Route Menhir",
+          "Sentier Croquis",
+          "Steppe d'Illumis"
+        ],
+        "aliases": 24
+      },
+      "Y": {
+        "before": 160,
+        "after": 146,
+        "added": [
+          "Arène d'Auffrac-les-Congères",
+          "Arène de Flusselles",
+          "Arène de Neuvartault",
+          "Arène de Port Tempères",
+          "Arène de Relifac-le-Haut",
+          "Arène de Romant-sous-Bois",
+          "Arène de Yantreizh",
+          "Laboratoire du Professeur Platane",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Allée du Palais",
+          "Bois du Dédale",
+          "Chemin Brun",
+          "Chemin des Berges",
+          "Chemin des Gorges",
+          "Chemin Détour",
+          "Chemin du Val",
+          "Chemin du Versant",
+          "Chemin Final",
+          "Chemin Fourrage",
+          "Chemin Miroir",
+          "Chemin Ouvert",
+          "Chemin Progrès",
+          "Chemin Tristesse",
+          "Falaise Muraille",
+          "Fort de Vanitas",
+          "Kalos (Sillonnant)",
+          "Piste Piquante",
+          "Route Fleurie",
+          "Route Mammochon",
+          "Route Menhir",
+          "Sentier Croquis",
+          "Steppe d'Illumis"
+        ],
+        "aliases": 24
+      },
+      "Rubis Oméga": {
+        "before": 105,
+        "after": 115,
+        "added": [
+          "Arène d'Algatia",
+          "Arène d'Atalanopolis",
+          "Arène de Cimetronelle",
+          "Arène de Clémenti-Ville",
+          "Arène de Lavandia",
+          "Arène de Mérouville",
+          "Arène de Myokara",
+          "Arène de Vermilava",
+          "Laboratoire du Professeur Seko",
+          "Pension Pokémon"
+        ],
+        "removed": [],
+        "aliases": 5
+      },
+      "Saphir Alpha": {
+        "before": 105,
+        "after": 115,
+        "added": [
+          "Arène d'Algatia",
+          "Arène d'Atalanopolis",
+          "Arène de Cimetronelle",
+          "Arène de Clémenti-Ville",
+          "Arène de Lavandia",
+          "Arène de Mérouville",
+          "Arène de Myokara",
+          "Arène de Vermilava",
+          "Laboratoire du Professeur Seko",
+          "Pension Pokémon"
+        ],
+        "removed": [],
+        "aliases": 5
+      },
+      "Soleil": {
+        "before": 104,
+        "after": 106,
+        "added": [
+          "Autel de la Lune",
+          "Garderie Pokémon",
+          "Laboratoire du Professeur Euphorbe",
+          "Lac du Halo Lunaire"
+        ],
+        "removed": [
+          "Autel du Soleil et de la Lune",
+          "New Lavandia"
+        ],
+        "aliases": 2
+      },
+      "Lune": {
+        "before": 103,
+        "after": 106,
+        "added": [
+          "Autel du Soleil",
+          "Garderie Pokémon",
+          "Laboratoire du Professeur Euphorbe",
+          "Lac du Halo Solaire"
+        ],
+        "removed": [
+          "Autel du Soleil et de la Lune"
+        ],
+        "aliases": 2
+      },
+      "Ultra-Soleil": {
+        "before": 118,
+        "after": 119,
+        "added": [
+          "Autel de la Lune",
+          "Garderie Pokémon",
+          "Laboratoire du Professeur Euphorbe"
+        ],
+        "removed": [
+          "École de Dresseurs",
+          "Ecole Dresseurs"
+        ],
+        "aliases": 2
+      },
+      "Ultra-Lune": {
+        "before": 118,
+        "after": 119,
+        "added": [
+          "Autel du Soleil",
+          "Garderie Pokémon",
+          "Laboratoire du Professeur Euphorbe"
+        ],
+        "removed": [
+          "École de Dresseurs",
+          "Ecole Dresseurs"
+        ],
+        "aliases": 2
+      },
+      "Let's Go Pikachu": {
+        "before": 64,
+        "after": 71,
+        "added": [
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Jadielle",
+          "Arène de Parmanie",
+          "Arène de Safrania",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Centrale",
+          "Grotte"
+        ],
+        "aliases": 7
+      },
+      "Let's Go Évoli": {
+        "before": 64,
+        "after": 71,
+        "added": [
+          "Arène d'Argenta",
+          "Arène d'Azuria",
+          "Arène de Carmin sur Mer",
+          "Arène de Céladopole",
+          "Arène de Cramois'Île",
+          "Arène de Jadielle",
+          "Arène de Parmanie",
+          "Arène de Safrania",
+          "Pension Pokémon"
+        ],
+        "removed": [
+          "Centrale",
+          "Grotte"
+        ],
+        "aliases": 7
+      },
+      "Épée": {
+        "before": 118,
+        "after": 122,
+        "added": [
+          "Boutique Watt",
+          "Garderie Pokémon",
+          "Laboratoire du Professeur Magnolia",
+          "Maison du joueur",
+          "Stade de Smashings"
+        ],
+        "removed": [
+          "Tour de Combat (huitième génération)"
+        ],
+        "aliases": 1
+      },
+      "Bouclier": {
+        "before": 118,
+        "after": 122,
+        "added": [
+          "Boutique Watt",
+          "Garderie Pokémon",
+          "Laboratoire du Professeur Magnolia",
+          "Maison du joueur",
+          "Stade de Smashings"
+        ],
+        "removed": [
+          "Tour de Combat (huitième génération)"
+        ],
+        "aliases": 1
+      },
+      "Diamant Étincelant": {
+        "before": 150,
+        "after": 150,
+        "added": [
+          "Garderie Pokémon",
+          "Laboratoire du Professeur Sorbier"
+        ],
+        "removed": [
+          "Casino de Voilaroc",
+          "Centre Galaxie de Voilaroc"
+        ],
+        "aliases": 25
+      },
+      "Perle Scintillante": {
+        "before": 150,
+        "after": 150,
+        "added": [
+          "Garderie Pokémon",
+          "Laboratoire du Professeur Sorbier"
+        ],
+        "removed": [
+          "Casino de Voilaroc",
+          "Centre Galaxie de Voilaroc"
+        ],
+        "aliases": 25
+      },
+      "Légendes Arceus": {
+        "before": 143,
+        "after": 143,
+        "added": [],
+        "removed": [],
+        "aliases": 0
+      },
+      "Écarlate": {
+        "before": 124,
+        "after": 132,
+        "added": [
+          "Arène d'Alforneira",
+          "Arène de Cuencia",
+          "Arène de Frigao",
+          "Arène de Jarramanca",
+          "Arène de Levalendura",
+          "Arène de Mezclamora",
+          "Arène de Sevaro",
+          "Arène du Mont Nappé",
+          "Exlor"
+        ],
+        "removed": [
+          "Lac Cristallin (Septentria)"
+        ],
+        "aliases": 1
+      },
+      "Violet": {
+        "before": 124,
+        "after": 132,
+        "added": [
+          "Arène d'Alforneira",
+          "Arène de Cuencia",
+          "Arène de Frigao",
+          "Arène de Jarramanca",
+          "Arène de Levalendura",
+          "Arène de Mezclamora",
+          "Arène de Sevaro",
+          "Arène du Mont Nappé",
+          "Exlor"
+        ],
+        "removed": [
+          "Lac Cristallin (Septentria)"
+        ],
+        "aliases": 1
+      },
+      "Légendes Z-A": {
+        "before": 221,
+        "after": 216,
+        "added": [
+          "Méga-Dimension"
+        ],
+        "removed": [
+          "Ball-Bazar",
+          "Le Crésus",
+          "Méga-Dimension (lieu)",
+          "Mer Primaire (lieu)",
+          "Société Quazar (lieu)",
+          "Terre Finale (lieu)"
+        ],
+        "aliases": 6
+      },
+      "Pokémon GO": {
+        "before": 0,
+        "after": 0,
+        "added": [],
+        "removed": [],
+        "aliases": 0
+      },
+      "Autre": {
+        "before": 0,
+        "after": 0,
+        "added": [],
+        "removed": [],
+        "aliases": 0
+      }
+    }
   }
 }

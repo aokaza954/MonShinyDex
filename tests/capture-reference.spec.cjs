@@ -77,3 +77,44 @@ test('PWA offline: persist a capture after reloading',{skip:!process.env.BASE_UR
   assert.equal(capture.place,'Tour Chétiflor');assert.equal(capture.ability,'Engrais')
  }finally{await b.close()}
 })
+test('Phase 2: aliases scoped by version, historic captures and DLC',{skip:!process.env.BASE_URL},async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox']})
+ try{
+  const p=await b.newPage({viewport:{width:390,height:844},serviceWorkers:'block'})
+  await p.route('https://**',r=>r.abort())
+  await p.addInitScript(()=>localStorage.setItem('monshinydex.v1.patchnotes','9999'))
+  await p.goto(process.env.BASE_URL)
+  const data=await p.evaluate(()=>{
+   const r=(game,q,h=[])=>referencePlaces(game,q,h)
+   const errors=[]
+   for(const [g,places] of Object.entries(captureReferenceData.places)){
+    if(new Set(places.map(referenceFold)).size!==places.length)errors.push(g+' duplicate')
+    for(const [alias,target] of Object.entries(captureReferenceData.placeAliases[g]||{})){
+     if(!places.includes(target)||!r(g,alias).includes(target))errors.push(g+' '+alias)
+    }
+    if(g.endsWith(' (CV)')&&JSON.stringify(places)!==JSON.stringify(captureReferenceData.places[g.slice(0,-5)]))errors.push(g+' CV')
+   }
+   return {errors,or:r('Or','tour carillon'),hg:r('HeartGold','tour ferraille'),cv:r('Cristal (CV)','tour carillon'),
+    hist:r('Or','tour',[{game:'Or',place:'Tour Carillon'},{game:'HeartGold',place:'Tour Carillon'}]),
+    dp:r('Diamant','grotte des egares'),bd:r('Diamant Étincelant','grotte reveche'),
+    crystal:r('Cristal','tour de combat'),gold:r('Or','tour de combat'),emerald:r('Émeraude','tour de combat'),
+    bw:r('Noir',"Manoir de l'Étrange"),sequel:r('Noir 2',"Manoir de l'Étrange"),
+    dlc:r('Écarlate','lac cristallin'),gyms:r('HeartGold','arène de mauville'),mountain:r('Or','mont argent'),
+    history:r('HeartGold','lieu unique',[{game:'Platine',place:'Lieu unique'}])}
+  })
+  assert.deepEqual(data.errors,[])
+  assert.deepEqual(data.or,['Tour Ferraille']);assert.deepEqual(data.hg,['Tour Carillon']);assert.deepEqual(data.cv,['Tour Ferraille'])
+  assert.ok(data.hist.includes('Tour Ferraille'));assert.ok(!data.hist.includes('Tour Carillon'))
+  assert.deepEqual(data.dp,['Grotte Revêche']);assert.deepEqual(data.bd,['Grotte des Égarés'])
+  assert.deepEqual(data.crystal,['Tour de Combat']);assert.deepEqual(data.gold,[]);assert.deepEqual(data.emerald,['Tour de Combat'])
+  assert.deepEqual(data.bw,[]);assert.deepEqual(data.sequel,["Manoir de l'Étrange"])
+  assert.deepEqual(data.dlc,['Lac Cristallin']);assert.deepEqual(data.gyms,['Arène de Mauville'])
+  assert.deepEqual(data.mountain,['Mont Argent']);assert.deepEqual(data.history,[])
+  await p.evaluate(()=>catchForm({id:'historic',sp:2,game:'Or',place:'Tour Carillon'}))
+  const dlg=p.locator('dialog[open]'),place=dlg.locator('[name=place]')
+  assert.equal(await place.inputValue(),'Tour Carillon')
+  await place.click()
+  await dlg.getByRole('option',{name:'Tour Ferraille',exact:true}).click()
+  assert.equal(await place.inputValue(),'Tour Ferraille')
+ }finally{await b.close()}
+})

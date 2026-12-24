@@ -1,19 +1,37 @@
 /* Capture and hunt suggestions. Values stay plain text in the existing save format. */
-const referenceFold=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/œ/g,'oe').replace(/[’‘]/g,"'").trim()
+const referenceFold=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/œ/g,'oe').replace(/[’‘]/g,"'").replace(/nº/g,'n°').trim()
 function referenceGames(game){
  return GAME_LEGACY_MEMBERS.get(game)||[game]
 }
 function referencePlaces(game,query='',history=[]){
- const games=referenceGames(game),known=games.flatMap(g=>captureReferenceData.places[g]||[])
- // No cross-game history; a legacy group can use the members, not the reverse.
- const personal=history.filter(x=>games.includes(x.game)||x.game===game).map(x=>x.place).filter(x=>typeof x==='string'&&x.trim())
- const uniq=new Map()
- for(const x of [...known,...personal])if(!uniq.has(referenceFold(x)))uniq.set(referenceFold(x),x)
+ const games=referenceGames(game),entries=new Map(),aliasByGame=new Map()
+ const add=value=>{
+  const key=referenceFold(value)
+  if(!entries.has(key))entries.set(key,{value,terms:new Set([key])})
+  return entries.get(key)
+ }
+ for(const g of games){
+  const aliases=new Map()
+  aliasByGame.set(g,aliases)
+  for(const name of captureReferenceData.places[g]||[])add(name)
+  for(const [alias,name] of Object.entries(captureReferenceData.placeAliases?.[g]||{})){
+   const key=referenceFold(alias)
+   aliases.set(key,name);add(name).terms.add(key)
+  }
+ }
+ // Personal history stays scoped to the selected game; only suggestions are canonicalized.
+ // For an old grouped record, normalize only if every matching alias agrees.
+ for(const x of history){
+  if(!(games.includes(x.game)||x.game===game)||typeof x.place!=='string'||!x.place.trim())continue
+  const key=referenceFold(x.place),maps=aliasByGame.has(x.game)?[aliasByGame.get(x.game)]:[...aliasByGame.values()]
+  const matches=new Set(maps.map(m=>m.get(key)||x.place))
+  add(matches.size===1?[...matches][0]:x.place).terms.add(key)
+ }
  const q=referenceFold(query)
- return [...uniq.values()].filter(x=>referenceFold(x).includes(q)).sort((a,b)=>{
-  const rank=x=>referenceFold(x).startsWith(q)?0:1
-  return rank(a)-rank(b)||a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'})
- })
+ const rank=entry=>Math.min(...[...entry.terms].map(t=>t===q?0:t.startsWith(q)?1:t.includes(q)?2:3))
+ return [...entries.values()].map(entry=>({value:entry.value,rank:rank(entry)})).filter(x=>x.rank<3).sort((a,b)=>
+  a.rank-b.rank||a.value.localeCompare(b.value,'fr',{numeric:true,sensitivity:'base'})
+ ).map(x=>x.value)
 }
 function referenceAbilities(sp,form,game,sex){
  const variant=knownForm(sp,form)

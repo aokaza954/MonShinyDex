@@ -44,3 +44,9 @@ présumées couvrir les marques ni les autres ressources du site.
 - Les talents cachés ne sont pas une preuve d'obtention possible en shiny dans le jeu.
 - Une ancienne valeur, même non reconnue, est conservée. L'historique personnel ne
   propose que les lieux du jeu sélectionné (ou de ses membres pour un ancien groupe).
+
+## Phase 2 — audit des lieux
+Voir [LOCATION-AUDIT.md](LOCATION-AUDIT.md) pour le bilan et les limites de la
+relecture par version. Le générateur applique automatiquement les corrections
+versionnées de `tools/location_audit.py`. Les alias permettent de rechercher un
+lieu sous un autre nom sans créer d'entrée géographique en double.
