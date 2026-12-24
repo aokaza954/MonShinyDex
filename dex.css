@@ -637,3 +637,13 @@ html[data-appearance] progress{accent-color:var(--cyan)}
  .save-import-form .pick .head>img{width:52px;height:52px;flex-basis:52px}
  .save-import-form .pick .head>span{line-height:1.45}
 }
+
+/* Suggestions locales : liste dans le flux, pas de débordement horizontal du dialogue. */
+.reference-field{min-width:0;align-self:start}
+.reference-field label{min-width:0}
+.reference-field [hidden]{display:none!important}
+.reference-options{max-height:190px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:8px;background:var(--card);margin-top:-3px}
+.reference-options [role=option]{padding:10px 12px;cursor:pointer;min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere}
+.reference-options [role=option]+[role=option]{border-top:1px solid var(--line)}
+.reference-options [role=option]:hover,.reference-options [aria-selected=true]{background:var(--line);color:var(--txt)}
+.reference-field small:empty{display:none}

@@ -1,0 +1,343 @@
+{
+  "coverage": {
+    "Rouge": {
+      "wiki": 61,
+      "met": 0,
+      "encounters": 44,
+      "total": 63
+    },
+    "Bleu": {
+      "wiki": 61,
+      "met": 0,
+      "encounters": 44,
+      "total": 63
+    },
+    "Vert": {
+      "wiki": 61,
+      "met": 0,
+      "encounters": 44,
+      "total": 63
+    },
+    "Jaune": {
+      "wiki": 59,
+      "met": 0,
+      "encounters": 44,
+      "total": 61
+    },
+    "Or": {
+      "wiki": 112,
+      "met": 94,
+      "encounters": 84,
+      "total": 126
+    },
+    "Argent": {
+      "wiki": 112,
+      "met": 94,
+      "encounters": 84,
+      "total": 126
+    },
+    "Cristal": {
+      "wiki": 111,
+      "met": 95,
+      "encounters": 85,
+      "total": 126
+    },
+    "Rouge (CV)": {
+      "wiki": 61,
+      "met": 0,
+      "encounters": 44,
+      "total": 63
+    },
+    "Bleu (CV)": {
+      "wiki": 61,
+      "met": 0,
+      "encounters": 44,
+      "total": 63
+    },
+    "Vert (CV)": {
+      "wiki": 61,
+      "met": 0,
+      "encounters": 44,
+      "total": 63
+    },
+    "Jaune (CV)": {
+      "wiki": 59,
+      "met": 0,
+      "encounters": 44,
+      "total": 61
+    },
+    "Or (CV)": {
+      "wiki": 112,
+      "met": 94,
+      "encounters": 84,
+      "total": 126
+    },
+    "Argent (CV)": {
+      "wiki": 112,
+      "met": 94,
+      "encounters": 84,
+      "total": 126
+    },
+    "Cristal (CV)": {
+      "wiki": 111,
+      "met": 95,
+      "encounters": 85,
+      "total": 126
+    },
+    "Rubis": {
+      "wiki": 87,
+      "met": 85,
+      "encounters": 66,
+      "total": 98
+    },
+    "Saphir": {
+      "wiki": 87,
+      "met": 85,
+      "encounters": 67,
+      "total": 98
+    },
+    "Émeraude": {
+      "wiki": 104,
+      "met": 101,
+      "encounters": 78,
+      "total": 119
+    },
+    "Rouge Feu": {
+      "wiki": 107,
+      "met": 102,
+      "encounters": 81,
+      "total": 129
+    },
+    "Vert Feuille": {
+      "wiki": 107,
+      "met": 102,
+      "encounters": 81,
+      "total": 129
+    },
+    "Pokémon Colosseum": {
+      "wiki": 4,
+      "met": 27,
+      "encounters": 0,
+      "total": 31
+    },
+    "Pokémon XD": {
+      "wiki": 5,
+      "met": 18,
+      "encounters": 0,
+      "total": 23
+    },
+    "Diamant": {
+      "wiki": 103,
+      "met": 111,
+      "encounters": 73,
+      "total": 127
+    },
+    "Perle": {
+      "wiki": 103,
+      "met": 111,
+      "encounters": 73,
+      "total": 127
+    },
+    "Platine": {
+      "wiki": 114,
+      "met": 125,
+      "encounters": 75,
+      "total": 142
+    },
+    "HeartGold": {
+      "wiki": 157,
+      "met": 109,
+      "encounters": 98,
+      "total": 165
+    },
+    "SoulSilver": {
+      "wiki": 157,
+      "met": 109,
+      "encounters": 98,
+      "total": 165
+    },
+    "Noir": {
+      "wiki": 71,
+      "met": 83,
+      "encounters": 52,
+      "total": 93
+    },
+    "Blanc": {
+      "wiki": 71,
+      "met": 83,
+      "encounters": 52,
+      "total": 93
+    },
+    "Noir 2": {
+      "wiki": 50,
+      "met": 118,
+      "encounters": 67,
+      "total": 121
+    },
+    "Blanc 2": {
+      "wiki": 50,
+      "met": 118,
+      "encounters": 67,
+      "total": 121
+    },
+    "X": {
+      "wiki": 116,
+      "met": 104,
+      "encounters": 45,
+      "total": 160
+    },
+    "Y": {
+      "wiki": 116,
+      "met": 104,
+      "encounters": 45,
+      "total": 160
+    },
+    "Rubis Oméga": {
+      "wiki": 102,
+      "met": 92,
+      "encounters": 62,
+      "total": 105
+    },
+    "Saphir Alpha": {
+      "wiki": 102,
+      "met": 92,
+      "encounters": 62,
+      "total": 105
+    },
+    "Soleil": {
+      "wiki": 93,
+      "met": 94,
+      "encounters": 68,
+      "total": 104
+    },
+    "Lune": {
+      "wiki": 93,
+      "met": 94,
+      "encounters": 67,
+      "total": 103
+    },
+    "Ultra-Soleil": {
+      "wiki": 20,
+      "met": 112,
+      "encounters": 74,
+      "total": 118
+    },
+    "Ultra-Lune": {
+      "wiki": 20,
+      "met": 112,
+      "encounters": 74,
+      "total": 118
+    },
+    "Let's Go Pikachu": {
+      "wiki": 61,
+      "met": 51,
+      "encounters": 44,
+      "total": 64
+    },
+    "Let's Go Évoli": {
+      "wiki": 61,
+      "met": 51,
+      "encounters": 44,
+      "total": 64
+    },
+    "Épée": {
+      "wiki": 91,
+      "met": 115,
+      "encounters": 82,
+      "total": 118
+    },
+    "Bouclier": {
+      "wiki": 91,
+      "met": 115,
+      "encounters": 82,
+      "total": 118
+    },
+    "Diamant Étincelant": {
+      "wiki": 104,
+      "met": 131,
+      "encounters": 0,
+      "total": 150
+    },
+    "Perle Scintillante": {
+      "wiki": 104,
+      "met": 131,
+      "encounters": 0,
+      "total": 150
+    },
+    "Légendes Arceus": {
+      "wiki": 26,
+      "met": 140,
+      "encounters": 0,
+      "total": 143
+    },
+    "Écarlate": {
+      "wiki": 115,
+      "met": 89,
+      "encounters": 0,
+      "total": 124
+    },
+    "Violet": {
+      "wiki": 115,
+      "met": 89,
+      "encounters": 0,
+      "total": 124
+    },
+    "Légendes Z-A": {
+      "wiki": 108,
+      "met": 210,
+      "encounters": 0,
+      "total": 221
+    },
+    "Pokémon GO": {
+      "wiki": 0,
+      "met": 0,
+      "encounters": 0,
+      "total": 0
+    },
+    "Autre": {
+      "wiki": 0,
+      "met": 0,
+      "encounters": 0,
+      "total": 0
+    }
+  },
+  "species_or_forms": 1346,
+  "ability_names": 314,
+  "tables": {
+    "rs": 386,
+    "e": 386,
+    "fr": 386,
+    "lg": 386,
+    "dp": 493,
+    "pt": 493,
+    "hgss": 493,
+    "bw": 649,
+    "b2w2": 649,
+    "xy": 721,
+    "ao": 721,
+    "sm": 802,
+    "uu": 807,
+    "swsh": 664,
+    "bdsp": 493,
+    "sv": 733
+  },
+  "sources": {
+    "abilities.csv": "cdbb24eef35c25b60d0b8d11c444e5463b2265625db7dc4e81095ac12b3fdddc",
+    "ability_names.csv": "3ab56e90e939cc12fb3a351961fa43d7f65339fc812230f8e780af8c689f046c",
+    "categories.json": "bfb29e36a684566596b6d98f2828552ccdb2a72b1e5b8638223b05f85ee96e81",
+    "encounters.csv": "edaa1ffbfee0b7db4852d0fe97ce972d321e9c7702eabcb352c28fe14e44c6ee",
+    "location_areas.csv": "18dec9ed306cfaa29d5528b5753c1c6960f076d1ceb931af603f21d3f8a246a7",
+    "location_game_indices.csv": "3a3e6795f037fd785690208297bc5433d60652c167785c3816892fcdb40601f7",
+    "location_names.csv": "4f901da13ab1fcd4cfeee99dd653652c2bd10afe21739f47a99ee906a99a004e",
+    "locations.csv": "2af5d6a1151d5ae402f9da1d5513bc1c7437795e69b140787c7aab3f6ed7eaa3",
+    "pkhex.tar.gz": "1693fb805dfaa3a846b552128360e3f47984f338dbbefdb155f4f1d20168cfdd",
+    "pokemon.csv": "eb8a7f59134bf3763a0f3072a7794cb097413e6f6027c380a92dd8d63082ab80",
+    "pokemon_abilities.csv": "ded19b969cc7ba6d34e391d9465b1071939f78c6d979817910eb0901e088439a",
+    "pokemon_abilities_past.csv": "cc77c6d85f8323f5f52047d45671140309d19ec0eb0e5e610b68971dc9c64e02",
+    "pokemon_form_names.csv": "611518a329d2eb94f225ca8819aaf43829214d067ada6bf2837641fde0dd3cbe",
+    "pokemon_forms.csv": "99bf8f7ad4dc1f2e291357a090cef6a575623ec3cbf9030d0e33656e6e608ae2",
+    "pokemon_species_names.csv": "dccdc3dfaae50ab69802b97eeeb7418d5aadf00664366d0c91f73c02345850ce",
+    "version_groups.csv": "28da8d89d8eb4966941f81a9e62b3990510ed4d76dd774158246551a8e7707a7",
+    "versions.csv": "70083465865a6a69a9aad2be3fc3915078c6ff740f14a090b1367d8ec9cfc3cd"
+  }
+}
