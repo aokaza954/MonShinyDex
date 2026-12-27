@@ -18,7 +18,7 @@ const visualThemes={
  paper:{label:'Sable',accent:'#8a4b2a',background:'#f4ecdc',light:true,site:{card:'#fffaf0',txt:'#3a2414',mut:'#6b5441',gold:'#8a5a00',red:'#a02034'}},
  neon:{label:'Néon',accent:'#ff3fd0',background:'#0b0b1a'},
  electric:{label:'Électrik',accent:'#ffe14a',background:'#0d1230'},
- mint:{label:'Menthe glacée',accent:'#0e8f7e',background:'#e6f6f2',light:true}
+ mint:{label:'Menthe',accent:'#186943',background:'#c5ebd8',light:true,site:{card:'#e8f9ef',txt:'#173f2d',mut:'#395b4d'}}
 }
 const visualDefaults={model:'capture',format:'square',accent:'#65dfce',background:'#172431',transparent:false,
  title:'',author:'',capture:'',cardGame:'',goal:'',year:'',yearHero:'',seasonKind:'winter',seasonPeriod:'',bingoGoal:'',bingoSize:'auto',bingoPattern:'sparkles',bingoShadow:'shadow',bingoFree:true,favorite:'',favoriteTitle:'',seasonHero:'',team:[],fields:{game:true,ball:true,method:true,date:true,count:true,phases:true,missing:true,time:true,lines:true}}
@@ -32,6 +32,12 @@ if(!visual.theme)visual.theme=Object.keys(visualThemes).find(key=>{
 if(visual.theme==='winter'&&visual.accent==='#a6e9ff'&&visual.background==='#172c48'){
  visual.accent=visualThemes.winter.accent
  visual.background=visualThemes.winter.background
+ saveVisualDraft()
+}
+// Actualiser uniquement l'ancienne palette Menthe choisie, jamais les couleurs libres.
+if(visual.theme==='mint'&&visual.accent==='#0e8f7e'&&visual.background==='#e6f6f2'){
+ visual.accent=visualThemes.mint.accent
+ visual.background=visualThemes.mint.background
  saveVisualDraft()
 }
 function visualRgb(hex){
