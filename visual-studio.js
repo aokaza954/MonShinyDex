@@ -16,7 +16,9 @@ const visualThemes={
  spectral:{label:'Spectral',accent:'#b48cff',background:'#12101f'},
  retrodex:{label:'Rétro Pokédex',accent:'#ffd84a',background:'#3a0f12'},
  paper:{label:'Papier',accent:'#8a4b2a',background:'#f4ecdc',light:true,site:{card:'#fffaf0',txt:'#3a2414',mut:'#6b5441',gold:'#8a5a00',red:'#a02034'}},
- neon:{label:'Cyber néon',accent:'#ff3fd0',background:'#0b0b1a'}
+ neon:{label:'Cyber néon',accent:'#ff3fd0',background:'#0b0b1a'},
+ electric:{label:'Électrik',accent:'#ffe14a',background:'#0d1230'},
+ mint:{label:'Menthe glacée',accent:'#0e8f7e',background:'#e6f6f2',light:true}
 }
 const visualDefaults={model:'capture',format:'square',accent:'#65dfce',background:'#172431',transparent:false,
  title:'',author:'',capture:'',cardGame:'',goal:'',year:'',yearHero:'',seasonKind:'winter',seasonPeriod:'',bingoGoal:'',bingoSize:'auto',bingoPattern:'sparkles',bingoShadow:'shadow',bingoFree:true,favorite:'',favoriteTitle:'',seasonHero:'',team:[],fields:{game:true,ball:true,method:true,date:true,count:true,phases:true,missing:true,time:true,lines:true}}

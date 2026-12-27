@@ -36,7 +36,7 @@ for(const width of [390,1440])test('Thèmes du site : toutes les palettes, surfa
    switchTab('dex')
    return {themes,images,vitrines,goals,colors,visualUnchanged:before===JSON.stringify(visual)}
   })
-  assert.equal(data.themes.length,18)
+  assert.equal(data.themes.length,20)
   for(const id of data.themes){
    assert.equal(data.colors[id].border,data.colors[id].gold,id)
    assert.equal(data.colors[id].type,data.colors[id].txt,id)
