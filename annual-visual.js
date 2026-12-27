@@ -198,7 +198,7 @@ function drawAnnualVisual(canvas,data,layers){
   frame.strokeStyle=accent;frame.globalAlpha=.5;frame.beginPath();frame.moveTo(24,y);frame.lineTo(456,y);frame.stroke();frame.globalAlpha=1
  }
  function show(image,x,y,w){if(image)sprites.drawImage(image,x,y,w,w)}
- text('✦ MonShinyDex',24,36,16,750,accent)
+ text('✦ Chromalogue',24,36,16,750,accent)
  const year=/^\d{4}$/.test(data.period)
  text(data.period,456,40,year?34:14,800,accent,year?120:240,'right')
  drawSeasonDecor(frame,data.season,accent)

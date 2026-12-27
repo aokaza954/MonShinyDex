@@ -1,7 +1,7 @@
-# MonShinyDex : tests Google et Drive isolés
+# Chromalogue : tests Google et Drive isolés
 
 Ce mode copie la branche `test` dans un site local **http://localhost:8766/**,
-marqué **MONSHINYDEX TEST**. Les invitations, le stockage du navigateur et
+marqué **CHROMALOGUE TEST**. Les invitations, le stockage du navigateur et
 Supabase sont séparés du site public. Le site de test ne publie rien.
 La copie se connecte uniquement au Supabase local. Drive utilise un projet Google
 distinct et un compte Google de test, jamais la collection ni le Drive habituels.
@@ -9,7 +9,7 @@ distinct et un compte Google de test, jamais la collection ni le Drive habituels
 ## Une seule configuration Google
 
 1. Dans [Google Cloud Console](https://console.cloud.google.com/), crée un
-   projet **MonShinyDex Test**, différent du projet de production. Active
+   projet **Chromalogue Test**, différent du projet de production. Active
    **Google Drive API** dans ce projet.
 2. Dans **Google Auth Platform**, configure l’audience externe en **Test** et
    ajoute deux comptes Google dédiés aux essais. Dans **Data Access**, ajoute si

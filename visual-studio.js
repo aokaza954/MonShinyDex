@@ -249,7 +249,7 @@ function renderVisual(root){
  const noShare='Le partage de fichiers est indisponible sur ce navigateur. Tu peux télécharger le PNG.'
  shareNote.textContent=supportsShare?'':noShare
  let token=0,shareFile=null
- const filename=()=> 'MonShinyDex-'+(visual.model==='annual'?'Annee-'+annualYear():visual.model==='seasonal'?'Saison-'+selectedSeasonPeriod():visual.model)+'.png'
+ const filename=()=> 'Chromalogue-'+(visual.model==='annual'?'Annee-'+annualYear():visual.model==='seasonal'?'Saison-'+selectedSeasonPeriod():visual.model)+'.png'
  function prepareShare(rev){
   if(!supportsShare)return
   const name=filename()
@@ -417,7 +417,7 @@ function drawVisualCard(canvas,data,layers){
   frame.strokeStyle=fg;frame.globalAlpha=.22;frame.beginPath();frame.moveTo(24,y);frame.lineTo(w-24,y);frame.stroke();frame.globalAlpha=1
  }
  text(visualModels[visual.model],24,33,15,700,accent)
- text(visual.author||'MonShinyDex',w-24,h-20,12,650,fg,300,'right')
+ text(visual.author||'Chromalogue',w-24,h-20,12,650,fg,300,'right')
  if(data.members){
   text(data.title,w/2,80,31,750,fg,w-48,'center')
   text(data.detail,w/2,107,16,700,accent,360,'center')
@@ -485,7 +485,7 @@ function drawFavorites(canvas,members,layers){
  function text(s,x,y,size,color,align='center',weight=700){const c=ink;c.font=weight+' '+size+'px system-ui';c.fillStyle=color;c.textAlign=align;c.fillText(s,x,y,align==='center'&&y>300?264:align==='left'?740:960)}
  function star(x,y,r,color,n=4){const c=frame;c.fillStyle=color;c.beginPath();for(let i=0;i<2*n;i++){let a=Math.PI*i/n-Math.PI/2,d=i%2?r*.41:r;c.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d)}c.closePath();c.fill()}
  for(let i=1;i<110;i++)star(i*2677%1080,i*i*73%1080,3+i%8,'#b4ede520')
- star(62,65,15,mint);text(visual.author||'MonShinyDex',86,75,29,mint,'left');text(new Date().getFullYear(),1032,75,29,mint,'right')
+ star(62,65,15,mint);text(visual.author||'Chromalogue',86,75,29,mint,'left');text(new Date().getFullYear(),1032,75,29,mint,'right')
  text(visual.title||'Mes six favoris',540,184,80,fg)
  for(const x of [393,687]){c.fillStyle='#69cbbe75';c.fillRect(x-110,230,220,2)}star(540,231,15,gold)
  c=frame

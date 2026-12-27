@@ -54,7 +54,7 @@ async function exportHuntRecap(capture,data){
   function write(txt,x,y,size,color='#edf5fc',weight=500,width=880){
    ctx.font=`${weight} ${size}px system-ui, sans-serif`;ctx.fillStyle=color;ctx.fillText(String(txt),x,y,width)
   }
-  write('MonShinyDex · Bilan de shasse',172,59,24,'#65ead9',700,sigil?560:740)
+  write('Chromalogue · Bilan de shasse',172,59,24,'#65ead9',700,sigil?560:740)
   write(data.title,172,111,40,'#edf5fc',700,sigil?560:740)
   if(sigil)drawGameSigil(ctx,sigil,834,50,80)
   write(sigil?[capture.nick?name(capture.sp):'',capture.method].filter(Boolean).join(' · '):data.context,172,145,21,'#b7c8db',500,sigil?560:740)
@@ -75,6 +75,6 @@ async function exportHuntRecap(capture,data){
   })
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
   if(!blob)throw Error('PNG indisponible')
-  download(blob,'MonShinyDex-Bilan-'+capture.sp+(pages>1?'-'+(i+1):'')+'.png')
+  download(blob,'Chromalogue-Bilan-'+capture.sp+(pages>1?'-'+(i+1):'')+'.png')
  }
 }

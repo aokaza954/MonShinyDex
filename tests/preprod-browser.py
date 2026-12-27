@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as output, tempfile.TemporaryDirectory() as b
         page = context.new_page()
         page.on("dialog", lambda d: d.accept())
         page.goto(preprod.ORIGIN)
-        expect(page.get_by_text("MONSHINYDEX TEST", exact=False)).to_be_visible()
+        expect(page.get_by_text("CHROMALOGUE TEST", exact=False)).to_be_visible()
         with page.expect_download() as downloaded:
             page.get_by_role("link", name="Collection de test").click()
         fixture = json.loads(downloaded.value.path().read_text(encoding="utf-8"))

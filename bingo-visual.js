@@ -113,7 +113,7 @@ function drawBingoVisual(canvas,data,layers){
  }
  const found=data.cells.filter(c=>c.owned).length,total=data.cells.filter(c=>!c.free&&!c.empty).length
  const lines=visual.fields.lines?bingoLines(data.cells,n):[],winning=new Set(lines.flat().map(([r,c])=>r*n+c))
- text('✦ MonShinyDex',48,70,28,750,accent)
+ text('✦ Chromalogue',48,70,28,750,accent)
  text(new Date().getFullYear(),width-48,70,28,800,accent,'right')
  text(data.title,width/2,150,84,820,fg,'center',960)
  text(`${found} / ${total} trouvés`+(lines.length?` · ${lines.length} ligne${lines.length>1?'s':''} BINGO`:''),width/2,200,30,700,lines.length?gold:mut,'center')
@@ -127,7 +127,7 @@ function drawBingoVisual(canvas,data,layers){
   frame.stroke();frame.restore()
   if(item.free){
    text('✦',x+cell/2,y+cell*.62,cell*.5,800,accent,'center')
-   text('MonShinyDex',x+cell/2,y+cell*.88,cell*.11,700,mut,'center',cell-16)
+   text('Chromalogue',x+cell/2,y+cell*.88,cell*.11,700,mut,'center',cell-16)
    return
   }
   if(item.empty)return
