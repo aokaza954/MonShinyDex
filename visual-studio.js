@@ -4,13 +4,19 @@ const visualThemes={
  night:{label:'Nuit',accent:'#9fb5ff',background:'#10162a'},
  gold:{label:'Doré',accent:'#f2c75e',background:'#2b241a'},
  master:{label:'Master Ball',accent:'#df96ff',background:'#26143b'},
- light:{label:'Clair',accent:'#146760',background:'#f0f7f6'},
+ light:{label:'Clair',accent:'#146760',background:'#f0f7f6',light:true},
  winter:{label:'Hiver',accent:'#d2f3ff',background:'#0a1a2e'},
  sakura:{label:'Sakura',accent:'#ffb3d1',background:'#2a1626'},
  ocean:{label:'Océan',accent:'#5fe0f0',background:'#062a3a'},
  autumn:{label:'Automne',accent:'#ffa352',background:'#2b180d'},
  forest:{label:'Forêt',accent:'#8fe39a',background:'#0e2418'},
- gameboy:{label:'Game Boy',accent:'#9bbc0f',background:'#0f380f'}
+ gameboy:{label:'Game Boy',accent:'#9bbc0f',background:'#0f380f'},
+ dusk:{label:'Crépuscule',accent:'#ff8a5c',background:'#2a1236'},
+ volcano:{label:'Volcan',accent:'#ff5a36',background:'#1f0d0d'},
+ spectral:{label:'Spectral',accent:'#b48cff',background:'#12101f'},
+ retrodex:{label:'Rétro Pokédex',accent:'#ffd84a',background:'#3a0f12'},
+ paper:{label:'Papier',accent:'#8a4b2a',background:'#f4ecdc',light:true,site:{card:'#fffaf0',txt:'#3a2414',mut:'#6b5441',gold:'#8a5a00',red:'#a02034'}},
+ neon:{label:'Cyber néon',accent:'#ff3fd0',background:'#0b0b1a'}
 }
 const visualDefaults={model:'capture',format:'square',accent:'#65dfce',background:'#172431',transparent:false,
  title:'',author:'',capture:'',cardGame:'',goal:'',year:'',yearHero:'',seasonKind:'winter',seasonPeriod:'',bingoGoal:'',bingoSize:'auto',bingoPattern:'sparkles',bingoShadow:'shadow',bingoFree:true,favorite:'',favoriteTitle:'',seasonHero:'',team:[],fields:{game:true,ball:true,method:true,date:true,count:true,phases:true,missing:true,time:true,lines:true}}

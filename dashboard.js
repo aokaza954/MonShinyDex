@@ -65,11 +65,11 @@ function drawDashboard(root){
 const sitePalettes={...visualThemes,amoled:{label:'AMOLED',background:'#000000',accent:'#60ffe1'}}
 function setSiteTheme(id){
  const root=document.documentElement
- const theme=sitePalettes[id]||sitePalettes.default,light=id==='light'
+ const theme=sitePalettes[id]||sitePalettes.default,light=Boolean(theme.light)
  root.dataset.appearance=id
  const colors={bg:theme.background,card:light?'#ffffff':id==='amoled'?'#080808':'color-mix(in srgb,var(--bg),white 6%)',
   txt:light?'#122e32':'#f5f8ff',mut:light?'#435b62':'#c4cbd7',cyan:theme.accent,gold:light?'#835200':'#ffd27b',
-  red:light?'#a02034':'#ff9191',line:'color-mix(in srgb,var(--bg),var(--txt) 22%)',ink:light?'white':'#08191e'}
+  red:light?'#a02034':'#ff9191',line:'color-mix(in srgb,var(--bg),var(--txt) 22%)',ink:light?'white':'#08191e',...theme.site}
  for(const [key,value] of Object.entries(colors))root.style.setProperty('--'+key,value)
  root.style.colorScheme=light?'light':'dark'
  document.querySelector('meta[name=theme-color]').content=theme.background
