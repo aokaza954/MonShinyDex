@@ -62,7 +62,7 @@ function drawDashboard(root){
  select.onchange()
 }
 
-const sitePalettes={...visualThemes,amoled:{label:'AMOLED',background:'#000000',accent:'#60ffe1'}}
+const sitePalettes={...visualThemes,amoled:{label:'Noir',background:'#000000',accent:'#60ffe1'}}
 function setSiteTheme(id){
  const root=document.documentElement
  const theme=sitePalettes[id]||sitePalettes.default,light=Boolean(theme.light)

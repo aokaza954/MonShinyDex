@@ -10,13 +10,13 @@ const visualThemes={
  ocean:{label:'Océan',accent:'#5fe0f0',background:'#062a3a'},
  autumn:{label:'Automne',accent:'#ffa352',background:'#2b180d'},
  forest:{label:'Forêt',accent:'#8fe39a',background:'#0e2418'},
- gameboy:{label:'Game Boy',accent:'#9bbc0f',background:'#0f380f'},
+ gameboy:{label:'Rétro vert',accent:'#9bbc0f',background:'#0f380f'},
  dusk:{label:'Crépuscule',accent:'#ff8a5c',background:'#2a1236'},
  volcano:{label:'Volcan',accent:'#ff5a36',background:'#1f0d0d'},
  spectral:{label:'Spectral',accent:'#b48cff',background:'#12101f'},
  retrodex:{label:'Rétro Pokédex',accent:'#ffd84a',background:'#3a0f12'},
- paper:{label:'Papier',accent:'#8a4b2a',background:'#f4ecdc',light:true,site:{card:'#fffaf0',txt:'#3a2414',mut:'#6b5441',gold:'#8a5a00',red:'#a02034'}},
- neon:{label:'Cyber néon',accent:'#ff3fd0',background:'#0b0b1a'},
+ paper:{label:'Sable',accent:'#8a4b2a',background:'#f4ecdc',light:true,site:{card:'#fffaf0',txt:'#3a2414',mut:'#6b5441',gold:'#8a5a00',red:'#a02034'}},
+ neon:{label:'Néon',accent:'#ff3fd0',background:'#0b0b1a'},
  electric:{label:'Électrik',accent:'#ffe14a',background:'#0d1230'},
  mint:{label:'Menthe glacée',accent:'#0e8f7e',background:'#e6f6f2',light:true}
 }

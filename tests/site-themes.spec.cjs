@@ -27,7 +27,7 @@ for(const width of [390,1440])test('Thèmes du site : toutes les palettes, surfa
     setSiteTheme(id);switchTab('dex')
     const gold=normal('var(--gold)')
     images[id]=['#prog','.team','#grid .tile.miss','#grid .tile.got'].map(q=>style(q,'backgroundImage'))
-    colors[id]={gold,border:style('#grid .tile.got','borderTopColor'),type:style('#grid .tile.miss .types [data-type]','color'),txt:normal('var(--txt)')}
+    colors[id]={gold,card:normal('var(--card)'),border:style('#grid .tile.got','borderTopColor'),type:style('#grid .tile.miss .types [data-type]','color'),txt:normal('var(--txt)')}
     switchTab('vit')
     vitrines[id]=['.vit-card:not(.is-fav) .vit-open','.is-fav .vit-open','.fav-team'].map(q=>style(q,'backgroundImage'))
     switchTab('albums')
@@ -37,13 +37,23 @@ for(const width of [390,1440])test('Thèmes du site : toutes les palettes, surfa
    return {themes,images,vitrines,goals,colors,visualUnchanged:before===JSON.stringify(visual)}
   })
   assert.equal(data.themes.length,20)
+  assert.deepEqual(await p.evaluate(()=>Object.fromEntries(['gameboy','amoled','paper','neon'].map(id=>[id,sitePalettes[id].label]))),{gameboy:'Rétro vert',amoled:'Noir',paper:'Sable',neon:'Néon'})
+  assert.deepEqual(await p.evaluate(()=>Object.fromEntries(['gameboy','paper','neon'].map(id=>[id,visualThemes[id].label]))),{gameboy:'Rétro vert',paper:'Sable',neon:'Néon'})
+
   for(const id of data.themes){
    assert.equal(data.colors[id].border,data.colors[id].gold,id)
    assert.equal(data.colors[id].type,data.colors[id].txt,id)
    assert.ok([...data.images[id],...data.vitrines[id],data.goals[id]].every(v=>v.includes('gradient')),id)
   }
-  for(const i of [0,1,2,3])assert.equal(new Set(Object.values(data.images).map(a=>a[i])).size,data.themes.length)
-  for(const i of [0,1,2])assert.equal(new Set(Object.values(data.vitrines).map(a=>a[i])).size,data.themes.length)
+  // Accent surfaces follow every palette; gold surfaces intentionally share a
+  // gradient whenever both the card and the gold tokens are identical.
+  for(const i of [0,1,2])assert.equal(new Set(Object.values(data.images).map(a=>a[i])).size,data.themes.length)
+  assert.equal(new Set(Object.values(data.vitrines).map(a=>a[0])).size,data.themes.length)
+  for(const a of data.themes)for(const b of data.themes){
+   const same=data.colors[a].gold===data.colors[b].gold&&data.colors[a].card===data.colors[b].card
+   assert.equal(data.images[a][3]===data.images[b][3],same,a+' / '+b+' : shiny')
+   for(const i of [1,2])assert.equal(data.vitrines[a][i]===data.vitrines[b][i],same,a+' / '+b+' : favori')
+  }
   assert.equal(new Set(Object.values(data.goals)).size,data.themes.length)
   assert.equal(data.visualUnchanged,true)
   await p.evaluate(()=>showPalette())
