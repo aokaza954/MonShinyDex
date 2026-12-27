@@ -18,7 +18,7 @@ function updateBackupReminder(){
 function exportDex(){
  if(broken&&!writeFailed)return alert('Les données locales sont illisibles. Utilise une sauvegarde précédente.')
  download(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}),
-  'monshinydex-'+new Date().toLocaleDateString('sv')+'.json')
+  'chromalogue-'+new Date().toLocaleDateString('sv')+'.json')
  setBackupDate('last')
 }
 document.addEventListener('visibilitychange',updateBackupReminder)

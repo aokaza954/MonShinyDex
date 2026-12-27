@@ -155,7 +155,7 @@ async function goalImage(a){
   ctx.textAlign='center';ctx.fillStyle='#62e7f5';ctx.font='bold 30px system-ui'
   ctx.fillText(a.title,mid,48,canvas.width-50)
   ctx.fillStyle='#bfd0df';ctx.font='17px system-ui'
-  ctx.fillText(`MonShinyDex · ${a.game||'Tous les jeux'} · ${members.filter(m=>m.c).length} / ${members.length}`,mid,84,canvas.width-32)
+  ctx.fillText(`Chromalogue · ${a.game||'Tous les jeux'} · ${members.filter(m=>m.c).length} / ${members.length}`,mid,84,canvas.width-32)
   for(let i=0;i<page.length;i+=cols){
    const row=page.slice(i,i+cols)
    const pics=await Promise.all(row.map(async m=>{
@@ -182,7 +182,7 @@ async function goalImage(a){
   }
   const blob=await new Promise(resolve=>canvas.toBlob(resolve))
   if(!blob)throw Error()
-  download(blob,'MonShinyDex-objectif-'+(start/60+1)+'.png')
+  download(blob,'Chromalogue-objectif-'+(start/60+1)+'.png')
  }
 }
 function editAlbum(i){
@@ -356,7 +356,7 @@ function posterCard(canvas,pic,label){
 function poster(){
  if(!visible.length)return alert('Aucune capture visible.')
  const saved=JSON.parse(localStorage.getItem(KEY+'.poster')||'null')
- let list=visible.slice(),selected=new Set(saved||list.map(c=>c.id)),title='MonShinyDex',nick=true
+ let list=visible.slice(),selected=new Set(saved||list.map(c=>c.id)),title='Chromalogue',nick=true
  if(saved)list.sort((a,b)=>saved.indexOf(a.id)-saved.indexOf(b.id))
  function choose(){
   panel('Créer mon image',`<div class="row"><button id="all">Tout choisir</button><button id="none">Tout retirer</button><button id="unique">Un par espèce</button><button id="pins">Favoris</button><button id="num">Ordre du Pokédex</button><button id="preview" class="pri"></button></div><div class="grid" id="tiles"></div>`)
@@ -429,7 +429,7 @@ function poster(){
    button.disabled=true
    try{
     const files=[]
-    const selection=rows.slice(),heading=title||'MonShinyDex',subtitle=summary()
+    const selection=rows.slice(),heading=title||'Chromalogue',subtitle=summary()
     const labels=selection.map(label)
     const pageSize=96
     for(let i=0;i<selection.length;i+=pageSize){
@@ -459,11 +459,11 @@ function poster(){
      })
      files.push(await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('PNG indisponible')))))
     }
-    if(files.length===1)return download(files[0],'MonShinyDex.png')
+    if(files.length===1)return download(files[0],'Chromalogue.png')
     if(!window.JSZip)await loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js')
     const zip=new JSZip()
     files.forEach((f,i)=>zip.file('Vitrine-'+(i+1)+'.png',f))
-    download(await zip.generateAsync({type:'blob'}),'MonShinyDex.zip')
+    download(await zip.generateAsync({type:'blob'}),'Chromalogue.zip')
    }catch{alert('Export impossible. Vérifie la connexion et les images.')}finally{button.disabled=false}
   }
   draw()
@@ -483,6 +483,7 @@ async function drive(path,options={}){
  if(!res.ok)throw Error('Google Drive indisponible. Reconnecte-toi puis réessaie.')
  return res.status===204?null:res.json()
 }
+// Noms historiques dans appDataFolder : ne pas les renommer (compatibilité des sauvegardes).
 const driveCopyName='MonShinyDex.json'
 const automaticCopyName='MonShinyDex-auto.json'
 const syncState=()=>JSON.stringify(S)

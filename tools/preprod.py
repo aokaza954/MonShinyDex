@@ -1,4 +1,4 @@
-"""Start an isolated MonShinyDex test copy. Never links or modifies a hosted DB."""
+"""Start an isolated Chromalogue test copy. Never links or modifies a hosted DB."""
 from getpass import getpass
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import argparse
@@ -165,7 +165,7 @@ def build_site(target, client_id, public_key):
     index = target / "index.html"
     source = index.read_text(encoding="utf-8")
     notice = ('<div role="status" style="padding:8px 16px;background:#573516;color:white">'
-              'MONSHINYDEX TEST · Comptes et données fictifs uniquement. '
+              'CHROMALOGUE TEST · Comptes et données fictifs uniquement. '
               '<a href="./collection-test.json" download style="color:white">Collection de test</a></div>')
     index.write_text(replace_one(source, r"<body>", "<body>\n" + notice), encoding="utf-8")
     (target / "collection-test.json").write_text(json.dumps(FIXTURE, ensure_ascii=False, indent=2),
@@ -232,7 +232,7 @@ def main():
         build_site(Path(directory), client_id, key)
         handler = functools.partial(LocalHandler, directory=directory)
         with ThreadingHTTPServer(("127.0.0.1", 8766), handler) as server:
-            print(f"MonShinyDex TEST : {ORIGIN}/ · Ctrl+C ferme la page de test.", flush=True)
+            print(f"Chromalogue TEST : {ORIGIN}/ · Ctrl+C ferme la page de test.", flush=True)
             server.serve_forever()
 
 

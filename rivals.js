@@ -689,7 +689,7 @@ async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null,onP
  const gradient=back.createLinearGradient(0,0,width,height);gradient.addColorStop(0,'#244c52');gradient.addColorStop(1,'#10212c');back.fillStyle=gradient;back.fillRect(0,0,width,height)
  const label=(txt,x,y,size,color,weight='600',max=width-50,align='left')=>{ctx.fillStyle=color;ctx.font=weight+' '+size+'px system-ui';ctx.textAlign=align;ctx.fillText(String(txt),x,y,max)}
  if(landscape){
-  label('✦ MonShinyDex',margin,41,23,'#79ded7');label(new Date().getFullYear(),width-margin,41,24,'#79ded7','600',100,'right')
+  label('✦ Chromalogue',margin,41,23,'#79ded7');label(new Date().getFullYear(),width-margin,41,24,'#79ded7','600',100,'right')
   const sx=Math.max(1180,Math.floor(width*.43)),sw=width-margin-sx
   label('Living Dex à deux',margin,105,58,'#f6fafb','800',sx-margin-30)
   label(data.left+' & '+data.right,margin,148,30,'#edf5f5','700',sx-margin-30)
@@ -707,7 +707,7 @@ async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null,onP
    label(data.stats[state]+' · '+title,x+20,160,20,colors[state],'700',sw/4-25)
   })
  }else{
- label('✦ MonShinyDex',margin,33,20,'#79ded7');label(new Date().getFullYear(),width-margin,33,20,'#79ded7','600',100,'right')
+ label('✦ Chromalogue',margin,33,20,'#79ded7');label(new Date().getFullYear(),width-margin,33,20,'#79ded7','600',100,'right')
  label('Living Dex à deux',width/2,80,43,'#f6fafb','800',width-50,'center')
  label(data.left+' & '+data.right,width/2,115,23,'#edf5f5','700',width-60,'center')
  label(data.scope,width/2,142,18,'#b5cad3','500',width-60,'center')
@@ -775,7 +775,7 @@ function openLivingExport(duel){
  const data={left:profile.name,right:duel.name,stats,scope:(living.gens.length?'Générations '+living.gens.join(' + '):'Toutes générations')+' · '+(living.split?'Formes dissociées':'Formes regroupées')+(living.missingOnly?' · Manquants seuls':living.showMissing?' · Avec manquants':' · Obtenus')+(living.q?' · Recherche : '+living.q:''),
   rows:rows.map(r=>{const mask=livingMask(r),sample=r.me[0]||r.rival[0];return {sp:r.sp,state:r.state,catalog:r.catalog,mask,label:mask?'???':r.nm,title:mask?'':r.title,form:living.split?r.form:sample?.form,sex:sample?.sex,me:r.me.length,rival:r.rival.length}})}
  const options=orientation=>{const count=Math.ceil(rows.length/livingPageSize(orientation));return [...Array.from({length:count},(_,i)=>[i,'Page '+(i+1)+' / '+count]),['all','Visuel intégral · '+rows.length+' Pokémon']]}
- const fileName=(page,ext,orientation)=>'MonShinyDex-Living-Dex-'+(page==='all'?'Integral':page+1)+(orientation==='landscape'?'-Paysage':'')+'.'+ext
+ const fileName=(page,ext,orientation)=>'Chromalogue-Living-Dex-'+(page==='all'?'Integral':page+1)+(orientation==='landscape'?'-Paysage':'')+'.'+ext
  panel('Visuel · Living Dex à deux',`<p class="mut">Progression des générations sélectionnées, grille correspondant aux filtres actifs. Choisis une page ou une planche intégrale. Les grandes grilles sont adaptées à la résolution disponible.</p><div class="row"><label>Orientation<select id="livingExportOrientation"><option value="portrait">Portrait</option><option value="landscape">Paysage</option></select></label><label>Format<select id="livingExportPage">${opts(options('portrait'),0)}</select></label><button class="pri" id="livingExportDownload" disabled>Exporter en PNG</button><button id="livingExportPsd" disabled>Exporter en PSD</button></div><p id="livingExportStatus" class="mut" role="status"></p><canvas id="livingExportCanvas" style="width:100%;height:auto;display:block"></canvas>`)
  const canvas=$('#livingExportCanvas'),pick=$('#livingExportPage'),orient=$('#livingExportOrientation'),status=$('#livingExportStatus'),button=$('#livingExportDownload'),psd=$('#livingExportPsd')
  let generation=0,ready=null,exporting=false,orientation='portrait'

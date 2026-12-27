@@ -62,7 +62,7 @@ function drawDashboard(root){
  select.onchange()
 }
 
-const sitePalettes={...visualThemes,amoled:{label:'AMOLED',background:'#000000',accent:'#60ffe1'}}
+const sitePalettes={...visualThemes,amoled:{label:'Noir',background:'#000000',accent:'#60ffe1'}}
 function setSiteTheme(id){
  const root=document.documentElement
  const theme=sitePalettes[id]||sitePalettes.default,light=Boolean(theme.light)
@@ -170,7 +170,7 @@ function shareArtwork(kind,data){
     else text('?',x,y+25,86,accent)
    }
    ctx.fillStyle=t.background;ctx.fillRect(0,0,1080,1080)
-   text('✦  MonShinyDex',540,76,32,accent)
+   text('✦  Chromalogue',540,76,32,accent)
    text(title,540,168,64)
    if(kind==='hunt'){
     const h=data
@@ -208,7 +208,7 @@ function shareArtwork(kind,data){
   }
   select.onchange=draw;draw();btn.disabled=false
   info.textContent=sprites.some((s,i)=>!s&&!masked(list[i]))?'Certaines images sont indisponibles.':kind==='duel'?'La carte inclut les deux pseudos et les totaux du Dex comparé.':'Image carrée · 1080 × 1080'
-  btn.onclick=()=>canvas.toBlob(blob=>{if(blob)download(blob,'MonShinyDex-'+kind+'.png')})
+  btn.onclick=()=>canvas.toBlob(blob=>{if(blob)download(blob,'Chromalogue-'+kind+'.png')})
  })
 }
 document.addEventListener('click',e=>{

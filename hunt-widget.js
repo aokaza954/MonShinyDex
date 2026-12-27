@@ -69,11 +69,11 @@ function openHuntWindow(h){
  const popup=window.open('','monshinydex-counter-'+h.id,'popup,width=430,height=540')
  if(!popup)return alert('Autorise les fenêtres contextuelles pour détacher le compteur.')
  const doc=popup.document
- doc.title='Compteur · MonShinyDex'
  doc.documentElement.lang='fr'
  const meta=doc.createElement('meta')
  meta.name='viewport';meta.content='width=device-width,initial-scale=1'
  doc.head.replaceChildren(meta,...[...document.querySelectorAll('head style,head link[rel=stylesheet]')].map(node=>doc.importNode(node,true)))
+ doc.title='Compteur · Chromalogue'
  for(const link of doc.querySelectorAll('link'))link.href=new URL(link.getAttribute('href'),location.href).href
  doc.body.className='hunt-popup'
  doc.body.onclick=e=>{
@@ -100,7 +100,7 @@ function syncHuntWindows(){
    const current=hunt(id)
    const doc=popup.document
    const focused=doc.activeElement?.dataset.a
-   doc.body.innerHTML=current?huntCard(current,true)+'<p class="mut compact-hint">Paramètres, phase et capture s’ouvrent dans MonShinyDex.</p>':'<p>Cette shasse est terminée ou a été retirée.</p>'
+   doc.body.innerHTML=current?huntCard(current,true)+'<p class="mut compact-hint">Paramètres, phase et capture s’ouvrent dans Chromalogue.</p>':'<p>Cette shasse est terminée ou a été retirée.</p>'
    if(focused)doc.querySelector(`[data-a="${focused}"]`)?.focus({preventScroll:true})
   }catch{huntWindows.delete(id)}
  }
