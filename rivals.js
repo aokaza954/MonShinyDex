@@ -322,7 +322,8 @@ try{shareAll=readSharing()}catch{}
 const shareConfig=()=>{
  const c=shareAll[profile.code]
  return c&&Array.isArray(c.excluded)&&c.excluded.every(id=>typeof id==='string')&&
-  (c.details===undefined||typeof c.details==='boolean')&&typeof c.auto==='boolean'?c:{auto:false,excluded:[]}
+  (c.details===undefined||typeof c.details==='boolean')&&
+  (c.forms===undefined||typeof c.forms==='boolean')&&typeof c.auto==='boolean'?c:{auto:false,excluded:[]}
 }
 function setShareConfig(value){
  try{
@@ -383,7 +384,9 @@ const manualScoreKey=score=>JSON.stringify(basicScore(score))
 function manualScoreEntries(rows,captures,shared){
  const unused=shared.slice()
  const entries=rows.map((score,i)=>{
-  const key=manualScoreKey(score),index=unused.findIndex(known=>manualScoreKey(known)===key)
+  const key=manualScoreKey(score),capture=captures[i],form=capture&&publishedForm(capture.sp,capture)
+  let index=form?unused.findIndex(known=>manualScoreKey(known)===key&&publishedForm(capture.sp,known)===form):-1
+  if(index<0)index=unused.findIndex(known=>manualScoreKey(known)===key)
   const previous=index<0?null:unused.splice(index,1)[0]
   return {score:basicScore(score),capture:captures[i],previous}
  })
@@ -392,17 +395,34 @@ function manualScoreEntries(rows,captures,shared){
  }
  return entries
 }
-function manualScorePayload(entries,checks,details,refreshDetails){
+// Une forme non publiée (ou illisible) ne prouve jamais la forme standard.
+function publishedForm(sp,score){
+ const raw=typeof score?.form==='string'?score.form.trim():''
+ if(!raw||!displayForms[sp])return null
+ const known=knownForm(sp,raw)
+ if(known)return known[0]
+ const entries=displayForms[sp]
+ if(entries.some(([label])=>formArea(label))&&
+  [normalizeForm(dexOrigins[BY.get(sp)?.[2]]),'standard','normale','origine'].includes(normalizeForm(raw)))return entries[0][0]
+ return null
+}
+function formOnlyDetails(capture){
+ const sp=capture.sp||SPECIES.find(([,label])=>cleanName(label)===cleanName(capture.pokemon))?.[0]
+ const form=publishedForm(sp,capture)
+ return form?{form}:{}
+}
+function manualScorePayload(entries,checks,details,refreshDetails,forms=false){
  return entries.flatMap((entry,i)=>{
   if(!checks[i].checked)return []
   // Un enregistrement déjà partagé ne reçoit pas de nouveaux détails sans choix explicite.
   const source=entry.previous&&!refreshDetails?entry.previous:entry.capture||entry.previous
-  return [{...entry.score,...(details&&source?shareableDetails(source):{})}]
+  return [{...entry.score,...(source?(details?shareableDetails(source):forms?formOnlyDetails(source):{}):{})}]
  })
 }
-function shareDetailsOption(checked){
- return `<label class="row"><input type="checkbox" id="shareDetails" ${checked?'checked':''}>Partager les détails de la capture</label>
- <p class="mut">Surnom, Ball, forme, sexe, nature, talent, IV/DV et distinctions. Le PID et les notes restent privés.</p>`
+function shareDetailsOption(checked,forms=false){
+ return `<label class="row"><input type="checkbox" id="shareForms" ${forms?'checked':''}>Partager la forme du Pokémon (même sans les autres détails)</label>
+ <label class="row"><input type="checkbox" id="shareDetails" ${checked?'checked':''}>Partager les détails de la capture</label>
+ <p class="mut">Avec les détails : surnom, Ball, forme, sexe, nature, talent, IV/DV et distinctions. Le PID et les notes restent privés. Sans la forme, le Living Dex ne peut pas identifier une variante.</p>`
 }
 const validShared=s=>s&&typeof s==='object'&&typeof s.pokemon==='string'&&typeof s.game==='string'
 const safeScores=rows=>Array.isArray(rows)?rows.filter(validShared):[]
@@ -436,13 +456,13 @@ function verifySharedScores(result,duelId,scores){
  if(!stored||signature(stored)!==signature(scores))throw Error('Le serveur n’a pas confirmé les données envoyées. Réessaie puis actualise Rivalités.')
 }
 function shareReceipt(scores){
- const count=scores.filter(s=>Object.keys(shareableDetails(s)).length).length
- return count?count+' capture(s) envoyée(s) avec leurs détails.':scores.length+' score(s) envoyé(s), sans détail supplémentaire.'
+ const count=scores.filter(s=>Object.keys(shareableDetails(s)).some(k=>k!=='form')).length,forms=scores.filter(s=>!!s.form).length
+ return count?count+' capture(s) envoyée(s) avec leurs détails.':forms?forms+' forme(s) envoyée(s), sans autre détail supplémentaire.':scores.length+' score(s) envoyé(s), sans détail supplémentaire.'
 }
 // Les sauvegardes sans modification de capture ne passent pas par ce filtre.
 function projection(config){
  const excluded=new Set(config.excluded)
- return c=>!c||excluded.has(c.id)?null:{...toScore(c),...(config.details?shareableDetails(c):{})}
+ return c=>!c||excluded.has(c.id)?null:{...toScore(c),...(config.details?shareableDetails(c):config.forms?formOnlyDetails(c):{})}
 }
 function activeShare(){
  return session&&profile.code&&!broken&&!staleDex&&shareConfig().auto
@@ -563,7 +583,7 @@ function chooseShared(){
  const rows=S.catches.slice().sort((a,b)=>a.sp-b.sp)
  panel(config.auto?'Ce que je partage':'Activer le partage automatique',`<p>Tout ce qui est coché est visible par <b>tous tes rivaux</b>. Décoche ce que tu veux garder pour toi. Les nouvelles captures seront partagées automatiquement.</p>
  ${config.auto?'':'<p class="mut">Ceci remplace ton partage actuel, y compris les scores Excel ajoutés à la main.</p>'}
- ${shareDetailsOption(config.details)}
+ ${shareDetailsOption(config.details,config.forms)}
  <div class="row"><input type="search" id="shareSearch" placeholder="Pokémon, surnom ou jeu" aria-label="Rechercher une capture"><button id="shareYes">Tout cocher</button><button id="shareNo">Tout décocher</button></div>
  <div id="shareList">${rows.map(c=>`<label class="share-row"><input type="checkbox" value="${esc(c.id)}" ${excluded.has(c.id)?'':'checked'}>${img(c.sp,c.form,c.sex)}<span><b>${esc(name(c.sp))}</b>${c.nick?' · '+esc(c.nick):''}<br><small class="mut">${esc([c.game,c.method,c.n?c.n+' rencontres':''].filter(Boolean).join(' · '))}</small></span></label>`).join('')||'<p>Aucune capture pour le moment.</p>'}</div>
  <div class="row rival-share"><span id="shareCount" role="status"></span><button class="pri" id="shareSave">${config.auto?'Enregistrer':'Activer le partage'}</button></div>`)
@@ -573,8 +593,8 @@ function chooseShared(){
  for(const [id,value] of [['shareYes',true],['shareNo',false]])$('#'+id).onclick=()=>{checks.filter(c=>!c.parentElement.hidden).forEach(c=>{c.checked=value});count()}
  $('#shareList').onchange=count
  $('#shareSave').onclick=()=>{
-  const next={auto:true,details:$('#shareDetails').checked,excluded:checks.filter(c=>!c.checked).map(c=>c.value)}
-  if(config.auto&&!!config.details===next.details&&excluded.size===next.excluded.length&&next.excluded.every(id=>excluded.has(id))){
+  const next={auto:true,details:$('#shareDetails').checked,forms:$('#shareForms').checked,excluded:checks.filter(c=>!c.checked).map(c=>c.value)}
+  if(config.auto&&!!config.details===next.details&&!!config.forms===next.forms&&excluded.size===next.excluded.length&&next.excluded.every(id=>excluded.has(id))){
    dlg.close();home();return
   }
   const selected=S.catches.map(projection(next)).filter(Boolean)
@@ -623,12 +643,8 @@ function livingRows(duel,split){
    if(!candidates?.length)continue
    let row=candidates[0]
    if(split&&displayForms[id]){
-    const raw=typeof score.form==='string'?score.form.trim():''
-    const form=knownForm(id,raw)
-    // An absent shareable form may be private. Never credit the standard form
-    // on that basis (even with a regional family). Explicit base aliases are OK.
-    row=form?candidates.find(r=>r.form===form[0]):raw&&candidates[0].category==='base'&&
-     [normalizeForm(candidates[0].title),'standard','normale','origine'].includes(normalizeForm(raw))?candidates[0]:null
+    const form=publishedForm(id,score)
+    row=form!==null?candidates.find(r=>r.form===form):null
     if(!row){
      if(!uncertain.has(id)){
       const sample=candidates[0]
@@ -644,6 +660,24 @@ function livingRows(duel,split){
  for(const r of rows)r.state=r.me.length?(r.rival.length?'both':'me'):(r.rival.length?'rival':'none')
  return rows.sort((a,b)=>a.sp-b.sp)
 }
+// Even in grouped mode both accounts must see the same confirmed form.
+function sharedPortrait(sp,scores){
+ if(!scores.length)return {form:'',sex:undefined,title:'',unknownForm:false}
+ if(!displayForms[sp])return {form:'',sex:scores.map(c=>c.sex).filter(Boolean).sort()[0],title:'',unknownForm:false}
+ const known=scores.map(score=>({form:publishedForm(sp,score),sex:score.sex})).filter(c=>c.form!==null)
+ if(!known.length)return {form:'',title:'Forme non précisée',unknownForm:true}
+ const forms=displayForms[sp].map(([label])=>label).filter(label=>known.some(c=>c.form===label))
+ const form=forms[0],sex=known.filter(c=>c.form===form).map(c=>c.sex||'').sort()[0]
+ return {form,sex,title:form+(forms.length>1?' · +'+(forms.length-1):''),unknownForm:false}
+}
+function livingPortrait(r,split){
+ const scores=[...r.me,...r.rival],sample=sharedPortrait(r.sp,scores)
+ if(split)return {...sample,form:r.form,title:r.title,unknownForm:!r.catalog}
+ return sample
+}
+function sharedPortraitHtml(sp,portrait){
+ return portrait.unknownForm?'<span class="ph" role="img" aria-label="Forme non précisée">◇</span>':img(sp,portrait.form,portrait.sex)
+}
 function livingStats(rows){
  const counts={me:0,rival:0,both:0,none:0}
  for(const r of rows)if(r.catalog)counts[r.state]++
@@ -656,7 +690,7 @@ function livingExportScope(duel){
  const all=livingRows(duel,living.split),pool=all.filter(r=>!living.gens.length||living.gens.includes(r.gen))
  const q=cleanName(living.q).replace(/^#/,'')
  const rows=pool.filter(r=>(living.missingOnly?r.catalog&&r.state==='none':living.showMissing||r.state!=='none')&&
-  (!q||String(r.sp)===q||!livingMask(r)&&cleanName(r.nm+' '+r.title).includes(q)))
+  (!q||String(r.sp)===q||!livingMask(r)&&cleanName(r.nm+' '+livingPortrait(r,living.split).title).includes(q)))
  return {all,pool,rows,stats:livingStats(pool)}
 }
 // Les grandes grilles restent dans un budget compatible avec le PNG et les cinq calques PSD.
@@ -725,7 +759,7 @@ async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null,onP
  if(!loaded){
   for(let start=0;start<rows.length;start+=16){
    if(onProgress&&onProgress(start,rows.length)===false)return {images,failed:0,cancelled:true}
-   images.push(...await Promise.all(rows.slice(start,start+16).map(r=>r.mask||!r.catalog?null:loadVisualSprite(sprite(formSprite(r.sp,r.form,r.sex))).catch(()=>null))))
+   images.push(...await Promise.all(rows.slice(start,start+16).map(r=>r.mask||!r.catalog||r.unknownForm?null:loadVisualSprite(sprite(formSprite(r.sp,r.form,r.sex))).catch(()=>null))))
   }
   if(onProgress&&onProgress(rows.length,rows.length)===false)return {images,failed:0,cancelled:true}
  }
@@ -752,7 +786,7 @@ async function drawLivingExportPage(canvas,data,page,layers=null,loaded=null,onP
   label(status+counts,x+cell/2,y+(landscape?(r.title?144:139):158),landscape?15:13,colors[r.state],'600',cell-12,'center')
  })
  label('Données partagées · '+data.rows.length+' résultat(s) · '+(integral?'Visuel intégral':'Page '+(page+1)+' / '+Math.ceil(data.rows.length/pageSize)),width/2,height-20,landscape?20:16,'#b5cad3','500',width-40,'center')
- return {images,failed:images.filter((im,i)=>!im&&!rows[i].mask&&rows[i].catalog).length}
+ return {images,failed:images.filter((im,i)=>!im&&!rows[i].mask&&rows[i].catalog&&!rows[i].unknownForm).length}
 }
 async function exportLivingPsd(canvas,data,page,images,orientation='portrait'){
  const layers=[],scratch=document.createElement('canvas')
@@ -768,12 +802,16 @@ async function exportLivingPsd(canvas,data,page,images,orientation='portrait'){
   return await workerTask('./psd-worker.js',{width,height,composite,layers:buffers},[composite.buffer,...buffers.map(l=>l.pixels.buffer)])
  }finally{scratch.width=0;for(const {surface} of layers)surface.width=0}
 }
+function livingExportRow(r,split){
+ const mask=livingMask(r),portrait=livingPortrait(r,split)
+ return {sp:r.sp,state:r.state,catalog:r.catalog,mask,label:mask?'???':r.nm,...portrait,title:mask?'':portrait.title,me:r.me.length,rival:r.rival.length}
+}
 function openLivingExport(duel){
  const {rows,stats}=livingExportScope(duel)
  if(!rows.length)return alert('Aucun Pokémon dans ces filtres.')
  // Freeze only the confirmed and filtered public rows; never use the local Dex.
  const data={left:profile.name,right:duel.name,stats,scope:(living.gens.length?'Générations '+living.gens.join(' + '):'Toutes générations')+' · '+(living.split?'Formes dissociées':'Formes regroupées')+(living.missingOnly?' · Manquants seuls':living.showMissing?' · Avec manquants':' · Obtenus')+(living.q?' · Recherche : '+living.q:''),
-  rows:rows.map(r=>{const mask=livingMask(r),sample=r.me[0]||r.rival[0];return {sp:r.sp,state:r.state,catalog:r.catalog,mask,label:mask?'???':r.nm,title:mask?'':r.title,form:living.split?r.form:sample?.form,sex:sample?.sex,me:r.me.length,rival:r.rival.length}})}
+  rows:rows.map(r=>livingExportRow(r,living.split))}
  const options=orientation=>{const count=Math.ceil(rows.length/livingPageSize(orientation));return [...Array.from({length:count},(_,i)=>[i,'Page '+(i+1)+' / '+count]),['all','Visuel intégral · '+rows.length+' Pokémon']]}
  const fileName=(page,ext,orientation)=>'Chromalogue-Living-Dex-'+(page==='all'?'Integral':page+1)+(orientation==='landscape'?'-Paysage':'')+'.'+ext
  panel('Visuel · Living Dex à deux',`<p class="mut">Progression des générations sélectionnées, grille correspondant aux filtres actifs. Choisis une page ou une planche intégrale. Les grandes grilles sont adaptées à la résolution disponible.</p><div class="row"><label>Orientation<select id="livingExportOrientation"><option value="portrait">Portrait</option><option value="landscape">Paysage</option></select></label><label>Format<select id="livingExportPage">${opts(options('portrait'),0)}</select></label><button class="pri" id="livingExportDownload" disabled>Exporter en PNG</button><button id="livingExportPsd" disabled>Exporter en PSD</button></div><p id="livingExportStatus" class="mut" role="status"></p><canvas id="livingExportCanvas" style="width:100%;height:auto;display:block"></canvas>`)
@@ -837,10 +875,10 @@ function renderLiving(duel){
   return `<button data-living-only-gen="${g}" aria-label="Filtrer uniquement la génération ${g}" class="${living.gens.includes(g)?'on':''}"><b>G${g}</b><span>${v.obtained}/${v.total}</span><span>${livingPercent(v.percent)}</span></button>`
  }).join('')
  paged($('#livingList'),rows,r=>{
-  const mask=livingMask(r),sample=r.me[0]||r.rival[0]
-  const portrait=mask||!r.catalog?'<span class="ph">'+(mask?'?':'◇')+'</span>':img(r.sp,living.split?r.form:sample?.form,sample?.sex)
+  const mask=livingMask(r),sample=livingPortrait(r,living.split)
+  const portrait=mask?'<span class="ph">?</span>':sharedPortraitHtml(r.sp,sample)
   return `<button class="duo-tile duo-${r.state} living-tile" data-living-row="${r.key}" data-species="${r.sp}">
-   ${portrait}<small>#${String(r.sp).padStart(4,'0')}</small><strong>${mask?'???':esc(r.nm)}</strong>${!mask&&r.title?`<span class="living-form">${esc(r.title)}</span>`:''}
+   ${portrait}<small>#${String(r.sp).padStart(4,'0')}</small><strong>${mask?'???':esc(r.nm)}</strong>${!mask&&sample.title?`<span class="living-form">${esc(sample.title)}</span>`:''}
    <span>${esc(status[r.state])}</span><div class="duo-counts">${r.me.length>1?'<b>Moi ×'+r.me.length+'</b>':''}${r.rival.length>1?'<b>Rival ×'+r.rival.length+'</b>':''}</div></button>`
  },['living',duel.id,living.gens.join(','),living.q,living.showMissing,living.missingOnly,living.split].join('|'),'<p class="mut">Aucun Pokémon pour ces filtres.</p>')
 }
@@ -875,7 +913,7 @@ function duoData(duel){
  const local=group(S.catches.map(toScore)),mine=group(duel.mine),other=group(duel.other)
  return SPECIES.map(([id,label,gen])=>{
   const k=cleanName(label),me=(duo.view==='full'?local:mine).get(k)||[],rival=other.get(k)||[]
-  return{id,label,gen,me,rival,portrait:(duo.view==='full'?samples.get(id):null)||me[0]||rival[0],state:me.length?(rival.length?'both':'me'):(rival.length?'rival':'none'),secret:duo.view==='full'&&local.has(k)&&!mine.has(k)}
+  return{id,label,gen,me,rival,portrait:(duo.view==='full'?samples.get(id):null)||sharedPortrait(id,[...me,...rival]),state:me.length?(rival.length?'both':'me'):(rival.length?'rival':'none'),secret:duo.view==='full'&&local.has(k)&&!mine.has(k)}
  })
 }
 function drawDuo(duel){
@@ -888,7 +926,7 @@ function drawDuo(duel){
  const rows=pool.filter(r=>(duo.filter==='all'?r.state!=='none':r.state===duo.filter)&&(!q||String(r.id)===q||((!hidden(r.id,owned)||r.me.length||r.rival.length)&&cleanName(r.label).includes(q))))
  paged($('#duoList'),rows,r=>{
   const secret=hidden(r.id,owned)&&!r.me.length&&!r.rival.length
-  return `<button class="duo-tile duo-${r.state}" data-species="${r.id}">${secret?'<span class="ph">?</span>':img(r.id,r.portrait?.form,r.portrait?.sex)}<small>#${String(r.id).padStart(4,'0')}</small><strong>${secret?'???':esc(r.label)}</strong><span>${duoLabels[r.state]}${r.secret?' · non partagé':''}</span><div class="duo-counts">${r.me.length>1?'<b>Moi ×'+r.me.length+'</b>':''}${r.rival.length>1?'<b>Rival ×'+r.rival.length+'</b>':''}</div></button>`
+  return `<button class="duo-tile duo-${r.state}" data-species="${r.id}">${secret?'<span class="ph">?</span>':sharedPortraitHtml(r.id,r.portrait)}<small>#${String(r.id).padStart(4,'0')}</small><strong>${secret?'???':esc(r.label)}</strong><span>${duoLabels[r.state]}${r.secret?' · non partagé':''}</span><div class="duo-counts">${r.me.length>1?'<b>Moi ×'+r.me.length+'</b>':''}${r.rival.length>1?'<b>Rival ×'+r.rival.length+'</b>':''}</div></button>`
  },[duel.id,duo.filter,duo.q,duo.gen].join('|'),'<p class="mut">Aucun Pokémon pour ces filtres.</p>')
 }
 function duoDetail(duel,id,livingRow=null,split=false){
@@ -901,10 +939,10 @@ function duoDetail(duel,id,livingRow=null,split=false){
  }
  const local=S.catches.filter(capture=>capture.sp===id)
  const fromScore=score=>({...shareableDetails(score),sp:id,game:score.game,method:scoreText(score.method),date:scoreText(score.date),n:Number.isSafeInteger(score.n)&&score.n>=0?score.n:0,approx:score.approx===true})
- const column=(title,rows,empty,remote=false)=>`<section class="rival-capture-column"><h3>${esc(title)}</h3>
- ${rows.length?rows.map((capture,index)=>captureCard(capture,index,false,{readOnly:true})+(remote&&!Object.keys(shareableDetails(capture)).length?'<p class="mut">Aucun détail supplémentaire partagé pour cet exemplaire.</p>':'')).join(''):`<p class="mut">${empty}</p>`}</section>`
+ const column=(title,rows,empty,remote=false,shared=true)=>`<section class="rival-capture-column"><h3>${esc(title)}</h3>
+ ${rows.length?rows.map((capture,index)=>captureCard(capture,index,false,{readOnly:true,unknownForm:shared&&!!displayForms[id]&&publishedForm(id,capture)===null})+(remote&&!Object.keys(shareableDetails(capture)).length?'<p class="mut">Aucun détail supplémentaire partagé pour cet exemplaire.</p>':'')).join(''):`<p class="mut">${empty}</p>`}</section>`
  panel(r.label,`<p id="rivalDetailStatus" class="mut" role="status" style="margin:0"></p><p class="mut capture-meta">#${String(id).padStart(3,'0')}</p><div class="rival-capture-columns">
- ${column(profile.name,!livingRow&&duo.view==='full'?local:r.me.map(fromScore),'Aucune capture enregistrée')}
+ ${column(profile.name,!livingRow&&duo.view==='full'?local:r.me.map(fromScore),'Aucune capture enregistrée',false,!!livingRow||duo.view!=='full')}
  ${column(duel.name,r.rival.map(fromScore),'Aucune capture partagée',true)}</div>`)
 }
 async function openFreshRivalCapture(duel,id,livingRow=null,split=false){
@@ -1109,11 +1147,12 @@ function selectScores(duel){
  }
  const entries=manualScoreEntries(rows,captures,duel.mine)
  panel('Partager avec '+duel.name,'<div class="share-manual"><p>Choisis les scores que ton rival pourra voir. Pour remplacer un ancien score, décoche-le et coche sa nouvelle version. Pour retirer le partage, décoche tout et enregistre.</p><div class="row"><input type="search" id="scoreSearch" aria-label="Rechercher un score" placeholder="Pokémon, jeu ou méthode"><button id="allScores">Cocher les résultats</button><button id="clearScores">Décocher les résultats</button></div><div id="picks"></div><div class="row rival-share"><span id="scoreCount" role="status"></span><button id="shareBack">Retour</button><button class="pri" id="publish">Enregistrer le partage</button></div></div>')
- $('#picks').insertAdjacentHTML('beforebegin',shareDetailsOption(duel.mine.some(s=>Object.keys(shareableDetails(s)).length)))
+ $('#picks').insertAdjacentHTML('beforebegin',shareDetailsOption(duel.mine.some(s=>Object.keys(shareableDetails(s)).some(k=>k!=='form')),duel.mine.some(s=>!!s.form))+
+  '<label class="row"><input type="checkbox" id="refreshScoreDetails">Actualiser les formes et détails des captures locales déjà partagées</label>')
  let refreshDetails=false
- $('#shareDetails').onchange=()=>{refreshDetails=true}
- $('#picks').innerHTML=entries.map(({score:s,previous,retained})=>{
-  const label=[s.pokemon,s.game,s.method,s.date,s.approx?'≈ '+s.n:s.n||'Compteur inconnu',retained?'Déjà partagé · absent de cette liste locale':''].filter(Boolean).map(esc).join(' · ')
+ $('#shareDetails').onchange=$('#shareForms').onchange=()=>{refreshDetails=true}
+ $('#picks').innerHTML=entries.map(({score:s,capture,previous,retained})=>{
+  const label=[s.pokemon,capture?.form||previous?.form,s.game,s.method,s.date,s.approx?'≈ '+s.n:s.n||'Compteur inconnu',retained?'Déjà partagé · absent de cette liste locale':''].filter(Boolean).map(esc).join(' · ')
   return '<label class="row" style="flex-direction:row"><input type="checkbox" '+(previous?'checked':'')+'>'+label+'</label>'
  }).join('')
  const checks=Array.from($('#picks').querySelectorAll('input'))
@@ -1131,7 +1170,7 @@ function selectScores(duel){
  if(!checks.length)$('#picks').textContent='Ajoute une capture à ta collection pour partager un premier score.'
  count()
  $('#publish').onclick=()=>{const details=$('#shareDetails').checked
-  const selected=manualScorePayload(entries,checks,details,refreshDetails)
+  const selected=manualScorePayload(entries,checks,details,refreshDetails||$('#refreshScoreDetails').checked,$('#shareForms').checked)
   previewShare([duel],selected,()=>run(async()=>{
   const fresh=await request('/rest/v1/rpc/dex_rivals',{op:'list'});const current=fresh.duels?.find(d=>d.id===duel.id&&d.accepted);if(!current||signature(current.mine)!==signature(duel.mine))throw Error('Le partage a changé. Rouvre les réglages avant de confirmer.')
   const updated=await request('/rest/v1/rpc/dex_rivals',{op:'share',argument:duel.id,scores:selected},true,()=>ownerGeneration===authGeneration)

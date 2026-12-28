@@ -29,7 +29,7 @@ function captureBars(values,labels,limit,title){
  return `<section class="capture-stat-block"><h4>${title}</h4>${score?`<p class="mut">${score}</p>`:''}
  ${known.map(([label,value])=>`<div class="capture-stat${value===limit?' capture-perfect':''}"><span>${esc(label)}</span><strong>${value} / ${limit}</strong><progress value="${value}" max="${limit}" aria-label="${esc(label)}"></progress></div>`).join('')}</section>`
 }
-function captureCard(c,index,canEvolve,{readOnly=false}={}){
+function captureCard(c,index,canEvolve,{readOnly=false,unknownForm=false}={}){
  const title=c.nick||name(c.sp)
  const imported=String(c.notes||'').trim()==='Importé depuis une sauvegarde'
  const source=c.huntSummary?`Shasse · Phase ${num(c.huntSummary.number)}`:imported||c.sig?'Import sauvegarde':''
@@ -38,7 +38,7 @@ function captureCard(c,index,canEvolve,{readOnly=false}={}){
   ['Jeu',c.game],['Poké Ball',c.ball],['Méthode',c.method],['Date',date],['Rencontres',c.n>0?(c.approx?'≈ ':'')+encounterCount(c.n):'']
  ].filter(([,value])=>value))
  const rows=[
-  ['Espèce',c.nick?name(c.sp):''],['Forme',c.form],['Sexe',c.sex==='M'?'Mâle':c.sex==='F'?'Femelle':c.sex],
+  ['Espèce',c.nick?name(c.sp):''],['Forme',unknownForm?'Non précisée':c.form],['Sexe',c.sex==='M'?'Mâle':c.sex==='F'?'Femelle':c.sex],
   ['Nature',c.nature],['Talent',c.ability],['Partie',c.party],['Lieu',c.place],
   ['Durée',c.time>0?dur(c.time):''],['PID',capturePID(c)]
  ].filter(([,value])=>value)
@@ -47,7 +47,7 @@ function captureCard(c,index,canEvolve,{readOnly=false}={}){
  const details=capturePairs(rows)+stats+decorationBadges(c)+notes
  return `<article class="capture-sheet">
  <div class="capture-title"><h3>${esc(title)} <small>· Exemplaire ${index+1}</small></h3>${source?`<span class="capture-source">${source}</span>`:''}</div>
- <div class="capture-overview"><div class="capture-portrait">${img(c.sp,c.form,c.sex)}${captureBall(c.ball)}</div>${overview}</div>
+ <div class="capture-overview"><div class="capture-portrait">${unknownForm?'<span class="ph" role="img" aria-label="Forme non précisée">◇</span>':img(c.sp,c.form,c.sex)}${captureBall(c.ball)}</div>${overview}</div>
  ${details?`<details class="capture-details"><summary>Détails de la capture</summary><div>${details}</div></details>`:''}
  ${huntSummaryDetails(c.huntSummary)}
  ${readOnly?'':`<div class="row capture-actions">${huntRecapButton(c)}${visualButton('capture',c.id)}<button data-a="edit" data-v="${esc(c.id)}">Modifier</button>
