@@ -38,7 +38,7 @@ test('Deux rivaux : formes réellement partagées, confidentialité, PNG/PSD et 
  try{
   const a=await account('alice',1440),bob=await account('bob',390)
   await a.locator('[data-duo-mode=living]').click()
-  assert.match(await tile(a,422).innerText(),/Forme non précisée/)
+  assert.match(await tile(a,422).textContent(),/Forme non précisée/)
   assert.equal(await tile(a,422).locator('img').count(),0)
   assert.equal(await tile(a,423).locator('img').count(),0)
   assert.match(await a.locator('.living-progress strong').innerText(),/2\s*\/\s*1025/)
@@ -58,11 +58,12 @@ test('Deux rivaux : formes réellement partagées, confidentialité, PNG/PSD et 
   assert.deepEqual(shared.bob,basic.map(s=>({...s,form:'Mer Orient'})))
   await a.locator('#reload').click();await a.waitForFunction(()=>document.querySelector('#livingList [data-species="422"] img')?.src.includes('422-east.png'))
   assert.match(await src(a,423),/423-east\.png$/)
-  assert.match(await tile(a,422).innerText(),/Mer Orient/)
+  assert.match(await tile(a,422).textContent(),/Mer Orient/)
   await bob.locator('[data-duo-mode=living]').click()
   assert.equal(await src(bob,422),await src(a,422));assert.equal(await src(bob,423),await src(a,423))
   assert.equal(await bob.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
   // Grouped and split: old unshared forms do not credit the other variant.
+  await a.locator('#livingSearch').fill('422')
   await a.locator('#livingForms').selectOption('split')
   assert.equal(await tile(a,422).count(),1)
   assert.match(await src(a,422),/422-east\.png$/)
@@ -70,6 +71,7 @@ test('Deux rivaux : formes réellement partagées, confidentialité, PNG/PSD et 
   assert.equal(await tile(a,422).count(),2)
   assert.match(await tile(a,422).filter({hasText:'Mer Occident'}).getAttribute('class'),/duo-none/)
   await a.locator('#livingInclude').uncheck();await a.locator('#livingForms').selectOption('grouped')
+  await a.locator('#livingSearch').fill('')
   await a.locator('#livingExport').click()
   await a.waitForFunction(()=>!document.querySelector('#livingExportDownload').disabled)
   assert.equal(await a.locator('#livingExportStatus').textContent(),'Aperçu prêt.')
@@ -82,13 +84,21 @@ test('Deux rivaux : formes réellement partagées, confidentialité, PNG/PSD et 
   // Different forms on both accounts: same representative on both perspectives.
   shared.alice=[score('Sancoki',30,'Mer Occident')]
   for(const p of [a,bob]){await p.locator('#reload').click();await p.waitForFunction(()=>document.querySelector('#livingList [data-species="422"]')?.classList.contains('duo-both'))}
-  assert.equal(await src(a,422),await src(bob,422));assert.match(await tile(a,422).innerText(),/Mer Occident · \+1/)
+  assert.equal(await src(a,422),await src(bob,422));assert.match(await tile(a,422).textContent(),/Mer Occident · \+1/)
   // Auto-share form-only, then revoke without removing existing scores.
   await bob.locator('[data-duo-mode=compare]').click()
   await bob.locator('details.duo-share summary').click();await bob.locator('#shareChoose').click()
   await bob.locator('#shareForms').check();await bob.locator('#shareSave').click();await bob.locator('#previewConfirm').click()
   await bob.waitForTimeout(2000)
   assert.deepEqual(shared.bob,basic.map(s=>({...s,form:'Mer Orient'})))
+  // A real capture form edit must update the rival automatically, without
+  // a manual reload or any other private capture field.
+  await bob.evaluate(()=>catchForm(S.catches.find(c=>c.id==='cap1')))
+  await bob.locator('#dlg select[name=form]').selectOption('Mer Occident')
+  await bob.locator('#dlg form button.pri').click()
+  await a.waitForFunction(()=>document.querySelector('#livingList [data-species="423"] img')?.src.endsWith('/423.png'),null,{timeout:15000})
+  assert.deepEqual(shared.bob,[{...basic[0],form:'Mer Orient'},{...basic[1],form:'Mer Occident'}])
+  assert.match(await tile(a,423).textContent(),/Mer Occident/)
   await bob.locator('#duoPublish').click();await bob.locator('#shareForms').uncheck()
   await bob.locator('#shareSave').click();await bob.locator('#previewConfirm').click()
   await bob.waitForTimeout(2200)
