@@ -982,6 +982,23 @@ function mountDuo(){
  <div id="duoScore"></div><button id="artDuel">Créer une carte de comparaison</button><div id="duoChips" class="row"></div>
  ${duel.other.length?'':`<p class="mut">${esc(duel.name)} n’a encore rien partagé.</p>`}
  <div id="duoList"></div></div>`
+ const wrappedRows=scores=>scores.flatMap(score=>{
+  const sp=SPECIES.find(([,label])=>cleanName(label)===cleanName(score.pokemon))
+  if(!sp)return []
+  const form=publishedForm(sp[0],score)
+  return [{sp:sp[0],label:sp[1],gen:sp[2],date:score.date,n:num(score.n),game:score.game,method:typeof score.method==='string'?score.method:'',form:form||'',unknown:!!displayForms[sp[0]]&&!form,sex:score.sex}]
+ })
+ const wrapYears=ChromaWrapped.years([...wrappedRows(duel.mine),...wrappedRows(duel.other)])
+ if(new Date().getMonth()===11&&!wrapYears.includes(String(new Date().getFullYear())))wrapYears.unshift(String(new Date().getFullYear()))
+ const wrapHost=document.createElement('div')
+ box.querySelector('.rival-focus').after(wrapHost)
+ WrappedApp.entry(wrapHost,wrapYears,async year=>{
+  const token=session,code=profile.code
+  const fresh=safeProfile(await request('/rest/v1/rpc/dex_rivals',{op:'list'}))
+  const current=fresh.duels?.find(d=>d.id===duel.id&&d.accepted)
+  if(!current||token!==session||code!==profile.code||fresh.code!==code)throw Error('Rivalité indisponible. Actualise les données et réessaie.')
+  return ChromaWrapped.build({year,rows:wrappedRows(current.mine),other:wrappedRows(current.other),name:fresh.name,rival:current.name,palette:WrappedApp.palette()})
+ },true)
  box.querySelectorAll('[data-duo-mode]').forEach(b=>b.onclick=()=>{living.mode=b.dataset.duoMode;saveLiving(duel.id);mountDuo();box.querySelector('[data-duo-mode="'+living.mode+'"]')?.focus({preventScroll:true})})
  $('#duoPublish').onclick=()=>config.auto?chooseShared():selectScores(duel)
  $('#favoriteToggle').onclick=()=>favoriteAction(duel)

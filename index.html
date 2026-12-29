@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' blob: data: https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; script-src 'sha256-ubt72Yk1SUB4nBpi/0m8qlbW6TGsRY6Y5vrE0goMRaA=' 'sha256-ZHhtpXtIas+q+36v143BWJfGH3OpxdkZ1ZYQiAmcAAQ=' 'self' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://rkxjovarsezfugsoonkg.supabase.co"><meta name="referrer" content="strict-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' blob: data: https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; script-src 'sha256-jP+g55zuHLuo1v1xhXdbniYMLEl7yoATGwn2oS4Qy8A=' 'sha256-TGW9CMy6zZIAdPMFC6HAtxdbXnhwUBKS6Mv/GaePmBM=' 'self' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js; frame-src https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://rkxjovarsezfugsoonkg.supabase.co"><meta name="referrer" content="strict-origin"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101923"><link rel="apple-touch-icon" href="./icon-180.png"><title>Chromalogue</title>
 <style>
 :root{--bg:#14161f;--card:#1e2130;--line:#2e3348;--txt:#eef0f7;--mut:#939ab5;--gold:#ffd257;--red:#ff6b6b}
@@ -31,7 +31,7 @@ form .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));ga
 .gen-options button{width:100%;margin-bottom:4px}
 .gen-options label{display:flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer;padding:0 6px;min-height:36px;color:var(--txt)}
 .gen-options input{min-height:0;accent-color:var(--cyan)}
-</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=psd-1"></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./dex.css?v=psd-1"><link rel="stylesheet" href="./wrapped.css"></head><body>
 <div id="update" hidden role="status">Nouvelle version disponible <button class="pri" id="reloadApp">Recharger</button></div>
 <header><h1><em>✦</em> <span>Chroma</span>logue</h1><button id="more" aria-controls="nav" aria-expanded="false">☰ Menu</button><nav id="nav"></nav><button id="installApp">Installer Chromalogue</button></header>
 <section class="top"><div class="page"><h2 id="pageTitle"></h2><div class="row"><button data-quick="new">＋ Ajouter un shiny</button><button class="pri" data-quick="hunt">＋ Nouvelle shasse</button></div></div><div id="prog"></div>
@@ -374,6 +374,7 @@ function render(){
   }else{
     m.innerHTML=warn+'<div id="charts"></div>'+renderCollectionStats();
     drawDashboard($('#charts'));
+    WrappedApp.entry(m);
   }
 }
 function grid(){
@@ -699,11 +700,12 @@ async function readImport(file){
 
 setInterval(()=>tickHuntClocks(),1000);
 addEventListener('pagehide',()=>{if(!staleDex&&S.hunts.some(h=>h.run))save(true)});
-</script><script src="./captures.js?v=vitrine-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js?v=mobile-ux-1"></script><script src="./hunt-widget.js?v=mobile-ux-1"></script><script src="./hunt-recap.js?v=visuel-1"></script><script src="./capture-sheet.js?v=visuel-1"></script><script src="./visual-psd.js?v=saisons-1"></script><script src="./annual-visual.js?v=favori-1"></script><script src="./bingo-visual.js?v=bingo-1"></script><script src="./visual-studio.js?v=themes-8"></script><script src="./mobile-hunt.js"></script><script src="./dashboard.js"></script><script src="./dex.js?v=bingo-1"></script><script src="./vitrine.js?v=vitrine-1"></script><script src="./race-battle.js"></script><script src="./rivals.js?v=mobile-ux-1"></script><script src="./mobile.js"></script><script>
+</script><script src="./captures.js?v=vitrine-1"></script><script src="./distinctions.js"></script><script src="./collection-stats.js?v=mobile-ux-1"></script><script src="./hunt-widget.js?v=mobile-ux-1"></script><script src="./hunt-recap.js?v=visuel-1"></script><script src="./capture-sheet.js?v=visuel-1"></script><script src="./visual-psd.js?v=saisons-1"></script><script src="./annual-visual.js?v=favori-1"></script><script src="./bingo-visual.js?v=bingo-1"></script><script src="./visual-studio.js?v=themes-8"></script><script src="./mobile-hunt.js"></script><script src="./dashboard.js"></script><script src="./wrapped-core.js"></script><script src="./wrapped-view.js"></script><script src="./wrapped-app.js"></script><script src="./dex.js?v=bingo-1"></script><script src="./vitrine.js?v=vitrine-1"></script><script src="./race-battle.js"></script><script src="./rivals.js?v=mobile-ux-1"></script><script src="./mobile.js"></script><script>
 ;(()=>{
  // À chaque publication, ajouter en tête les changements datés (UTC).
  // Le dernier horodatage identifie la version, même en mode hors ligne.
  const notes=[
+  ['2026-12-29T00:30:00Z','Wrapped · Archives événementielles','Retrouve ton bilan interactif individuel ou à deux, partage les pages de ton choix, exporte le récapitulatif et archive tes visuels annuels, mensuels et saisonniers sur cet appareil.'],
   ['2026-12-28T18:35:00Z','Rivalités · Formes partagées','Le Living Dex et ses exports utilisent les formes réellement partagées. Une variante non transmise est signalée sans afficher une forme par défaut. Il est possible de partager uniquement la forme, sans les autres détails de capture.'],
   ['2026-12-27T19:07:57Z','Chromalogue · Nouveau nom','MonShinyDex devient Chromalogue. Le site, les visuels, les exports et le profil public adoptent ce nom. Tes données, liens et sauvegardes restent compatibles.'],
   ['2026-12-27T18:56:12Z','Thèmes · Menthe','Menthe glacée devient Menthe : fond vert pastel, vignettes menthe pâle, accents émeraude et texte vert profond. Les couleurs personnalisées des visuels sont conservées.'],

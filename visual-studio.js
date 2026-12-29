@@ -227,23 +227,28 @@ function visualSettings(root){
  <label class="inline-check"><input name="transparent" type="checkbox" ${visual.transparent?'checked':''}>Fond transparent</label>
  </details>
  <details><summary>Informations affichées</summary>${fav?check('game','Sigle du jeu')+check('count','Rencontres'):bingo?check('game','Sigle du jeu')+check('lines','Lignes complètes (BINGO)'):period?(check('game','Sigle du jeu')+check('ball','Ball')+check('method','Méthode')+check('count','Rencontres et records')+check('time','Temps de shasse')):team?check('missing','Emplacements manquants')+check('game','Sigle du jeu'):check('game','Sigle du jeu')+check('ball','Ball')+check('method','Méthode')+check('date','Date')+check('count','Rencontres')+(visual.model==='recap'?check('phases','Phases et durée'):'')}</details>
- </div><div class="visual-output"><canvas id="visualCanvas" aria-label="Aperçu de la carte"></canvas>
+ </div><div class="visual-right"><div class="visual-output"><canvas id="visualCanvas" aria-label="Aperçu de la carte"></canvas>
  <p id="visualStatus" class="mut" role="status"></p><div class="row visual-actions"><button type="button" class="pri" id="visualDownload" disabled>Exporter en PNG</button>
  <button type="button" id="visualPsd" disabled>Exporter en PSD</button>
- <button type="button" id="visualShare" disabled>Partager</button></div><p id="visualShareNote" class="mut" role="status"></p></div>
+ <button type="button" id="visualShare" disabled>Partager</button><button type="button" id="visualArchive" hidden disabled>Archiver ce visuel</button></div><p id="visualShareNote" class="mut" role="status"></p></div><section class="event-archives" id="eventArchives"></section></div>
  </div>`
 }
 function renderVisual(root){
  visualSettings(root)
+ WrappedApp.archives(root.querySelector("#eventArchives"))
  syncVisualTheme(root)
  bindTeamPicker(root,preview)
  const annualLink=root.querySelector('#yearInReview')
  if(annualLink)annualLink.onclick=()=>{
-  visual.model='annual';visual.year=String(new Date().getFullYear());saveVisualDraft();renderVisual(root)
+  WrappedApp.choose(annualYears(),WrappedApp.localReport)
  }
  const canvas=root.querySelector('canvas'),status=root.querySelector('#visualStatus'),button=root.querySelector('#visualDownload')
  const psdButton=root.querySelector('#visualPsd')
  let exporting=false,currentData=null
+ const archiveButton=root.querySelector("#visualArchive")
+ archiveButton.hidden=!["annual","seasonal"].includes(visual.model)
+ let archiving=false
+ archiveButton.onclick=async()=>{if(!currentData||archiving)return;archiving=true;archiveButton.disabled=true;try{await WrappedApp.archiveVisual(canvas,currentData,filename());shareNote.textContent="Visuel archivé sur cet appareil."}catch(e){shareNote.textContent=e.message}finally{archiving=false;archiveButton.disabled=!currentData}}
  const shareButton=root.querySelector('#visualShare'),shareNote=root.querySelector('#visualShareNote')
  const supportsShare=typeof navigator.share==='function'&&typeof navigator.canShare==='function'
  const noShare='Le partage de fichiers est indisponible sur ce navigateur. Tu peux télécharger le PNG.'
@@ -277,6 +282,7 @@ function renderVisual(root){
   button.disabled=true
   psdButton.disabled=true
   currentData=null
+  archiveButton.disabled=true
   shareButton.disabled=true
   shareFile=null
   shareNote.textContent=supportsShare?'':noShare
@@ -289,7 +295,7 @@ function renderVisual(root){
    status.textContent=data.ready?'':data.message||(data.annual?'Aucune capture datée pour cette période.':'Choisis une capture pour créer ton visuel.')
    button.disabled=!data.ready
    psdButton.disabled=exporting||!data.ready
-   if(data.ready){currentData=data;prepareShare(rev)}
+   if(data.ready){currentData=data;prepareShare(rev);archiveButton.disabled=archiving}
   }catch(error){
    if(rev===token&&root.isConnected)status.textContent=error.message+' Vérifie ta connexion puis réessaie.'
   }
